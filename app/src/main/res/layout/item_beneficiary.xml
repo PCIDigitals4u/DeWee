@@ -1,0 +1,121 @@
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="8dp"
+        android:padding="10dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="8dp"
+        app:cardBackgroundColor="@color/white">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <!-- Enterprise Name -->
+            <TextView
+                android:id="@+id/tvEnterpriseName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/black"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:text="Enterprise Name"
+                tools:text="ABC Enterprises" />
+
+            <!-- Owner Name & Mobile in a Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingVertical="4dp">
+
+                <TextView
+                    android:id="@+id/tvOwnerName"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/black"
+                    android:textSize="14sp"
+                    android:text="Owner Name"
+                    tools:text="John Doe" />
+
+                <TextView
+                    android:id="@+id/tvMobile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/black"
+                    android:textSize="14sp"
+                    android:text="Mobile"
+                    tools:text="+91 9876543210" />
+            </LinearLayout>
+
+            <!-- Location -->
+            <TextView
+                android:id="@+id/tvLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/black"
+                android:textSize="14sp"
+                android:text="Location"
+                tools:text="New Delhi, India" />
+            <TextView
+                android:id="@+id/tventrydate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/black"
+                android:textSize="14sp"
+                android:text="Entry Date"
+                tools:text="New Delhi, India" />
+
+            <!-- Exported Status -->
+            <TextView
+                android:id="@+id/isExported"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Exported: No"
+                android:textColor="#FF5722"
+                android:textSize="14sp"
+                tools:text="Exported: No" />
+
+            <!-- Buttons Layout -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingTop="12dp">
+
+                <!-- Upload Button -->
+                <Button
+                    android:id="@+id/uploadData"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/purple_200"
+                    android:textColor="@color/white"
+                    android:drawableLeft="@drawable/ic_upload"
+                    android:text="Upload"
+                    android:padding="8dp" />
+
+                <!-- Delete Button -->
+                <ImageButton
+                    android:id="@+id/deleteRecord"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_delete"
+                    android:contentDescription="Delete Record"
+                    android:layout_marginStart="8dp"
+                    android:padding="8dp"
+                    app:tint="@color/red_logout" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+</layout>

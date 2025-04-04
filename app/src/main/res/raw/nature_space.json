@@ -1,0 +1,6 @@
+[
+  {"NatureSpace_Id": 1, "NatureSpaceInEng": "Self-owned"},
+  {"NatureSpace_Id": 2, "NatureSpaceInEng": "Family Member-owned"},
+  {"NatureSpace_Id": 3, "NatureSpaceInEng": "Rented"},
+  {"NatureSpace_Id": 4, "NatureSpaceInEng": "Other"}
+]

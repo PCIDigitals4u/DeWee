@@ -1,0 +1,6 @@
+[
+  {"SpaceAvailable_Id": 1, "SpaceAvailableInEng": "Roof"},
+  {"SpaceAvailable_Id": 2, "SpaceAvailableInEng": "Open Land"},
+  {"SpaceAvailable_Id": 3, "SpaceAvailableInEng": "Both"},
+  {"SpaceAvailable_Id": 4, "SpaceAvailableInEng": "No space available"}
+]

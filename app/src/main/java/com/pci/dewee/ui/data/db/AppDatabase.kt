@@ -1,0 +1,45 @@
+package com.pci.dewee.ui.data.db
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import com.pci.dewee.ui.login.Block
+import com.pci.dewee.ui.login.District
+import com.pci.dewee.ui.login.GP
+import com.pci.dewee.ui.login.State
+import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.utill.Converter
+
+
+@Database(
+    entities = [User::class, State::class, District::class, Block::class, GP::class,TblBeneficiary::class],
+    version = 1,
+    exportSchema = false,
+
+    )
+@TypeConverters(Converter::class)
+abstract class AppDatabase : RoomDatabase() {
+
+    abstract fun getDao(): AppDao
+
+    companion object {
+
+        @Volatile
+        private var instance: AppDatabase? = null
+        private val LOCK = Any()
+
+        operator fun invoke(context: Context) = instance ?: synchronized(LOCK) {
+            instance ?: buildDatabase(context).also { instance = it }
+        }
+
+        private fun buildDatabase(context: Context) = Room.databaseBuilder(
+            context.applicationContext,
+            AppDatabase::class.java,
+            "DeWee DB"
+        ).build()
+
+    }
+}
+

@@ -1,0 +1,117 @@
+package com.pci.dewee.ui.login
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import cn.pedant.SweetAlert.SweetAlertDialog
+import com.pci.dewee.R
+import com.pci.dewee.databinding.ActivityTblBeneficiaryBinding
+import com.pci.dewee.ui.data.db.AppDatabase
+import com.pci.dewee.ui.data.network.MyApi
+import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
+import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.utill.Coroutines
+import com.pixplicity.easyprefs.library.Prefs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class TblBeneficiaryActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityTblBeneficiaryBinding
+    private lateinit var adapter: TblBeneficiaryAdapter
+    private var beneficiaryList = mutableListOf<TblBeneficiary>()
+    private lateinit var repository: Repository
+    private lateinit var appDatabase: AppDatabase
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
+        val api = MyApi(networkConnectionInterceptor)
+        appDatabase = AppDatabase(this)
+        repository = Repository(api, appDatabase)
+        binding = ActivityTblBeneficiaryBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        setupRecyclerView()
+        binding.fabAdd.setOnClickListener {
+            startActivity(Intent(this, FormActitvity::class.java))
+        }
+        binding.btnUpload.setOnClickListener {
+            uploadData()
+        }
+        binding.imageView3.setOnClickListener {
+            val alert = SweetAlertDialog(this, SweetAlertDialog.CUSTOM_IMAGE_TYPE)
+            alert.contentText =
+                "<b><font color='#000000'>Do You Want To Log Out From App?।</font></b><br/>"
+            alert.confirmText = "  Yes "
+            alert.cancelText = "  No  "
+            alert.setCustomImage(R.drawable.pci_lgog)
+            alert.setConfirmClickListener { sDialog ->
+                sDialog.dismissWithAnimation()
+                Coroutines.main {
+                    Prefs.putString("userStatus", "0")
+                    val delete = repository.resetDb()
+                    Prefs.putString("user", "")
+                    Prefs.putString("password", "")
+                    Prefs.putString("token", "")
+                    val intent =
+                        Intent(applicationContext, LoginActivity::class.java)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    startActivity(intent)
+
+                }
+
+            }
+            alert.setCancelClickListener { sDialog ->
+                sDialog.dismissWithAnimation()
+
+            }
+            alert.setCancelable(true)
+            alert.show()
+        }
+        getVersion()
+    }
+    private fun getVersion() {
+        try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            val versionString = pInfo.versionName
+            binding.imageView5.text = "v$versionString"
+        } catch (e: PackageManager.NameNotFoundException) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun setupRecyclerView() {
+        adapter = TblBeneficiaryAdapter(repository,this,beneficiaryList) { beneficiary ->
+            Toast.makeText(this, "Selected: ${beneficiary.NameofEnterprise}", Toast.LENGTH_SHORT).show()
+        }
+        binding.recyclerView.layoutManager = LinearLayoutManager(this)
+        binding.recyclerView.adapter = adapter
+    }
+
+    private fun loadBeneficiaries() {
+        // Fetch data from Room database (Example)
+        CoroutineScope(Dispatchers.IO).launch {
+            val data = repository.getAllBeneficiaries()
+            withContext(Dispatchers.Main) {
+                beneficiaryList.clear()
+                beneficiaryList.addAll(data)
+                adapter.notifyDataSetChanged()
+            }
+        }
+    }
+
+    private fun uploadData() {
+        Toast.makeText(this, "Uploading data...", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadBeneficiaries()
+    }
+}

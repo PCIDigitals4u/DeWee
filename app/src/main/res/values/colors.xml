@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="purple_200">#2196F3</color>
+    <color name="purple_500">#2196F3</color>
+    <color name="purple_700">#2196F3</color>
+    <color name="main_blue_color">#2469df</color>
+    <color name="main_blue_stroke_color">#205ec7</color>
+    <color name="main_cyan_color">#60913f</color>
+    <color name="main_cyan_stroke_color">#60913f</color>
+    <color name="main_disabled_color">#838383</color>
+    <color name="main_disabled_stroke_color">#707070</color>
+    <color name="material_blue_grey_80">#ff37474f</color>
+    <color name="material_blue_grey_90">#ff263238</color>
+    <color name="material_blue_grey_95">#ff21272b</color>
+    <color name="material_deep_teal_20">#ff80cbc4</color>
+    <color name="material_deep_teal_50">#ff009688</color>
+    <color name="material_deep_purple_50">#6F35B1</color>
+    <color name="red_logout">#F40606</color>
+    <color name="green">#61B164</color>
+    <color name="your_first_item_color">#FF0000</color> <!-- Replace with your color -->
+    <color name="default_text_color">#000000</color>
+    <color name="buttoncolor">#d67601</color>
+    <color name="color_white">#FFF</color>
+    <color name="main_orange_light_color">#f7b90d</color>
+</resources>

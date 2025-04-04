@@ -1,0 +1,6 @@
+[
+  {"SolarInstallation_Id": 1, "SolarInstallationInEng": "Yes, immediately"},
+  {"SolarInstallation_Id": 2, "SolarInstallationInEng": "Yes, within 6 months"},
+  {"SolarInstallation_Id": 3, "SolarInstallationInEng": "Yes, later"},
+  {"SolarInstallation_Id": 4, "SolarInstallationInEng": "No"}
+]

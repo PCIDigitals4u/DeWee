@@ -1,0 +1,101 @@
+package com.pci.dewee.ui.data.network
+
+
+import com.google.gson.GsonBuilder
+import com.pci.dewee.utill.AppConstant
+import com.pci.dewee.ui.login.LoginRequestModel
+import com.pci.dewee.ui.login.LoginResponseModel
+import com.pci.dewee.utill.MyJsonConverter
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Response
+import retrofit2.Retrofit
+import retrofit2.http.Body
+import retrofit2.http.POST
+import java.security.cert.X509Certificate
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
+
+
+interface MyApi {
+
+    @POST("LoginPostData")
+    suspend fun userLoginPhase2New(
+        @Body loginRequestModel: LoginRequestModel
+    ): Response<LoginResponseModel>
+
+    companion object {
+        operator fun invoke(
+            networkConnectionInterceptor: NetworkConnectionInterceptor
+        ): MyApi {
+//            val okkHttpclient = OkHttpClient.Builder()
+//                .addInterceptor(networkConnectionInterceptor)
+//                .readTimeout(5, TimeUnit.MINUTES)
+//                .connectTimeout(2, TimeUnit.MINUTES)
+//                .build()
+//
+//
+//            val gson = GsonBuilder().setDateFormat("dd-MM-yyyy").setLenient().create()
+//
+//            return Retrofit.Builder()
+//                .client(okkHttpclient)
+//                .baseUrl(AppConstant.domain)
+//                .addConverterFactory(MyJsonConverter.create(gson))
+//                .build()
+//                .create(MyApi::class.java)
+
+//            val gson = GsonBuilder().setDateFormat("dd-MM-yyyy").setLenient().create()
+            val gson = GsonBuilder().setDateFormat("yyyy-MM-dd'T'HH:mm:ss").setLenient().create()
+            val interceptor = HttpLoggingInterceptor()
+            interceptor.setLevel(HttpLoggingInterceptor.Level.BODY)
+
+            // Create a trust manager that does not validate certificate chains
+            val trustAllCerts = arrayOf<TrustManager>(
+                object : X509TrustManager {
+                    override fun checkClientTrusted(
+                        chain: Array<out X509Certificate>?,
+                        authType: String?
+                    ) {
+                    }
+
+                    override fun checkServerTrusted(
+                        chain: Array<out X509Certificate>?,
+                        authType: String?
+                    ) {
+                    }
+
+                    override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+                }
+            )
+
+            // Install the all-trusting trust manager
+            val sslContext = SSLContext.getInstance("SSL")
+            sslContext.init(null, trustAllCerts, java.security.SecureRandom())
+
+            // Create an ssl socket factory with our all-trusting manager
+            val sslSocketFactory = sslContext.socketFactory
+
+            val builder: OkHttpClient.Builder = OkHttpClient.Builder()
+            builder.sslSocketFactory(sslSocketFactory, trustAllCerts[0] as X509TrustManager)
+            builder.hostnameVerifier { _, _ -> true }  // Disable hostname verification
+
+            // Add other configurations
+            builder.interceptors().add(interceptor)
+            builder.connectTimeout(2, TimeUnit.MINUTES)
+            builder.readTimeout(2, TimeUnit.MINUTES)
+
+            val client: OkHttpClient = builder.build()
+            val retrofit: Retrofit = Retrofit.Builder()
+                .baseUrl(AppConstant.domain)
+                .addConverterFactory(MyJsonConverter.create(gson))
+                .client(client)
+                .build()
+
+            return retrofit.create(MyApi::class.java)
+
+
+        }
+    }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "BusinessInstallation_Id": 1,
+    "BusinessInstallationInEng": "Agricultural"
+  },
+  {
+    "BusinessInstallation_Id": 2,
+    "BusinessInstallationInEng": "Residential"
+  },
+  {
+    "BusinessInstallation_Id": 3,
+    "BusinessInstallationInEng": "Commercial"
+  }
+]
