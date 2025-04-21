@@ -7,6 +7,7 @@ import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.ui.login.UserMasterResponse
 
 
 @Dao
@@ -31,6 +32,13 @@ interface AppDao {
     suspend fun saveGP(villageList: List<GP>): Array<Long>
 
     @Insert(onConflict = REPLACE)
+    suspend fun saveUserMaster(villageList: List<UserMasterResponse>): Array<Long>
+
+    @Insert(onConflict = REPLACE)
+    suspend fun saveBeneficaryMaster(villageList: List<TblBeneficiary>): Array<Long>
+
+
+    @Insert(onConflict = REPLACE)
     suspend fun saveBenefishery(villageList: TblBeneficiary): Long
 
     @Query("SELECT * FROM State")
@@ -53,6 +61,8 @@ interface AppDao {
 
     @Query("UPDATE TblBeneficiary SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExported(uuid: String, exported: Int)
+    @Query("UPDATE TblBeneficiary SET isExportedImage = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedImage(uuid: String, exported: Int)
 
     @Query("DELETE FROM TblBeneficiary WHERE uuid = :uuid AND isExported = 0")
     suspend fun deleteBeneficiaryByUUID(uuid: String)

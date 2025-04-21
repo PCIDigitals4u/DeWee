@@ -723,6 +723,22 @@
                         android:inputType="numberDecimal" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutAvrageDiesel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:layout_marginTop="8dp"
+                    android:hint="एक साल में औसत डीजल ख़र्च (रूपए में) / Average diesel expense in a year. *"
+                    android:visibility="gone">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/avragecapacityofdg"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -743,15 +759,31 @@
                     <RadioButton
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/motoraplincesyesf"
                         android:text="Yes" />
 
                     <RadioButton
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
+                        android:id="@+id/motoraplincesno"
                         android:text="No" />
                 </RadioGroup>
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutTypeOfMotor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:layout_marginTop="8dp"
+                    android:hint="मोटर का प्रकार / Type of Motor *"
+                    android:visibility="gone">
 
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/typeofMotor"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords" />
+                </com.google.android.material.textfield.TextInputLayout>
                 <!-- Awareness about Solar Energy Schemes -->
                 <TextView
                     android:layout_width="wrap_content"

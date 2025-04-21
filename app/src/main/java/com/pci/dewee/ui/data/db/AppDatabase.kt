@@ -10,11 +10,12 @@ import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.ui.login.UserMasterResponse
 import com.pci.dewee.utill.Converter
 
 
 @Database(
-    entities = [User::class, State::class, District::class, Block::class, GP::class,TblBeneficiary::class],
+    entities = [User::class, State::class, District::class, Block::class, GP::class,TblBeneficiary::class,UserMasterResponse::class],
     version = 1,
     exportSchema = false,
 

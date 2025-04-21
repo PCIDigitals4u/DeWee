@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
 import androidx.recyclerview.widget.LinearLayoutManager
 import cn.pedant.SweetAlert.SweetAlertDialog
 import com.pci.dewee.R
@@ -76,6 +77,7 @@ class TblBeneficiaryActivity : AppCompatActivity() {
         }
         getVersion()
     }
+
     private fun getVersion() {
         try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -87,8 +89,9 @@ class TblBeneficiaryActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        adapter = TblBeneficiaryAdapter(repository,this,beneficiaryList) { beneficiary ->
-            Toast.makeText(this, "Selected: ${beneficiary.NameofEnterprise}", Toast.LENGTH_SHORT).show()
+        adapter = TblBeneficiaryAdapter(repository, this, beneficiaryList) { beneficiary ->
+            Toast.makeText(this, "Selected: ${beneficiary.NameofEnterprise}", Toast.LENGTH_SHORT)
+                .show()
         }
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
@@ -113,5 +116,38 @@ class TblBeneficiaryActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         loadBeneficiaries()
+        binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener,
+            android.widget.SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(p0: String?): Boolean {
+                return false
+            }
+
+            override fun onQueryTextChange(msg: String): Boolean {
+                if (msg.isNotEmpty() && msg.length > 2) {
+                    filter(msg)
+                } else {
+                    setupRecyclerView()
+                }
+                return false
+            }
+        })
+    }
+
+    private fun filter(text: String) {
+
+        val filteredlist: ArrayList<TblBeneficiary> = ArrayList()
+        for (item in beneficiaryList) {
+            if (item.NameofEnterpriseOwner!!.lowercase()
+                    .contains(text.lowercase()) || item.PrimaryMobileNo!!.lowercase()
+                    .contains(text.lowercase())
+            ) {
+                filteredlist.add(item)
+            }
+        }
+        if (filteredlist.isNotEmpty()) {
+            adapter?.filterList(filteredlist)
+        } else {
+            adapter?.filterList(filteredlist)
+        }
     }
 }

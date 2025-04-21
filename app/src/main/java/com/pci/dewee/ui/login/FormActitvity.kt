@@ -110,8 +110,7 @@ class FormActitvity : AppCompatActivity() {
             } else {
                 gpsTracker.enableLoc() // Prompt user to enable location if GPS data is invalid
             }
-        }
-        else {
+        } else {
             gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
         }
         bindSppiner()
@@ -128,6 +127,14 @@ class FormActitvity : AppCompatActivity() {
         }
         setupDGVisibility()
         setupCheckboxLogic()
+        binding!!.rgMotorAppliances.setOnCheckedChangeListener { _, checkedId ->
+            if (checkedId == R.id.motoraplincesyesf) {
+                binding!!.layoutTypeOfMotor.visibility = View.VISIBLE
+            } else {
+                binding!!.layoutTypeOfMotor.visibility = View.GONE
+                binding!!.typeofMotor.text = null
+            }
+        }
         binding!!.etDOB.setOnClickListener {
             datePickerStrt()
         }
@@ -140,7 +147,7 @@ class FormActitvity : AppCompatActivity() {
                     CLF = binding!!.etCLFName.text.toString(),
                     CaptureDate = formatDate(Date().toString()),
                     CategoryBusinessInstallationId = typeOfbuisnessinstall,
-                    CreatedBy = Prefs.getString("username"),
+                    CreatedBy = Prefs.getString("userId"),
                     CreatedOn = formatDate(Date().toString()),
                     DGCapacity = binding!!.capacityofdg.text.toString(),
                     DGYesAverageDailyHours = binding!!.etDieselSet.text.toString(),
@@ -151,7 +158,7 @@ class FormActitvity : AppCompatActivity() {
                     EnterprisePhotoPath = adarImageName,
                     GPId = selectedGPId,
                     Guardian_Gender = if (binding!!.radioGroupGenderGardian.checkedRadioButtonId == R.id.malegar) "Male" else "Female",
-                    ISMobile = 1,
+                    ISMobile = "1",
                     IsActive = true,
                     IsSamePrimayMobileNo = false,
                     Latitude = stringLatitude,
@@ -188,7 +195,10 @@ class FormActitvity : AppCompatActivity() {
                     YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.rg_motor_appliances) "Yes" else "No",
                     YearOfSHG = binding!!.etshgyear.text.toString().toInt(),
                     uuid = uploadUuid,
-                    isExported = 0
+                    isExported = 0,
+                    DGAverageExpense = binding?.avragecapacityofdg?.text.toString(),
+                    TypeofMotor = binding?.typeofMotor?.text.toString(),
+                    isExportedImage = 0
                 )
 
 
@@ -215,7 +225,6 @@ class FormActitvity : AppCompatActivity() {
                     progressDialog.setMessage("Uploading data, please wait...")
                     progressDialog.setCancelable(false)
                     progressDialog.show()
-
                     val beneficiary = TblBeneficiary(
                         Age = "",
                         AlternateMobileNo = binding!!.alternatemobileno.text.toString(),
@@ -223,7 +232,7 @@ class FormActitvity : AppCompatActivity() {
                         CLF = binding!!.etCLFName.text.toString(),
                         CaptureDate = formatDate(Date().toString()),
                         CategoryBusinessInstallationId = typeOfbuisnessinstall,
-                        CreatedBy = Prefs.getString("username"),
+                        CreatedBy = Prefs.getString("userId"),
                         CreatedOn = formatDate(Date().toString()),
                         DGCapacity = binding!!.capacityofdg.text.toString(),
                         DGYesAverageDailyHours = binding!!.etDieselSet.text.toString(),
@@ -234,7 +243,7 @@ class FormActitvity : AppCompatActivity() {
                         EnterprisePhotoPath = adarImageName,
                         GPId = selectedGPId,
                         Guardian_Gender = if (binding!!.radioGroupGenderGardian.checkedRadioButtonId == R.id.malegar) "Male" else "Female",
-                        ISMobile = 1,
+                        ISMobile = "1",
                         IsActive = true,
                         IsSamePrimayMobileNo = false,
                         Latitude = stringLatitude,
@@ -271,7 +280,10 @@ class FormActitvity : AppCompatActivity() {
                         YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.rg_motor_appliances) "Yes" else "No",
                         YearOfSHG = binding!!.etshgyear.text.toString().toInt(),
                         uuid = uploadUuid,
-                        isExported = 0
+                        isExported = 0,
+                        DGAverageExpense = binding?.avragecapacityofdg?.text.toString(),
+                        TypeofMotor = binding?.typeofMotor?.text.toString(),
+                        isExportedImage = 0
                     )
 
 
@@ -303,16 +315,16 @@ class FormActitvity : AppCompatActivity() {
                                         }
 
                                         // ✅ Now Upload Image if Available
-                                        if (beneficiary.EnterprisePhotoPath.isNotEmpty()) {
+                                        if (beneficiary.EnterprisePhotoPath!!.isNotEmpty()) {
                                             val imageBase64 =
-                                                fetchImageFromSDCard(beneficiary.EnterprisePhotoPath)
+                                                fetchImageFromSDCard(beneficiary.EnterprisePhotoPath!!)
                                             if (imageBase64.isNotEmpty()) {
                                                 val imageResponse =
                                                     RetrofitClient.instance.uploadEnterpriseImage(
                                                         ImageUploadModel(
                                                             getVersionReturn(),
                                                             imageBase64,
-                                                            beneficiary.uuid,
+                                                            beneficiary.uuid!!,
                                                             "png"
                                                         )
                                                     ).execute()
@@ -391,8 +403,7 @@ class FormActitvity : AppCompatActivity() {
                             } finally {
                                 progressDialog.dismiss()
                             }
-                        }
-                        else {
+                        } else {
                             runOnUiThread {
                                 Toast.makeText(
                                     this@FormActitvity,
@@ -409,6 +420,7 @@ class FormActitvity : AppCompatActivity() {
             }
         }
     }
+
     private fun getVersionReturn(): String {
         return try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -418,6 +430,7 @@ class FormActitvity : AppCompatActivity() {
             "Unknown Version"
         }
     }
+
     private fun saveTextLocally(textData: String, fileName: String) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -451,6 +464,7 @@ class FormActitvity : AppCompatActivity() {
             Log.e("TXT_SAVE_ERROR", "Error saving TXT: ${e.message}")
         }
     }
+
     private fun formatDate(inputDate: String): String {
         val inputFormat = SimpleDateFormat("EEE MMM dd HH:mm:ss z yyyy", Locale.ENGLISH)
         val outputFormat = SimpleDateFormat("MMM dd, yyyy hh:mm:ss a", Locale.ENGLISH)
@@ -462,6 +476,7 @@ class FormActitvity : AppCompatActivity() {
             "Invalid Date"
         }
     }
+
     private fun setupCheckboxLogic() {
         binding!!.checkprimaryorwhatsp.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) {
@@ -496,6 +511,7 @@ class FormActitvity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
     }
+
     var adarImageName = ""
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -730,8 +746,7 @@ class FormActitvity : AppCompatActivity() {
                         // "Select Item" selected, hide the additional field
                         binding?.layoutenterprseother?.visibility = View.GONE
                         selectedBusinessId = 0
-                    }
-                    else {
+                    } else {
                         val selectedNatureSpace = businessTypeList[position - 1]
                         selectedBusinessId = selectedNatureSpace.BusinessType_Id
 
@@ -1282,11 +1297,14 @@ class FormActitvity : AppCompatActivity() {
             if (checkedId == R.id.diselUpuogYes) {
                 binding!!.layoutDiselSet.visibility = View.VISIBLE
                 binding!!.layoutCapacityDiesel.visibility = View.VISIBLE
+                binding!!.layoutAvrageDiesel.visibility = View.VISIBLE
             } else {
                 binding!!.layoutDiselSet.visibility = View.GONE
                 binding!!.layoutCapacityDiesel.visibility = View.GONE
+                binding!!.layoutAvrageDiesel.visibility = View.GONE
                 binding!!.etDieselSet.text = null
                 binding!!.capacityofdg.text = null
+                binding!!.avragecapacityofdg.text = null
             }
         }
     }
@@ -1499,11 +1517,20 @@ class FormActitvity : AppCompatActivity() {
                 showToast("Enter DG set capacity")
                 return false
             }
+            if (binding!!.avragecapacityofdg.text.isNullOrBlank()) {
+                showToast("Enter Average diesel expense in a year")
+                return false
+            }
         }
 
         if (binding!!.rgMotorAppliances.checkedRadioButtonId == -1) {
             showToast("Please select Motor Appliances usage")
             return false
+        } else if (binding!!.motoraplincesyesf.isChecked) {
+            if (binding!!.typeofMotor.text.isNullOrBlank()) {
+                showToast("Enter type of motor")
+                return false
+            }
         }
 
         if (binding!!.rgSolarSchemes.checkedRadioButtonId == -1) {

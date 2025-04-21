@@ -12,6 +12,7 @@ import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.ui.login.UserMasterResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -36,6 +37,8 @@ class Repository(
     suspend fun saveBlock(user: List<Block>) = db.getDao().saveBlock(user)
     suspend fun saveState(user: List<State>) = db.getDao().saveState(user)
     suspend fun saveGP(user: List<GP>) = db.getDao().saveGP(user)
+    suspend fun saveUserMaster(user: List<UserMasterResponse>) = db.getDao().saveUserMaster(user)
+    suspend fun saveBeneficaryMaster(user: List<TblBeneficiary>) = db.getDao().saveBeneficaryMaster(user)
     suspend fun saveBeneficery(user: TblBeneficiary) = db.getDao().saveBenefishery(user)
     suspend fun getDistrictsByState(): List<District> = withContext(Dispatchers.IO) {
         db.getDao().getDistrictsByState()
@@ -60,6 +63,10 @@ class Repository(
     suspend fun updateIsExported(uuid: String, exported: Int) {
         db.getDao().updateIsExported(uuid, exported)
     }
+    suspend fun updateIsExportedImage(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedImage(uuid, exported)
+    }
+
     suspend fun deleteBeneficiaryByUUID(uuid: String) {
         db.getDao().deleteBeneficiaryByUUID(uuid)
     }

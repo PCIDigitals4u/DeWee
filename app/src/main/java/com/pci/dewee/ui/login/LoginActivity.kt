@@ -117,7 +117,16 @@ class LoginActivity : AppCompatActivity() {
                                     repository.saveDistrict(authResponse.District)
                                     repository.saveBlock(authResponse.Block)
                                     repository.saveState(authResponse.State)
+                                    repository.saveUserMaster(authResponse.User)
                                     repository.saveGP(authResponse.GP)
+                                    if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
+                                        for (i in authResponse.BFYD) {
+                                            i.isExported = 1
+                                            i.isExportedImage = 1
+                                        }
+                                        repository.saveBeneficaryMaster(authResponse.BFYD)
+                                    }
+
                                     val user = User(
                                         username,
                                         password,
@@ -126,6 +135,7 @@ class LoginActivity : AppCompatActivity() {
                                     DialogUtil.stopProgressDisplay()
                                     Prefs.putString("username", username.toString())
                                     Prefs.putString("password", password.toString())
+                                    Prefs.putString("userId", authResponse.User[0].Id)
                                     val intent = Intent(this, TblBeneficiaryActivity::class.java)
                                     startActivity(intent)
                                 } else {
@@ -232,6 +242,7 @@ class LoginActivity : AppCompatActivity() {
             }
         }
     }
+
     private fun getVersion() {
         try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)

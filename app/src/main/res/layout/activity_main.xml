@@ -198,7 +198,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="10dp"
                 android:background="@color/white"
-                android:text="सबसे पहले, अन-अपलोड किए गए डेटा को अपलोड करें, फिर रीसेट के लिए CLEAR APP DATA दबाएं"
+                android:text="सबसे पहले, अन-अपलोड किए गए डेटा को अपलोड करें, फिर रीसेट के लिए Clear App Local Data दबाएं"
                 android:textColor="@android:color/holo_red_dark"
                 android:textSize="16sp" />
 

@@ -5,6 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.io.Serializable
 
+/*
 @Entity(indices = [Index(value = ["uuid"], unique = true)])
 data class TblBeneficiary(
     val Age: String,
@@ -24,7 +25,7 @@ data class TblBeneficiary(
     var EnterprisePhotoPath: String,
     val GPId: Int,
     val Guardian_Gender: String,
-    val ISMobile: Int,
+    var ISMobile: String,
     val IsActive: Boolean,
     val IsSamePrimayMobileNo: Boolean,
     val Latitude: String,
@@ -61,9 +62,79 @@ data class TblBeneficiary(
     val YNMotorAppliances: String,
     val YearOfSHG: Int,
     val uuid: String,
-    val isExported: Int
-) : Serializable {
+    var isExported: Int,
+    val DGAverageExpense: String,
+    val TypeofMotor: String,
+
+    ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0
 
+}*/
+
+
+@Entity(indices = [Index(value = ["uuid"], unique = true)])
+data class TblBeneficiary(
+    val Age: String? = null,
+    val AlternateMobileNo: String? = null,
+    val BlockId: Int? = null,
+    val CLF: String? = null,
+    val CaptureDate: String? = null,
+    val CategoryBusinessInstallationId: Int? = null,
+    val CreatedBy: String? = null,
+    val CreatedOn: String? = null,
+    val DGCapacity: String? = null,
+    val DGYesAverageDailyHours: String? = null,
+    val DOB: String? = null,
+    val DistrictId: Int? = null,
+    val EnterpriseBusinId_other: String? = null,
+    val EnterpriseOwner_Gender: String? = null,
+    var EnterprisePhotoPath: String? = null,
+    val GPId: Int? = null,
+    val Guardian_Gender: String? = null,
+    var ISMobile: String? = null,
+    val IsActive: Boolean? = null,
+    val IsSamePrimayMobileNo: Boolean? = null,
+    val Latitude: String? = null,
+    val Location: String? = null,
+    val Longitude: String? = null,
+    val NameofEnterprise: String? = null,
+    val NameofEnterpriseOwner: String? = null,
+    val NameofGuardian: String? = null,
+    val NameofSHG: String? = null,
+    val NameofSHGMember: String? = null,
+    val NatureofSpaceId: Int? = null,
+    val NatureofSpace_other: String? = null,
+    val OtherSourceEnergyMachineId: String? = null,
+    val Pincode: Int? = null,
+    val PrimaryMobileNo: String? = null,
+    val Selection_RegCode: String? = null,
+    val SiteAddress1st: String? = null,
+    val SiteAddress2nd: String? = null,
+    val SolarInstallationId: Int? = null,
+    val SpaceAvailableId: Int? = null,
+    val SpaceAvailable_Area: String? = null,
+    val StateId: Int? = null,
+    val SynDate: String? = null,
+    val Temp_RegCode: String? = null,
+    val TypeofEnterpriseBusinId: Int? = null,
+    val TypeofRelative: Int? = null,
+    val VO: String? = null,
+    val Village: String? = null,
+    val WhatsAppMobileNo: String? = null,
+    val YNDieselGenerator: String? = null,
+    val YNFinancialSupport: String? = null,
+    val YNGovtSchemessubsidy: String? = null,
+    val YNGridconnection: String? = null,
+    val YNMotorAppliances: String? = null,
+    val YearOfSHG: Int? = null,
+    val uuid: String? = null,
+    var isExported: Int? = null,
+    val DGAverageExpense: String? = null,
+    val TypeofMotor: String? = null,
+    var isExportedImage: Int? = null,
+) : Serializable {
+    @PrimaryKey(autoGenerate = true)
+    var marterListidDisfrfesrg: Int = 0
 }
+

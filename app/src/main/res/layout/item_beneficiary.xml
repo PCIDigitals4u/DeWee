@@ -64,6 +64,7 @@
                 android:textSize="14sp"
                 android:text="Location"
                 tools:text="New Delhi, India" />
+
             <TextView
                 android:id="@+id/tventrydate"
                 android:layout_width="match_parent"
@@ -71,37 +72,62 @@
                 android:textColor="@color/black"
                 android:textSize="14sp"
                 android:text="Entry Date"
-                tools:text="New Delhi, India" />
+                tools:text="01/01/2024" />
 
             <!-- Exported Status -->
             <TextView
-                android:id="@+id/isExported"
+                android:id="@+id/tvDataExported"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Exported: No"
+                android:text="Data Exported: No"
                 android:textColor="#FF5722"
                 android:textSize="14sp"
-                tools:text="Exported: No" />
+                tools:text="Data Exported: No" />
+
+            <!-- Exported Status for Image -->
+            <TextView
+                android:id="@+id/tvImageExported"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Image Exported: No"
+                android:textColor="#4CAF50"
+                android:textSize="14sp"
+                tools:text="Image Exported: No" />
 
             <!-- Buttons Layout -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
+                android:weightSum="2"
                 android:orientation="horizontal"
                 android:paddingTop="12dp">
 
-                <!-- Upload Button -->
+                <!-- Upload Data Button -->
                 <Button
-                    android:id="@+id/uploadData"
+                    android:id="@+id/btnUploadData"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:backgroundTint="@color/purple_200"
                     android:textColor="@color/white"
+
+                    android:text="Upload Data"
                     android:drawableLeft="@drawable/ic_upload"
-                    android:text="Upload"
                     android:padding="8dp" />
+
+                <!-- Upload Image Button -->
+                <Button
+                    android:id="@+id/btnUploadImage"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/purple_200"
+                    android:textColor="@color/white"
+                    android:text="Upload Image"
+                    android:drawableLeft="@drawable/ic_upload"
+                    android:padding="8dp"
+                    android:layout_marginStart="8dp" />
 
                 <!-- Delete Button -->
                 <ImageButton
