@@ -1,13 +1,22 @@
 package com.pci.dewee.ui.data.db
 
+import androidx.lifecycle.LiveData
 import androidx.room.*
 import androidx.room.OnConflictStrategy.Companion.REPLACE
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
+import com.pci.dewee.ui.clf.CLFInfo
+import com.pci.dewee.ui.clf.CLFWithLocation
+import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.UserMasterResponse
+import com.pci.dewee.ui.refral.AddRefferalSaveModel
+import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 
 
 @Dao
@@ -35,14 +44,25 @@ interface AppDao {
     suspend fun saveUserMaster(villageList: List<UserMasterResponse>): Array<Long>
 
     @Insert(onConflict = REPLACE)
-    suspend fun saveBeneficaryMaster(villageList: List<TblBeneficiary>): Array<Long>
+    suspend fun saveTypeOfEnterprise(villageList: List<TypeOfEnterPrise>): Array<Long>
 
+    @Insert(onConflict = REPLACE)
+    suspend fun saveMasterCLF(villageList: List<CLFInfo>): Array<Long>
+
+    @Insert(onConflict = REPLACE)
+    suspend fun saveBeneficaryMaster(villageList: List<TblBeneficiary>): Array<Long>
 
     @Insert(onConflict = REPLACE)
     suspend fun saveBenefishery(villageList: TblBeneficiary): Long
 
+    @Insert(onConflict = REPLACE)
+    suspend fun saveReffralLocalData(villageList: AddRefferalSaveModel): Long
+
     @Query("SELECT * FROM State")
     suspend fun getAllStates(): List<State>
+
+    @Query("SELECT * FROM TypeOfEnterPrise")
+    suspend fun getAllTypeOfEnterPrise(): List<TypeOfEnterPrise>
 
     @Query("SELECT * FROM District")
     suspend fun getDistrictsByState(): List<District>
@@ -59,11 +79,116 @@ interface AppDao {
     @Query("SELECT * FROM TblBeneficiary ORDER BY marterListidDisfrfesrg DESC")
     suspend fun getAllBeneficiaries(): List<TblBeneficiary>
 
+    @Query("SELECT * FROM AddRefferalSaveModel ORDER BY marterListidDisfrfesrgads DESC")
+    suspend fun getAllReffralData(): List<AddRefferalSaveModel>
+
     @Query("UPDATE TblBeneficiary SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExported(uuid: String, exported: Int)
+
+
+    @Query("UPDATE solar_data SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedSolar(uuid: String, exported: Int)
+
+    @Query("UPDATE clf_info SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedCLF(uuid: String, exported: Int)
+
+    @Query("UPDATE credit_profile SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int)
+
+    @Query("UPDATE EnergyRequirnmentRoom SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedEnergyRequirnmet(uuid: String, exported: Int)
+
+    @Query("UPDATE InstalltionEntity SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedInstallmentData(uuid: String, exported: Int)
+
+
+    @Query("UPDATE AddRefferalSaveModel SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedReffralData(uuid: String, exported: Int)
+
     @Query("UPDATE TblBeneficiary SET isExportedImage = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedImage(uuid: String, exported: Int)
 
     @Query("DELETE FROM TblBeneficiary WHERE uuid = :uuid AND isExported = 0")
     suspend fun deleteBeneficiaryByUUID(uuid: String)
+
+    @Query("DELETE FROM AddRefferalSaveModel WHERE uuid = :uuid AND isExported = 0")
+    suspend fun deleteReffralByUUID(uuid: String)
+
+    @Query("DELETE FROM clf_info WHERE uuid = :uuid AND isExported = 0")
+    suspend fun deleteCLFByUUID(uuid: String)
+
+    @Query("DELETE FROM solar_data WHERE uuid = :uuid AND isExported = 0")
+    suspend fun deleteSolarByUUID(uuid: String)
+
+    @Query("SELECT * FROM TblBeneficiary WHERE ReferralId = :referralId and isExported=1 LIMIT 1")
+    suspend fun getBeneficiaryByReferralId(referralId: Int): TblBeneficiary?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSolarData(data: AddSolarDataSaveRoom)
+
+    @Query("SELECT * FROM solar_data WHERE uuid = :uuid")
+    suspend fun getSolarDataByUUID(uuid: String): AddSolarDataSaveRoom?
+
+    @Query(
+        "SELECT * FROM solar_data ORDER BY  CASE WHEN SynDate IS NULL THEN 1 ELSE 0 END,\n" +
+                "        SynDate DESC"
+    )
+    suspend fun getAllSolarData(): List<AddSolarDataSaveRoom>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCLFInfo(info: CLFInfo)
+
+    @Query("SELECT * FROM clf_info LIMIT 1")
+    suspend fun getCLFInfo(): CLFInfo?
+
+    @Query(
+        """
+        SELECT clf_info.*, district.DistrictName, block.BlockName 
+        FROM clf_info
+        LEFT JOIN district ON clf_info.DistrictId = district.DistrictId_pk
+        LEFT JOIN block ON clf_info.BlockId = block.BlockId_pk ORDER BY 
+        CASE WHEN clf_info.SynDate IS NULL THEN 1 ELSE 0 END,
+        clf_info.SynDate DESC
+    """
+    )
+    suspend fun getAllCLFWithLocation(): List<CLFWithLocation>
+
+    @Query("SELECT * FROM usermasterresponse LIMIT 1")
+    suspend fun getUser(): UserMasterResponse?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(form: CreditProfileEntity)
+
+    @Query("SELECT * FROM credit_profile where beneficiaryId=:beneficiaryuuid LIMIT 1")
+    suspend fun getByUuid(beneficiaryuuid: String): CreditProfileEntity
+
+    @Insert
+    suspend fun insert(data: EnergyRequirnmentRoom)
+
+    @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryID Limit 1")
+    suspend fun getByEnergyBeneficiaryID(beneficiaryID: String): EnergyRequirnmentRoom
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertInstallment(form: InstalltionEntity)
+
+    @Query("SELECT * FROM InstalltionEntity where beneficiaryID=:beneficiaryUuid LIMIT 1")
+    suspend fun getAllInstallnmentData(beneficiaryUuid: String): InstalltionEntity
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLoanFormsList(forms: List<CreditProfileEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEnergyRequirementsList(items: List<EnergyRequirnmentRoom>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertInstallmentsList(items: List<InstalltionEntity>)
+
+    @Query("SELECT * FROM TblBeneficiary WHERE uuid = :id")
+    suspend fun getBeneficiaryById(id: String): TblBeneficiary?
+
+    @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryId and isExported = 1 LIMIT 1")
+    suspend fun getByBeneficiaryIdChecckForInstl(beneficiaryId: String): EnergyRequirnmentRoom?
+
+    @Query("SELECT * FROM credit_profile WHERE beneficiaryID = :beneficiaryId and isExported = 1 LIMIT 1")
+    suspend fun getCreditProfileDataById(beneficiaryId: String): CreditProfileEntity?
 }

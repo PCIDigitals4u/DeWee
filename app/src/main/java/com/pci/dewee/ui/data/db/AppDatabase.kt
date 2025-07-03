@@ -5,17 +5,27 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
+import com.pci.dewee.ui.clf.CLFInfo
+import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.UserMasterResponse
+import com.pci.dewee.ui.refral.AddRefferalSaveModel
+import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.utill.Converter
 
 
 @Database(
-    entities = [User::class, State::class, District::class, Block::class, GP::class,TblBeneficiary::class,UserMasterResponse::class],
+    entities = [User::class, State::class, District::class, Block::class, GP::class,
+        TblBeneficiary::class,UserMasterResponse::class,TypeOfEnterPrise::class,
+        AddRefferalSaveModel::class,AddSolarDataSaveRoom::class,CLFInfo::class,CreditProfileEntity::class,
+        EnergyRequirnmentRoom::class,InstalltionEntity::class],
     version = 1,
     exportSchema = false,
 

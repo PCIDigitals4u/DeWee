@@ -52,17 +52,26 @@
         </activity>
         <activity android:name="com.pci.dewee.ui.login.FormActitvity" />
         <activity android:name="com.pci.dewee.ui.login.TblBeneficiaryActivity" />
+        <activity android:name="com.pci.dewee.ui.refral.AddReffralForm" />
+        <activity android:name="com.pci.dewee.ui.DashboardActivity" />
+        <activity android:name="com.pci.dewee.ui.refral.ReffralListActivity" />
+        <activity android:name="com.pci.dewee.ui.solar.SolarListActivity" />
+        <activity android:name="com.pci.dewee.ui.solar.AddSoloarActivity" />
+        <activity android:name="com.pci.dewee.ui.clf.CLFMeetingActivity" />
+        <activity android:name="com.pci.dewee.ui.clf.ClfListActivity" />
+        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileAddActivity" />
+        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.DashboardActivityBeneficiary" />
+        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentForm" />
+        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivity" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
+            android:authorities="com.pci.dewee.fileprovider"
             android:exported="false"
-            android:grantUriPermissions="true"
-            tools:replace="android:authorities">
+            android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths"
-                tools:replace="android:resource" />
+                android:resource="@xml/file_paths" />
         </provider>
     </application>
 

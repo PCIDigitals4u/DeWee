@@ -1,6 +1,7 @@
 package com.pci.dewee.ui.login
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.Dialog
@@ -11,7 +12,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.drawable.ColorDrawable
 import android.location.Address
 import android.location.Geocoder
 import android.media.ExifInterface
@@ -24,13 +28,24 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Base64
 import android.util.Log
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.ImageView
+import android.widget.RadioGroup
+import android.widget.RelativeLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.location.LocationCallback
@@ -46,6 +61,7 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.DialogUtil
 import com.pci.dewee.utill.GPSTracker
@@ -60,6 +76,8 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -78,6 +96,7 @@ class FormActitvity : AppCompatActivity() {
     var binding: ActivityFormBinding? = null
     private lateinit var appDatabase: AppDatabase
     var uploadUuid = ""
+    var addRefferalSaveModel: AddRefferalSaveModel? = null
 
     @OptIn(DelicateCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,10 +107,34 @@ class FormActitvity : AppCompatActivity() {
         appDatabase = AppDatabase(this)
         repository = Repository(api, appDatabase)
         binding = DataBindingUtil.setContentView(this, R.layout.activity_form)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.show(WindowInsetsCompat.Type.statusBars())
+        insetsController.isAppearanceLightStatusBars = false // false = white icons
+
+        // Fully transparent status bar to see content behind it
+        window.statusBarColor = Color.TRANSPARENT
+
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
+
+
+        // Adjust top UI element to avoid overlap with status bar
+        ViewCompat.setOnApplyWindowInsetsListener(binding!!.mainLayout) { view, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            view.setPadding(0, top, 0, 0)
+            insets
+        }
         binding?.backB?.setOnClickListener {
             finish()
         }
         uploadUuid = UUID.randomUUID().toString()
+        addRefferalSaveModel = if (intent.hasExtra("referralData")) {
+            intent.getSerializableExtra("referralData") as? AddRefferalSaveModel
+        } else {
+            null
+        }
         val gpsTracker = GPSTracker(this)
         if (gpsTracker.isGPSTrackingEnabled) {
             val latitude = gpsTracker.latitude
@@ -101,12 +144,14 @@ class FormActitvity : AppCompatActivity() {
                 val formatter = DecimalFormat("##.#######")
                 stringLatitude = formatter.format(latitude).toString()
                 stringLongituide = formatter.format(longitude).toString()
-                val formattedAddress = getFormattedAddress(
-                    this@FormActitvity,
-                    stringLatitude.toDouble(),
-                    stringLongituide.toDouble()
-                )
-                binding!!.tvLocation.text = formattedAddress
+                lifecycleScope.launch {
+                    val addressString = getFormattedAddress(
+                        this@FormActitvity, stringLatitude.toDouble(),
+                        stringLongituide.toDouble()
+                    )
+                    binding!!.tvLocation.text = addressString
+                }
+
             } else {
                 gpsTracker.enableLoc() // Prompt user to enable location if GPS data is invalid
             }
@@ -120,6 +165,7 @@ class FormActitvity : AppCompatActivity() {
         loadSolarInstallationData()
         loadSpaceAvailableData()
         bindStateSpinner()
+//        bindDistrictSpinner()
 //        loadSolarEpanelData()
         getVersion()
         binding!!.imvGeoTagDisplay.setOnClickListener {
@@ -140,6 +186,31 @@ class FormActitvity : AppCompatActivity() {
         }
         binding!!.saveButton.setOnClickListener {
             if (validateFields()) {
+                val shgMisCode = binding!!.editShgMisCode.text.toString().trim()
+
+                val hasRfFund = getRadioGroupValue(
+                    binding!!.radioGroupRfFund,
+                    R.id.radioRfYes,
+                    R.id.radioRfNo
+                )
+
+                val hasCifFund = getRadioGroupValue(
+                    binding!!.radioGroupCifFund,
+                    R.id.radioCifYes,
+                    R.id.radioCifNo
+                )
+
+                val isRepayment = getRadioGroupValue(
+                    binding!!.radioGroupRepayment,
+                    R.id.radioRepaymentYes,
+                    R.id.radioRepaymentNo
+                )
+
+                val isBankLinked = getRadioGroupValue(
+                    binding!!.radioGroupBankLinkage,
+                    R.id.radioBankLinkageYes,
+                    R.id.radioBankLinkageNo
+                )
                 val beneficiary = TblBeneficiary(
                     Age = "",
                     AlternateMobileNo = binding!!.alternatemobileno.text.toString(),
@@ -193,12 +264,20 @@ class FormActitvity : AppCompatActivity() {
                     YNGovtSchemessubsidy = if (binding!!.rgSolarSchemes.checkedRadioButtonId == R.id.rg_solar_schemes) "Yes" else "No",
                     YNGridconnection = if (binding!!.pasGridConnection.checkedRadioButtonId == R.id.pasGridConnection) "Yes" else "No",
                     YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.rg_motor_appliances) "Yes" else "No",
-                    YearOfSHG = binding!!.etshgyear.text.toString().toInt(),
+                    YearOfSHG = binding!!.etshgyear.text.toString(),
                     uuid = uploadUuid,
                     isExported = 0,
                     DGAverageExpense = binding?.avragecapacityofdg?.text.toString(),
                     TypeofMotor = binding?.typeofMotor?.text.toString(),
-                    isExportedImage = 0
+                    isExportedImage = 0,
+                    ReferralId = reffralid,
+                    SHGMember = if (binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes) 1 else 0,
+                    IfYesSHGMISCode = shgMisCode,
+                    SHGReceivedRFFund = hasRfFund.toString(),
+                    SHGReceivedCIFFund = hasCifFund.toString(),
+                    RepaymentHappening = isRepayment.toString(),
+                    BankLinkageDone = isBankLinked.toString()
+
                 )
 
 
@@ -221,6 +300,31 @@ class FormActitvity : AppCompatActivity() {
 
             Coroutines.main {
                 if (validateFields()) {
+                    val shgMisCode = binding!!.editShgMisCode.text.toString().trim()
+
+                    val hasRfFund = getRadioGroupValue(
+                        binding!!.radioGroupRfFund,
+                        R.id.radioRfYes,
+                        R.id.radioRfNo
+                    )
+
+                    val hasCifFund = getRadioGroupValue(
+                        binding!!.radioGroupCifFund,
+                        R.id.radioCifYes,
+                        R.id.radioCifNo
+                    )
+
+                    val isRepayment = getRadioGroupValue(
+                        binding!!.radioGroupRepayment,
+                        R.id.radioRepaymentYes,
+                        R.id.radioRepaymentNo
+                    )
+
+                    val isBankLinked = getRadioGroupValue(
+                        binding!!.radioGroupBankLinkage,
+                        R.id.radioBankLinkageYes,
+                        R.id.radioBankLinkageNo
+                    )
                     val progressDialog = ProgressDialog(this@FormActitvity)
                     progressDialog.setMessage("Uploading data, please wait...")
                     progressDialog.setCancelable(false)
@@ -278,12 +382,19 @@ class FormActitvity : AppCompatActivity() {
                         YNGovtSchemessubsidy = if (binding!!.rgSolarSchemes.checkedRadioButtonId == R.id.rg_solar_schemes) "Yes" else "No",
                         YNGridconnection = if (binding!!.pasGridConnection.checkedRadioButtonId == R.id.pasGridConnection) "Yes" else "No",
                         YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.rg_motor_appliances) "Yes" else "No",
-                        YearOfSHG = binding!!.etshgyear.text.toString().toInt(),
+                        YearOfSHG = binding!!.etshgyear.text.toString(),
                         uuid = uploadUuid,
                         isExported = 0,
                         DGAverageExpense = binding?.avragecapacityofdg?.text.toString(),
                         TypeofMotor = binding?.typeofMotor?.text.toString(),
-                        isExportedImage = 0
+                        isExportedImage = 0,
+                        ReferralId = reffralid,
+                        SHGMember = if (binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes) 1 else 0,
+                        IfYesSHGMISCode = shgMisCode,
+                        SHGReceivedRFFund = hasRfFund.toString(),
+                        SHGReceivedCIFFund = hasCifFund.toString(),
+                        RepaymentHappening = isRepayment.toString(),
+                        BankLinkageDone = isBankLinked.toString()
                     )
 
 
@@ -419,8 +530,56 @@ class FormActitvity : AppCompatActivity() {
                 }
             }
         }
+        if (addRefferalSaveModel != null) {
+            binding!!.nameofowner.setText(addRefferalSaveModel!!.NameofOwner)
+            binding!!.primarymobileno.setText(addRefferalSaveModel!!.PrimaryMobileNo)
+            reffralid = addRefferalSaveModel!!.ReferralId
+            bindDistrictSpinner(preselectedDistrictId = addRefferalSaveModel!!.DistrictId)
+        } else {
+            bindDistrictSpinner()
+            reffralid = 0
+        }
+        binding?.shgNetworkLayout?.visibility = View.GONE
+        binding!!.radioSHGMember.setOnCheckedChangeListener { _, checkedId ->
+            when (checkedId) {
+                R.id.shgmemberYes -> {
+                    binding?.shgNetworkLayout?.visibility = View.VISIBLE
+                    clearAllShgFields()
+                }
+
+                R.id.shgmemberNo -> {
+                    clearAllShgFields()
+                    binding?.shgNetworkLayout?.visibility = View.GONE
+                }
+            }
+        }
+
     }
 
+    private fun clearAllShgFields() {
+        // Clear EditTexts
+        binding!!.etCLFName.text?.clear()
+        binding!!.etSHGName.text?.clear()
+        binding!!.etshgyear.text?.clear()
+        binding!!.etVOName.text?.clear()
+        binding!!.editShgMisCode.text?.clear()
+
+        // Clear RadioGroups
+        binding!!.radioGroupRfFund.clearCheck()
+        binding!!.radioGroupCifFund.clearCheck()
+        binding!!.radioGroupRepayment.clearCheck()
+        binding!!.radioGroupBankLinkage.clearCheck()
+    }
+
+    private fun getRadioGroupValue(radioGroup: RadioGroup, yesId: Int, noId: Int): Any? {
+        return when (radioGroup.checkedRadioButtonId) {
+            yesId -> "Yes"
+            noId -> "No"
+            else -> JSONObject.NULL
+        }
+    }
+
+    var reffralid = 0
     private fun getVersionReturn(): String {
         return try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -428,7 +587,7 @@ class FormActitvity : AppCompatActivity() {
         } catch (e: PackageManager.NameNotFoundException) {
             e.printStackTrace()
             "Unknown Version"
-        }
+        }.toString()
     }
 
     private fun saveTextLocally(textData: String, fileName: String) {
@@ -513,25 +672,24 @@ class FormActitvity : AppCompatActivity() {
     }
 
     var adarImageName = ""
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        when (requestCode) {
-            CAMERA_REQUEST_CODE1 -> {
-                if (resultCode == Activity.RESULT_OK) {
-                    val bitmap: Bitmap = BitmapFactory.decodeFile(mCurrentPhotoPath)
-                    val bb = getRotateImage(mCurrentPhotoPath, bitmap)
-                    binding?.imvGeoTagDisplay!!.setImageBitmap(bb)
-                    adarImageName = fileName
-                    saveCompressImageToSDCardNew(bb!!)
-                }
-            }
+        if (requestCode == CAMERA_REQUEST_CODE1 && resultCode == Activity.RESULT_OK) {
+            val bitmap: Bitmap = BitmapFactory.decodeFile(mCurrentPhotoPath)
+            val rotatedBitmap = getRotateImage(mCurrentPhotoPath, bitmap)
 
-
-            else -> {
-                Toast.makeText(this, "Unrecognized request code", Toast.LENGTH_SHORT).show()
+            rotatedBitmap?.let {
+                binding?.imvGeoTagDisplay?.setImageBitmap(it)
+                adarImageName = fileName
+                saveCompressImageToSDCardNew(it)
+                dialogPreviewImage(it, CAMERA_REQUEST_CODE1)
+            } ?: run {
+                Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show()
             }
         }
     }
+
 
     private suspend fun fetchImageFromSDCard(imageName: String): String {
         var WorkPhotoBase64 = ""
@@ -541,13 +699,13 @@ class FormActitvity : AppCompatActivity() {
         imgFile = File("$imagesDir/$imageName")
 
         val compressedImageFile = Compressor.compress(this, imgFile) {
-            quality(50)
+            quality(30)
             size(524_288) // Max 512 KB
         }
         if (compressedImageFile.exists()) {
             val bitmapm: Bitmap = BitmapFactory.decodeFile(compressedImageFile.absolutePath)
             val outputStream = ByteArrayOutputStream()
-            bitmapm.compress(Bitmap.CompressFormat.JPEG, 50, outputStream)
+            bitmapm.compress(Bitmap.CompressFormat.JPEG, 30, outputStream)
             WorkPhotoBase64 = Base64.encodeToString(outputStream.toByteArray(), Base64.DEFAULT)
 
         }
@@ -583,16 +741,16 @@ class FormActitvity : AppCompatActivity() {
     private fun saveCompressImageToSDCardNew(bitmap: Bitmap) {
 
         val file = createFile()
-        var fileName1 = file.name
-        fileName = fileName1
+        var fileName1 = file?.name
+        fileName = fileName1!!
         val uri = FileProvider.getUriForFile(
             this,
             "${this.packageName}.fileprovider",
-            file
+            file!!
         )
 
         val bos = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 70, bos)
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 30, bos)
         val bitmapdata = bos.toByteArray()
 
         var fos: FileOutputStream? = null
@@ -603,8 +761,8 @@ class FormActitvity : AppCompatActivity() {
         }
         try {
             fos!!.write(bitmapdata)
-            fos!!.flush()
-            fos!!.close()
+            fos.flush()
+            fos.close()
         } catch (e: IOException) {
             e.printStackTrace()
         }
@@ -678,6 +836,7 @@ class FormActitvity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
+
     }
 
     private lateinit var natureSpaceList: List<NatureSpace>
@@ -723,24 +882,6 @@ class FormActitvity : AppCompatActivity() {
                     id: Long
                 ) {
 
-                    /*if (position > 0 && position < businessNames.size - 1) {
-                        // Normal selection (not "Other")
-                        val selectedBusiness = businessTypeList[position - 1]
-                        selectedBusinessId = selectedBusiness.BusinessType_Id
-                        println("Selected Business Type ID: $selectedBusinessId")
-
-                        // Hide EditText
-                        binding?.layoutenterprseother?.visibility = View.GONE
-                    } else if (position == businessNames.size - 1) {
-                        val selectedBusiness = businessTypeList[position - 1]
-                        selectedBusinessId = selectedBusiness.BusinessType_Id
-                        // "Other" selected, show EditText
-                        binding?.layoutenterprseother?.visibility = View.VISIBLE
-                        binding?.typeofenterpriseother?.requestFocus()
-                    } else {
-                        // Default selection (Select Item)
-                        binding?.layoutenterprseother?.visibility = View.GONE
-                    }*/
 
                     if (position == 0) {
                         // "Select Item" selected, hide the additional field
@@ -768,40 +909,12 @@ class FormActitvity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
+        if (addRefferalSaveModel != null) {
+            val position =
+                businessTypeList.indexOfFirst { it.BusinessType_Id == addRefferalSaveModel!!.TypeofEnterprise }
+            binding!!.spinnerOptions.setSelection(position)
+        }
     }
-
-
-    /* private fun loadNatureSpaceData() {
-         val inputStream = resources.openRawResource(R.raw.nature_space)
-         val reader = InputStreamReader(inputStream)
-         val type = object : TypeToken<List<NatureSpace>>() {}.type
-         natureSpaceList = Gson().fromJson(reader, type)
-
-         val natureSpaceNames =
-             listOf("Select Item") + natureSpaceList.map { it.NatureSpaceInEng }
-
-         val adapter =
-             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, natureSpaceNames)
-         binding?.spinnerNatureOfSpace?.adapter = adapter
-
-         binding?.spinnerNatureOfSpace?.onItemSelectedListener =
-             object : AdapterView.OnItemSelectedListener {
-                 override fun onItemSelected(
-                     parent: AdapterView<*>,
-                     view: View?,
-                     position: Int,
-                     id: Long
-                 ) {
-                     if (position > 0) {
-                         val selectedNatureSpace = natureSpaceList[position - 1]
-                         selectedNatureSpaceId = selectedNatureSpace.NatureSpace_Id
-                         println("Selected Nature of Space ID: $selectedNatureSpaceId")
-                     }
-                 }
-
-                 override fun onNothingSelected(parent: AdapterView<*>) {}
-             }
-     }*/
 
     private fun loadNatureSpaceData() {
         val inputStream = resources.openRawResource(R.raw.nature_space)
@@ -849,7 +962,6 @@ class FormActitvity : AppCompatActivity() {
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
     }
-
 
     var selectedNatureSpaceId = 0
     var selectedTypeOfRelativeId = 0
@@ -967,22 +1079,6 @@ class FormActitvity : AppCompatActivity() {
             }
     }
 
-    private lateinit var solarEpanelList: List<SolarEpanel>
-//    private fun loadSolarEpanelData() {
-//        // Read JSON from raw folder
-//        val inputStream = resources.openRawResource(R.raw.solar_epanel)
-//        val reader = InputStreamReader(inputStream)
-//        val type = object : TypeToken<List<SolarEpanel>>() {}.type
-//        solarEpanelList = Gson().fromJson(reader, type)
-//
-//        // Extract names for the Spinner
-//        val solarEpanelNames = solarEpanelList.map { it.SolarEpanelInEng }
-//
-//        // Set adapter for the Spinner
-//        val adapter =
-//            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, solarEpanelNames)
-////        spinnerSolarEpanel.adapter = adapter
-//    }
 
     private fun bindStateSpinner() {
         Coroutines.main {
@@ -1004,22 +1100,35 @@ class FormActitvity : AppCompatActivity() {
                         val selectedState = stateList[position]
                         selectedStateId = selectedState.StateId_pk
                         println("Selected State ID: $selectedStateId")
-                        bindDistrictSpinner()
+
                     }
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+
         }
     }
 
-    private fun bindDistrictSpinner() {
+    var districtList: List<District>? = null
+    private fun bindDistrictSpinner(preselectedDistrictId: Int? = null) {
         Coroutines.main {
-            val districtList = repository.getDistrictsByState()
-            val districtNames = listOf("Select District") + districtList.map { it.DistrictName }
+            districtList = repository.getDistrictsByState()
+            val districtNames = listOf("Select District") + districtList!!.map { it.DistrictName }
 
             val adapter =
                 ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, districtNames)
             binding!!.etDistrict.adapter = adapter
+
+            // ⚠️ Wait for Spinner layout before selecting
+            binding!!.etDistrict.post {
+                if (preselectedDistrictId != null) {
+                    val index =
+                        districtList!!.indexOfFirst { it.DistrictId_pk == preselectedDistrictId }
+                    if (index >= 0) {
+                        binding!!.etDistrict.setSelection(index + 1, false)
+                    }
+                }
+            }
 
             binding!!.etDistrict.onItemSelectedListener =
                 object : AdapterView.OnItemSelectedListener {
@@ -1030,9 +1139,9 @@ class FormActitvity : AppCompatActivity() {
                         id: Long
                     ) {
                         if (position > 0) {
-                            val selectedDistrict = districtList[position - 1]
+                            val selectedDistrict = districtList!![position - 1]
                             selectedDistrictId = selectedDistrict.DistrictId_pk
-                            bindBlockSpinner(selectedDistrict.DistrictId_pk)
+                            bindBlockSpinner(selectedDistrictId)
                         }
                     }
 
@@ -1040,6 +1149,7 @@ class FormActitvity : AppCompatActivity() {
                 }
         }
     }
+
 
     private fun bindBlockSpinner(districtId: Int) {
         Coroutines.main {
@@ -1068,6 +1178,11 @@ class FormActitvity : AppCompatActivity() {
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+            if (addRefferalSaveModel != null) {
+                val position =
+                    blockList.indexOfFirst { it.BlockId_pk == addRefferalSaveModel!!.BlockId }
+                binding!!.etBlock.setSelection(position + 1)
+            }
         }
     }
 
@@ -1132,12 +1247,12 @@ class FormActitvity : AppCompatActivity() {
                     for (location in locationResult.locations) {
                         stringLatitude = location.latitude.toString()
                         stringLongituide = location.longitude.toString()
-                        val formattedAddress = getFormattedAddress(
-                            this@FormActitvity,
-                            stringLatitude.toDouble(),
-                            stringLongituide.toDouble()
-                        )
-                        binding!!.tvLocation.text = formattedAddress
+                        /*  val formattedAddress = getFormattedAddress(
+                              this@FormActitvity,
+                              stringLatitude.toDouble(),
+                              stringLongituide.toDouble()
+                          )
+                          binding!!.tvLocation.text = formattedAddress*/
                         DialogUtil.stopProgressDisplay()
                     }
                     // Few more things we can do here:
@@ -1203,33 +1318,37 @@ class FormActitvity : AppCompatActivity() {
         }
     }
 
-    fun getFormattedAddress(context: Context, latitude: Double, longitude: Double): String {
-        val geocoder = Geocoder(context, Locale.getDefault())
-        return try {
-            val addresses: List<Address>? = geocoder.getFromLocation(latitude, longitude, 1)
-            if (!addresses.isNullOrEmpty()) {
-                val address = addresses[0]
+    private suspend fun getFormattedAddress(
+        context: Context,
+        latitude: Double,
+        longitude: Double
+    ): String {
+        return withContext(Dispatchers.IO) {
+            try {
+                val geocoder = Geocoder(context, Locale.getDefault())
+                val addresses = geocoder.getFromLocation(latitude, longitude, 1)
 
-                val street = address.thoroughfare ?: ""
-                val subLocality = address.subLocality ?: ""
-                val city = address.locality ?: ""
-                val district = address.subAdminArea ?: ""
-                val state = address.adminArea ?: ""
-                val postalCode = address.postalCode ?: ""
-                val country = address.countryName ?: ""
-
-                val fullAddress =
-                    listOf(street, subLocality, city, district, state, postalCode, country)
-                        .filter { it.isNotEmpty() }
+                if (!addresses.isNullOrEmpty()) {
+                    val address = addresses[0]
+                    val fullAddress = listOfNotNull(
+                        address.thoroughfare,
+                        address.subLocality,
+                        address.locality,
+                        address.subAdminArea,
+                        address.adminArea,
+                        address.postalCode,
+                        address.countryName
+                    ).filter { it.isNotBlank() }
                         .joinToString(", ")
 
-                "Lat: $latitude, Lng: $longitude\nAddress: $fullAddress"
-            } else {
+                    "Lat: $latitude, Lng: $longitude\nAddress: $fullAddress"
+                } else {
+                    "Lat: $latitude, Lng: $longitude\nAddress: Not Found"
+                }
+            } catch (e: IOException) {
+                e.printStackTrace()
                 "Lat: $latitude, Lng: $longitude\nAddress: Not Found"
             }
-        } catch (e: IOException) {
-            e.printStackTrace()
-            "Lat: $latitude, Lng: $longitude\nAddress: Error Fetching Address"
         }
     }
 
@@ -1247,48 +1366,81 @@ class FormActitvity : AppCompatActivity() {
     private var stringLatitude = ""
     private var stringLongituide = ""
     private val LOCATION_PERMISSION_REQUEST_CODE = 999
+
+
     private fun takePicture1(imageNumber: Int) {
-        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
         val file = createFile()
+
+        if (file == null || file.absolutePath.isNullOrEmpty()) {
+            Log.e("Camera", "File creation failed.")
+            Toast.makeText(this, "Unable to create file for image.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         fileNameOld = file.name
         fileName = file.name
-        Log.e("", "takePicture1 fileName: $fileName")
-        Log.e("", "takePicture1 fileNameOld: $fileNameOld")
+
+        Log.d("Camera", "File path: ${file.absolutePath}")
+
         val uri = FileProvider.getUriForFile(
-            this@FormActitvity,
-            "${this.packageName}.fileprovider",
+            this,
+            "${applicationContext.packageName}.fileprovider",
             file
         )
-        when (imageNumber) {
-            CAMERA_REQUEST_CODE1 -> {
-                intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
-                startActivityForResult(intent, CAMERA_REQUEST_CODE1)
-            }
 
+        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        // Grant URI permissions to all camera apps
+        val resInfoList =
+            packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        for (resolveInfo in resInfoList) {
+            val packageName = resolveInfo.activityInfo.packageName
+            grantUriPermission(
+                packageName,
+                uri,
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+
+        when (imageNumber) {
+            CAMERA_REQUEST_CODE1 -> startActivityForResult(intent, CAMERA_REQUEST_CODE1)
         }
     }
+
 
     var fileName: String = ""
     var fileNameOld: String = ""
     private var mCurrentPhotoPath: String? = null
 
-    @Throws(IOException::class)
-    private fun createFile(): File {
-        val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-        fileName = "IMG_FE_${timeStamp}.JPG"
-        fileNameOld = "IMG_FE_${timeStamp}.JPG"
-        Log.e("", "createFile fileName: $fileName")
-        val storageDir: File? =
-            getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        return File.createTempFile(
-            "IMG_FE_${timeStamp}_", /* prefix */
-            ".JPG", /* suffix */
-            storageDir /* directory */
-        ).apply {
-            // Save a file: path for use with ACTION_VIEW intents
-            mCurrentPhotoPath = absolutePath
+
+    private fun createFile(): File? {
+        val isExternalStorageAvailable =
+            Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+
+        if (!isExternalStorageAvailable) {
+            Log.e("Vsvsv", "External storage not available.")
+            return null
         }
 
+        val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        val fileName = "IMG_FE_${timeStamp}.JPG"
+        val storageDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+
+        if (storageDir == null) {
+            Log.e("fgga", "Storage directory is null.")
+            return null
+        }
+
+        if (!storageDir.exists()) {
+            storageDir.mkdirs()
+        }
+
+        return File(storageDir, fileName).apply {
+            mCurrentPhotoPath = absolutePath
+        }
     }
 
     private val CAMERA_REQUEST_CODE1 = 1
@@ -1351,6 +1503,18 @@ class FormActitvity : AppCompatActivity() {
     }
 
     private fun validateFields(): Boolean {
+
+        if (binding!!.tvLocation.text.toString().isBlank()) {
+            Toast.makeText(
+                this,
+                "Please select location or turn on gps to capture location",
+                Toast.LENGTH_SHORT
+            ).show()
+            return false
+        } else {
+            binding!!.tvLocation.error = null
+        }
+
         if (binding!!.etDistrict.selectedItemPosition == 0) {
             showToast("Please select a District")
             return false
@@ -1371,24 +1535,38 @@ class FormActitvity : AppCompatActivity() {
             return false
         }
 
-        if (binding!!.etCLFName.text.isNullOrBlank()) {
-            showToast("CLF Name is required")
+        if (binding!!.radioSHGMember.checkedRadioButtonId == -1) {
+            showToast("Please select whether the person is a SHG member")
             return false
         }
+        // SHG member-specific validation
+        val isShgMember = binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes
 
-        if (binding!!.etVOName.text.isNullOrBlank()) {
-            showToast("VO Name is required")
-            return false
-        }
+        if (isShgMember) {
+            if (binding!!.etCLFName.text.isNullOrBlank()) {
+                showToast("CLF Name is required")
+                return false
+            }
 
-        if (binding!!.etSHGName.text.isNullOrBlank()) {
-            showToast("SHG Name is required")
-            return false
-        }
+            if (binding!!.etVOName.text.isNullOrBlank()) {
+                showToast("VO Name is required")
+                return false
+            }
 
-        if (binding!!.etshgyear.text.isNullOrBlank()) {
-            showToast("Establishment Year of SHG is required")
-            return false
+            if (binding!!.etSHGName.text.isNullOrBlank()) {
+                showToast("SHG Name is required")
+                return false
+            }
+
+            val shgYearText = binding!!.etshgyear.text?.toString()?.trim()
+            if (shgYearText.isNullOrBlank() || shgYearText == "0") {
+                showToast("Establishment Year of SHG is required and cannot be 0")
+                return false
+            }
+            if (binding!!.radioGroupBankLinkage.checkedRadioButtonId == -1) {
+                toast("Please select whether bank linkage is done")
+                return false
+            }
         }
 
         if (binding!!.nameofenterprise.text.isNullOrBlank()) {
@@ -1396,28 +1574,22 @@ class FormActitvity : AppCompatActivity() {
             return false
         }
 
-        /* if (binding!!.spinnerOptions.selectedItemPosition == 0) {
-             showToast("Select Type of Enterprise")
-             return false
-         }*/
         if (binding!!.spinnerOptions.selectedItemPosition == 0) {
             showToast("Select Type of Enterprise")
             return false
         }
 
-        // Get the selected item
         val selectedItem = binding!!.spinnerOptions.selectedItem.toString()
-
-// Check if "Other" is selected and ensure the EditText is not empty
         if (selectedItem == "Other" && binding!!.typeofenterpriseother.text.isNullOrEmpty()) {
             showToast("Please enter the type of enterprise")
             return false
         }
 
-        if (binding!!.pariwarmesadhya.text.isNullOrBlank()) {
-            showToast("Name of SHG Member in family is required")
-            return false
-        }
+//        if (binding!!.pariwarmesadhya.text.isNullOrBlank()) {
+//            showToast("Name of SHG Member in family is required")
+//            return false
+//        }
+
         if (binding!!.nameofowner.text.isNullOrBlank()) {
             showToast("Owner Name is required")
             return false
@@ -1432,14 +1604,17 @@ class FormActitvity : AppCompatActivity() {
             showToast("Date of Birth is required")
             return false
         }
+
         if (binding!!.nameofgardiuan.text.isNullOrBlank()) {
             showToast("Guardian Name is required")
             return false
         }
+
         if (binding!!.radioGroupGenderGardian.checkedRadioButtonId == -1) {
             showToast("Select Gender For Guardian")
             return false
         }
+
         if (binding!!.typeOfRelation.selectedItemPosition == 0) {
             showToast("Select Type of Relation")
             return false
@@ -1452,16 +1627,6 @@ class FormActitvity : AppCompatActivity() {
             showToast("Enter a valid 10-digit mobile number")
             return false
         }
-
-//        if (!binding!!.checkprimaryorwhatsp.isChecked) {
-//            if (binding!!.seconderymobileno.text.isNullOrBlank()) {
-//                showToast("WhatsApp Mobile Number is required")
-//                return false
-//            } else if (!isValidPhoneNumber(binding!!.seconderymobileno.text.toString())) {
-//                showToast("Enter a valid 10-digit mobile number")
-//                return false
-//            }
-//        }
 
         if (binding!!.site1address.text.isNullOrBlank()) {
             showToast("Site Address (Line 1) is required")
@@ -1488,10 +1653,7 @@ class FormActitvity : AppCompatActivity() {
             return false
         }
 
-// Get selected item
         val selectedItemk = binding!!.spinnerNatureOfSpace.selectedItem.toString()
-
-// Check if "Other" is selected
         if (selectedItemk.equals("Other", ignoreCase = true)) {
             if (binding!!.natureofspaceother.text.toString().trim().isEmpty()) {
                 showToast("Please specify Nature of Space")
@@ -1556,6 +1718,7 @@ class FormActitvity : AppCompatActivity() {
         return true
     }
 
+
     // Function to show Toast messages
     private fun showToast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
@@ -1564,5 +1727,99 @@ class FormActitvity : AppCompatActivity() {
 
     private fun isValidPhoneNumber(phone: String): Boolean {
         return phone.length == 10 && phone.all { it.isDigit() }
+    }
+
+    @SuppressLint("SetTextI18n")
+    private fun dialogPreviewImage(bitmap: Bitmap, ids: Int) {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setCancelable(false)
+        dialog.setContentView(R.layout.dialog_image_layout)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(0))
+        dialog.window?.attributes?.windowAnimations = R.style.DialogAnimation
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        val container: RelativeLayout = dialog.findViewById(R.id.container)
+        val imageViewPre: ImageView = dialog.findViewById(R.id.imageViewPre)
+        val cancelButton: AppCompatButton = dialog.findViewById(R.id.cancelButton)
+        val confirmButton: AppCompatButton = dialog.findViewById(R.id.confirmButton)
+
+        imageViewPre.setImageBitmap(bitmap)
+
+
+        confirmButton.setOnClickListener {
+//            toastShort("कृपया प्रतीक्षा करें...")
+            val bitmapl = getScreenShotFromView(container)
+            if (bitmapl != null) {
+                // Current Site
+                if (ids == CAMERA_REQUEST_CODE1) {
+                    binding?.imvGeoTagDisplay?.setImageBitmap(bitmapl)
+                    saveCompressImageToSDCardNew(bitmapl, 50)
+                    adarImageName = fileName
+
+                    // Proposed Site
+                }
+
+                dialog.dismiss()
+            } else {
+                toast("Failed to capture image")
+            }
+        }
+
+        cancelButton.setOnClickListener {
+            dialog.dismiss()
+        }
+        dialog.show()
+        val window: Window = dialog.window!!
+        window.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        window.setGravity(Gravity.CENTER)
+    }
+
+    private fun getScreenShotFromView(view: RelativeLayout): Bitmap? {
+        var screenshot: Bitmap? = null
+        try {
+            val screenBtmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            screenshot = screenBtmp.copy(Bitmap.Config.ARGB_8888, true)
+            val canvas = Canvas(screenshot)
+            view.draw(canvas)
+        } catch (e: Exception) {
+            Log.e("", "Failed to capture screenshot because:" + e.message)
+        }
+        return screenshot
+    }
+
+    private fun saveCompressImageToSDCardNew(bitmap: Bitmap, quality: Int) {
+
+        var file: File? = null
+        val imagesDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+        file = File("$imagesDir/$fileName")
+        if (file.exists()) {
+            fileName = file.name
+            Log.e("ffs", "saveCompressImageToSDCardNew createFile: $fileName")
+            val uri = FileProvider.getUriForFile(
+                this, "${this.packageName}.fileprovider", file
+            )
+
+            val bos = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, bos)
+            val bitmapdata = bos.toByteArray()
+
+            var fos: FileOutputStream? = null
+            try {
+                fos = FileOutputStream(file)
+            } catch (e: FileNotFoundException) {
+                e.printStackTrace()
+            }
+            try {
+                fos!!.write(bitmapdata)
+                fos.flush()
+                fos.close()
+            } catch (e: IOException) {
+                e.printStackTrace()
+            }
+        }
     }
 }

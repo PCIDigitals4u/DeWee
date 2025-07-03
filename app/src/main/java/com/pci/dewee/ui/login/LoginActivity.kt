@@ -2,6 +2,7 @@ package com.pci.dewee.ui.login
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
 import android.content.ContextWrapper
@@ -11,14 +12,29 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.Button
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.databinding.DataBindingUtil
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.InstallStatus
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.pci.dewee.R
 import com.pci.dewee.databinding.ActivityMainBinding
+import com.pci.dewee.ui.DashboardActivity
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileResponse
+import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirementResponse
+import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationCommissionResponse
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
@@ -29,6 +45,7 @@ import com.pci.dewee.utill.DialogUtil
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.toast
 import com.pixplicity.easyprefs.library.Prefs
+import org.json.JSONObject
 
 class LoginActivity : AppCompatActivity() {
     var PERMISSION_ALL = 1
@@ -51,7 +68,9 @@ class LoginActivity : AppCompatActivity() {
             Manifest.permission.CAMERA
         )
     }
+    private val REQUEST_CODE_UPDATE = 100
     var binding: ActivityMainBinding? = null
+    private lateinit var appUpdateManager: AppUpdateManager
     override fun onCreate(savedInstanceState: Bundle?) {
 
         super.onCreate(savedInstanceState)
@@ -64,6 +83,7 @@ class LoginActivity : AppCompatActivity() {
             .setUseDefaultSharedPreference(true)
             .build()
         askDynamicPermission()
+//        checkForFlexibleUpdate()
         getVersion()
         // Find views
         val etUsername = findViewById<TextInputEditText>(R.id.etUsername)
@@ -104,48 +124,109 @@ class LoginActivity : AppCompatActivity() {
                         user = username
                         passwordd = password
                         if (NetworkUtils.isNetworkAvailable(this)) {
-                            try {
-                                val loginRequestModel = LoginRequestModel(
-                                    passwordd, true, user
+//                            try {
+                            val loginRequestModel = LoginRequestModel(
+                                passwordd, true, user
+                            )
+                            val authResponse =
+                                repository.userLoginNewPhase2(
+                                    loginRequestModel
                                 )
-                                val authResponse =
-                                    repository.userLoginNewPhase2(
-                                        loginRequestModel
-                                    )
-                                if (authResponse != null) {
+                            if (authResponse != null) {
 
-                                    repository.saveDistrict(authResponse.District)
-                                    repository.saveBlock(authResponse.Block)
-                                    repository.saveState(authResponse.State)
-                                    repository.saveUserMaster(authResponse.User)
-                                    repository.saveGP(authResponse.GP)
-                                    if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
-                                        for (i in authResponse.BFYD) {
-                                            i.isExported = 1
-                                            i.isExportedImage = 1
-                                        }
-                                        repository.saveBeneficaryMaster(authResponse.BFYD)
+                                repository.saveDistrict(authResponse.District)
+                                repository.saveBlock(authResponse.Block)
+                                repository.saveState(authResponse.State)
+                                repository.saveUserMaster(authResponse.User)
+                                repository.saveGP(authResponse.GP)
+                                repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise)
+
+                                if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
+                                    for (i in authResponse.BFYD) {
+                                        i.isExported = 1
+                                        i.isExportedImage = 1
+                                    }
+                                    repository.saveBeneficaryMaster(authResponse.BFYD)
+                                }
+                                authResponse.CLFMeeting.forEach { item ->
+                                    if (!item.uuid.isNullOrEmpty()) {
+                                        item.isExported = 1
+                                        repository.saveCLFInfo(item)
+                                    } else {
+                                        Log.w(
+                                            "CLF_INSERT",
+                                            "Skipped item with null or empty uuid: $item"
+                                        )
+                                    }
+                                }
+                                authResponse.SolarShop.forEach { item ->
+                                    item.isExported = 1
+                                    repository.insertSolarData(item) // Save each item to the database
+                                }
+                                authResponse.Referral.forEach { item ->
+                                    item.isExported = 1
+                                    repository.saveReffralLocalData(item) // Save each item to the database
+                                }
+                                /* val creditEntities =
+                                     authResponse.CreditProfile.map { it.toEntity() }
+                                 repository.insertLoanForm(creditEntities[0])
+
+                                 val energyData =
+                                     authResponse.EnergyRequirement.map { it.toEntity() }
+                                 repository.insert(energyData[0])
+
+                                 val installnmentData =
+                                     authResponse.InstallationCommission.map { it.toEntity() }
+                                 repository.insertInstallment(installnmentData[0])*/
+
+                                /* authResponse.CreditProfile.firstOrNull()?.let {
+                                     repository.insertLoanForm(it.toEntity())
+                                 }
+
+                                 authResponse.EnergyRequirement.firstOrNull()?.let {
+                                     repository.insert(it.toEntity())
+                                 }
+
+                                 authResponse.InstallationCommission.firstOrNull()?.let {
+                                     repository.insertInstallment(it.toEntity())
+                                 }*/
+                                authResponse.CreditProfile.takeIf { it.isNotEmpty() }?.let { list ->
+                                    val creditEntities = list.map { it.toEntity() }
+                                    repository.insertLoanFormList(creditEntities) // Should accept List<CreditProfileEntity>
+                                }
+
+                                authResponse.EnergyRequirement.takeIf { it.isNotEmpty() }
+                                    ?.let { list ->
+                                        val energyEntities = list.map { it.toEntity() }
+                                        repository.insertEnergyRequirementsList(energyEntities) // Should accept List<EnergyRequirementEntity>
                                     }
 
-                                    val user = User(
-                                        username,
-                                        password,
-                                    )
-                                    repository.saveUser1(user)
-                                    DialogUtil.stopProgressDisplay()
-                                    Prefs.putString("username", username.toString())
-                                    Prefs.putString("password", password.toString())
-                                    Prefs.putString("userId", authResponse.User[0].Id)
-                                    val intent = Intent(this, TblBeneficiaryActivity::class.java)
-                                    startActivity(intent)
-                                } else {
-                                    DialogUtil.stopProgressDisplay()
-                                    toast("Please try again")
-                                }
-                            } catch (e: Exception) {
+                                authResponse.InstallationCommission.takeIf { it.isNotEmpty() }
+                                    ?.let { list ->
+                                        val installEntities = list.map { it.toEntity() }
+                                        repository.insertInstallmentsList(installEntities) // Should accept List<InstallationCommissionEntity>
+                                    }
+
+
+                                val user = User(
+                                    username,
+                                    password,
+                                )
+                                repository.saveUser1(user)
+                                DialogUtil.stopProgressDisplay()
+                                Prefs.putString("username", username.toString())
+                                Prefs.putString("password", password.toString())
+                                Prefs.putString("userId", authResponse.User[0].Id)
+                                val intent = Intent(this, DashboardActivity::class.java)
+                                startActivity(intent)
+                            } else {
+                                DialogUtil.stopProgressDisplay()
+                                toast("Please try again")
+                            }
+                            /*} catch (e: Exception) {
                                 DialogUtil.stopProgressDisplay()
                                 toast("Server error, try again")
-                            }
+                            }*/
                         } else {
                             toast("Please ensure that you have active internet connection")
 
@@ -156,7 +237,7 @@ class LoginActivity : AppCompatActivity() {
                         Prefs.putString("userStatus", "1")
                         Prefs.putString("username", username.toString())
                         Prefs.putString("password", password.toString())
-                        val intent = Intent(this, TblBeneficiaryActivity::class.java)
+                        val intent = Intent(this, DashboardActivity::class.java)
                         startActivity(intent)
                         finish()
                     }
@@ -254,4 +335,300 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private var versionString: String? = null
+
+    private fun checkForFlexibleUpdate() {
+        appUpdateManager = AppUpdateManagerFactory.create(this)
+        val appUpdateInfoTask = appUpdateManager.appUpdateInfo
+
+        appUpdateInfoTask.addOnSuccessListener { appUpdateInfo ->
+            if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
+            ) {
+                // Start the update
+                appUpdateManager.startUpdateFlowForResult(
+                    appUpdateInfo,
+                    AppUpdateType.FLEXIBLE,
+                    this,
+                    REQUEST_CODE_UPDATE
+                )
+            }
+        }
+
+        // Listener to notify when download is done
+        appUpdateManager.registerListener(installStateUpdatedListener)
+    }
+
+    private val installStateUpdatedListener = InstallStateUpdatedListener { state ->
+        if (state.installStatus() == InstallStatus.DOWNLOADED) {
+            showUpdateReadyNotification()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+//        checkForFlexibleUpdate()
+    }
+
+    private fun showUpdateReadyNotification() {
+        Toast.makeText(this, "Update downloaded. Restart to apply.", Toast.LENGTH_LONG).show()
+        appUpdateManager.completeUpdate() // This restarts the app
+    }
+
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CODE_UPDATE && resultCode != Activity.RESULT_OK) {
+            Toast.makeText(this, "Update flow failed! Result code: $resultCode", Toast.LENGTH_SHORT)
+                .show()
+        }
+    }
+
+    /* fun CreditProfileResponse.toEntity(): CreditProfileEntity {
+         val documentIdMap = mapOf(
+             1 to "PAN Card",
+             2 to "Aadhaar Card",
+             3 to "Bank Account"
+         )
+
+         val idString = IdentificationId // This comes from IdentificationId
+         val documentNames = idString
+             .split(",")
+             .mapNotNull { it.trim().toIntOrNull() }
+             .mapNotNull { documentIdMap[it] }
+
+         val documentNamesCsv = documentNames.joinToString(",")
+         return CreditProfileEntity(
+             uuid = uuid,
+             purchaseMode = when (SolarSolution) {
+                 1 -> "Pay full cash / online transfer"
+                 2 -> "Get a loan"
+                 3 -> "Pay full cash / online transfer or Get a loan"
+                 4 -> "Exchange"
+                 5 -> "Other"
+                 else -> "--select--"
+             },
+             loanSource = when (Getloan) {
+                 1 -> "Bank"
+                 2 -> "SHG"
+                 3 -> "Relative/Friend"
+                 4 -> "Local Lender"
+                 5 -> "Private Microfinance"
+                 6 -> "Other"
+                 else -> null
+             },
+             loanSourceOther = Getloan_Other,
+             activeLoan = if (ActiveLoan == "1") "Yes" else "No",
+             unpaidAmount = UnpaidAmount,
+             attendMeetings = if (SHGMeetingsPresent == "1") "Yes" else "No",
+             previousSHGLoan = if (LoanSHGPreviously == "1") "Yes" else "No",
+             loanPurpose = LoanPurpose,
+             shgActiveLoan = when (SHGTaken) {
+                 "1" -> "Yes"
+                 "2" -> "No"
+                 "3" -> "Can't Say"
+                 else -> JSONObject.NULL
+             }.toString(),
+             shgLoanSource = when (SHGFold) {
+                 "1" -> "Bank"
+                 "2" -> "VO"
+                 "3" -> "CLF"
+                 else -> JSONObject.NULL
+             }.toString(),
+             needSupport = if (SHGFold == "1") "Yes" else "No",
+             document = documentNamesCsv,
+             loanAmount = LoanAmount,
+             initiationDate = LoanProcessDate,
+             disbursementDate = LoanDisbursementDate,
+             loanOutcome = if (ApplicationRejected == 1) "Rejected" else "Approved",
+             applicationRejectedReason = ApplicationRejected.toString(),
+             rejectionReasonOther = ApplicationRejected_Other,
+             emiDuration = EMIDuration,
+             emiAmount = EMIAmount,
+             beneficiaryId = BeneficiaryId,
+             isExported = 1,
+             recordDateTime = SynDate
+         )
+     }*/
+
+    fun CreditProfileResponse.toEntity(): CreditProfileEntity {
+        val documentIdMap = mapOf(
+            1 to "PAN Card",
+            2 to "Aadhaar Card",
+            3 to "Bank Account"
+        )
+
+        // If SolarSolution is 1 or 4, return minimal data and rest null
+        if (SolarSolution == 1 || SolarSolution == 4) {
+            return CreditProfileEntity(
+                uuid = uuid,
+                purchaseMode = when (SolarSolution) {
+                    1 -> "Pay full cash / online transfer"
+                    4 -> "Exchange"
+                    else -> "--select--"
+                },
+                purchaseModeOther = null,
+                loanSource = null,
+                loanSourceOther = null,
+                activeLoan = "",
+                unpaidAmount = null,
+                attendMeetings = "",
+                previousSHGLoan = "",
+                loanPurpose = null,
+                shgActiveLoan = null,
+                shgLoanSource = null,
+                needSupport = "",
+                document = "",
+                loanAmount = "",
+                initiationDate = "",
+                disbursementDate = null,
+                loanOutcome = "",
+                applicationRejectedReason = null,
+                rejectionReasonOther = null,
+                emiDuration = null,
+                emiAmount = null,
+                beneficiaryId = BeneficiaryId,
+                isExported = 1,
+                recordDateTime = SynDate
+            )
+        }
+
+        // Normal processing if not SolarSolution 1 or 4
+        val idString = IdentificationId // This comes from IdentificationId
+        val documentNames = idString
+            .split(",")
+            .mapNotNull { it.trim().toIntOrNull() }
+            .mapNotNull { documentIdMap[it] }
+
+        val documentNamesCsv = documentNames.joinToString(",")
+
+        return CreditProfileEntity(
+            uuid = uuid,
+            purchaseMode = when (SolarSolution) {
+                1 -> "Pay full cash / online transfer"
+                2 -> "Get a loan"
+                3 -> "Pay full cash / online transfer or Get a loan"
+                4 -> "Exchange"
+                5 -> "Other"
+                else -> "--select--"
+            },
+            loanSource = when (Getloan) {
+                1 -> "Bank"
+                2 -> "SHG"
+                3 -> "Relative/Friend"
+                4 -> "Local Lender"
+                5 -> "Private Microfinance"
+                6 -> "Other"
+                else -> null
+            },
+            purchaseModeOther = SolarSolutionOther,
+            loanSourceOther = Getloan_Other,
+            activeLoan = if (ActiveLoan == "1") "Yes" else "No",
+            unpaidAmount = UnpaidAmount,
+            attendMeetings = if (SHGMeetingsPresent == "1") "Yes" else "No",
+            previousSHGLoan = if (LoanSHGPreviously == "1") "Yes" else "No",
+            loanPurpose = LoanPurpose,
+            shgActiveLoan = when (SHGTaken) {
+                "1" -> "Yes"
+                "2" -> "No"
+                "3" -> "Can't Say"
+                else -> JSONObject.NULL
+            }.toString(),
+            shgLoanSource = when (shgLoanSource) {
+                "1" -> "Bank"
+                "2" -> "VO"
+                "3" -> "CLF"
+                else -> JSONObject.NULL
+            }.toString(),
+            needSupport = if (SHGFold == "1") "Yes" else "No",
+            document = documentNamesCsv,
+            loanAmount = LoanAmount,
+            initiationDate = LoanProcessDate,
+            disbursementDate = LoanDisbursementDate,
+            loanOutcome = if (IsApprovedRejected == 2) "Rejected" else "Approved",
+            applicationRejectedReason = when (ApplicationRejected) {
+                1 -> "Invalid documents"
+                2 -> "Ineligible"
+                3 -> "Bad debt record"
+                4 -> "Lack of fund"
+                5 -> "Other"
+                else -> JSONObject.NULL.toString()
+            },
+            rejectionReasonOther = ApplicationRejected_Other,
+            emiDuration = EMIDuration,
+            emiAmount = EMIAmount,
+            beneficiaryId = BeneficiaryId,
+            isExported = 1,
+            recordDateTime = SynDate
+        )
+    }
+
+
+    fun EnergyRequirementResponse.toEntity(): EnergyRequirnmentRoom {
+        val assessmentMap = mapOf(
+            1 to "Field Officer",
+            2 to "Field Supervisor",
+            3 to "Vendor Technician",
+            4 to "OJAS Engineer",
+            5 to "Other"
+        )
+
+        val assessmentBy = TechnicalAssessment
+            ?.split(",")
+            ?.mapNotNull { it.trim().toIntOrNull() }
+            ?.mapNotNull { assessmentMap[it] }
+            ?.joinToString(",") ?: ""
+
+        val proposedBy = when (InstallationProposed) {
+            1 -> "Field Officer"
+            2 -> "Field Supervisor"
+            3 -> "Vendor Technician"
+            4 -> "OJAS Engineer"
+            5 -> "Other"
+            else -> "--select--"
+        }
+
+        return EnergyRequirnmentRoom(
+            uuid = uuid,
+            technicalLoad = LoadEnterprisekW ?: "",
+            assessmentBy = assessmentBy,
+            capacityProposed = CapacityInstallation.toString(),
+            proposedBy = proposedBy,
+            capacityInstalled = SolarPVInstalledkW.toString(),
+            recordDate = SynDate,
+            isExported = 1,
+            beneficiaryID = BeneficiaryId,
+            TechnicalAssessment_Other = TechnicalAssessment_Other ?: ""
+        )
+    }
+
+    fun InstallationCommissionResponse.toEntity(): InstalltionEntity {
+        return InstalltionEntity(
+            uuid = uuid,
+            installationDate = DateofInstallation,
+            vendorName = NameofVendor,
+            commissioningDate = DateofCommissioning,
+            trainingDate = DateofTraining,
+            ghgEmission = GHGEmissionYearlyKgs.toString(),
+            womenCount = Numberofwomenemployed.toString(),
+            inverterName = InverterName,
+            inverterWarranty = InverterWarranty,
+            batteryName = BatteryName,
+            batteryWarranty = BatteryWarranty,
+            solarName = SolarName,
+            solarWarranty = SolarWarranty,
+            vfbMotorName = VfbMotorName,
+            vfbWarranty = VfbWarranty,
+            maintenanceDue = AnnualMaintenanceDue ?: "",
+            customerContact = ServiceContact,
+            handoverDate = CompletionDate,
+            recordDate = SynDate,
+            isExported = 1, // Marked as synced
+            beneficiaryID = BeneficiaryId,
+            enterpriseImagePath = EnterpriseImagePath.toString(),
+            NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
+            NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString()
+        )
+    }
+
+
 }

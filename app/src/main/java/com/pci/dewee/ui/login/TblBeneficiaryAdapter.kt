@@ -1,12 +1,16 @@
 package com.pci.dewee.ui.login
 
 import android.app.ProgressDialog
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.util.Base64
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.gson.Gson
 import com.pci.dewee.R
 import com.pci.dewee.databinding.ItemBeneficiaryBinding
+import com.pci.dewee.ui.beneficiaryMoreInfo.DashboardActivityBeneficiary
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.Coroutines
@@ -50,98 +55,22 @@ class TblBeneficiaryAdapter(
             binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
             binding.tvLocation.text = "Location: ${beneficiary.Location}"
             binding.tventrydate.text = "Entry Date: ${beneficiary.CreatedOn}"
+            if (beneficiary.ReferralId != null && beneficiary.ReferralId != 0) {
+                binding.referredTagTextView.visibility = View.VISIBLE
+                binding.referredTagTextView.text = "Beneficiary Added Through Referral"
+            } else {
+                binding.referredTagTextView.visibility = View.GONE
+            }
             binding.root.setOnClickListener { onItemClick(beneficiary) }
             binding.tvDataExported.text =
                 if (beneficiary.isExported == 1) "Data Exported: Yes" else "Data Exported: No"
             binding.tvImageExported.text =
                 if (beneficiary.isExportedImage == 1) "Image Exported: Yes" else "Image Exported: No"
-//            binding.btnUploadData.setOnClickListener {
-//                if (NetworkUtils.isNetworkAvailable(beneficiaryList1)) {
-//                    Coroutines.main {
-//                        val progressDialog = ProgressDialog(beneficiaryList1)
-//                        progressDialog.setMessage("Uploading data, please wait...")
-//                        progressDialog.setCancelable(false)
-//                        progressDialog.show()
-//
-//                        try {
-//                            val beneficiaryUploadList = arrayListOf(beneficiary)
-//
-//                            if (beneficiaryUploadList.isEmpty()) {
-//                                Toast.makeText(
-//                                    beneficiaryList1,
-//                                    "No data to upload!",
-//                                    Toast.LENGTH_SHORT
-//                                ).show()
-//                                progressDialog.dismiss()
-//                                return@main
-//                            }
-//
-//                            val jsonData =
-//                                Gson().toJson(UploadResponse(tbl_Beneficiary = beneficiaryUploadList))
-//
-//                            val dataResponse = withContext(Dispatchers.IO) {
-//                                RetrofitClient.instance.uploadBeneficiaryData(
-//                                    Prefs.getString("username"),
-//                                    Prefs.getString("password"),
-//                                    getVersionReturn(),
-//                                    jsonData
-//                                ).execute()
-//                            }
-//
-//                            if (dataResponse.isSuccessful) {
-//                                val responseBody = dataResponse.body()
-//                                responseBody?.let {
-//                                    val tableResponse =
-//                                        Gson().fromJson(it.message, TableResponse::class.java)
-//                                    if (tableResponse.table.isNotEmpty() && tableResponse.table[0].retValue == "Success") {
-//
-//                                        Toast.makeText(
-//                                            beneficiaryList1,
-//                                            "Data uploaded successfully!",
-//                                            Toast.LENGTH_SHORT
-//                                        ).show()
-//
-//                                        // Update progress message and upload image
-//                                        progressDialog.setMessage("Uploading image...")
-//                                        uploadImage(progressDialog, beneficiary)
-//                                    } else {
-//                                        Toast.makeText(
-//                                            beneficiaryList1,
-//                                            "Data upload failed!",
-//                                            Toast.LENGTH_SHORT
-//                                        ).show()
-//                                        progressDialog.dismiss()
-//                                    }
-//                                }
-//                            } else {
-//                                Toast.makeText(
-//                                    beneficiaryList1,
-//                                    "Failed to upload data",
-//                                    Toast.LENGTH_SHORT
-//                                ).show()
-//                                progressDialog.dismiss()
-//                            }
-//                        } catch (e: Exception) {
-//                            Toast.makeText(
-//                                beneficiaryList1,
-//                                "Error: ${e.message}",
-//                                Toast.LENGTH_SHORT
-//                            )
-//                                .show()
-//                            progressDialog.dismiss()
-//                        }
-//                    }
-//                } else {
-//                    Toast.makeText(
-//                        beneficiaryList1,
-//                        "You don't have internet connection",
-//                        Toast.LENGTH_SHORT
-//                    ).show()
-//                }
-//            }
+
             binding.btnUploadData.setOnClickListener {
                 if (beneficiary.isExported == 1) {
-                    Toast.makeText(beneficiaryList1, "Data already uploaded!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(beneficiaryList1, "Data already uploaded!", Toast.LENGTH_SHORT)
+                        .show()
                     return@setOnClickListener
                 }
 
@@ -167,7 +96,10 @@ class TblBeneficiaryAdapter(
 
                             val jsonData =
                                 Gson().toJson(UploadResponse(tbl_Beneficiary = beneficiaryUploadList))
-
+                            saveTextLocally(
+                                jsonData,
+                                "beneficiary_data_${beneficiary.PrimaryMobileNo}.json"
+                            )
                             val dataResponse = withContext(Dispatchers.IO) {
                                 RetrofitClient.instance.uploadBeneficiaryData(
                                     Prefs.getString("username"),
@@ -247,26 +179,12 @@ class TblBeneficiaryAdapter(
             }
             binding.btnUploadImage.setOnClickListener {
                 if (beneficiary.isExported == 0) {
-                    Toast.makeText(beneficiaryList1, "Please upload data first", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(beneficiaryList1, "Please upload data first", Toast.LENGTH_SHORT)
+                        .show()
                 } else {
                     // Upload image code
                     if (NetworkUtils.isNetworkAvailable(beneficiaryList1)) {
-                        /*Coroutines.main {
-                            val progressDialog = ProgressDialog(beneficiaryList1)
-                            progressDialog.setMessage("Uploading image, please wait...")
-                            progressDialog.setCancelable(false)
-                            progressDialog.show()
 
-                            try {
-                                uploadImage(progressDialog, beneficiary) // your function already exists
-
-                                // ✅ After success inside uploadImage() completion:
-                            } catch (e: Exception) {
-                                Toast.makeText(beneficiaryList1, "Image upload failed: ${e.message}", Toast.LENGTH_SHORT).show()
-                            } finally {
-                                progressDialog.dismiss()
-                            }
-                        }*/
                         val progressDialog = ProgressDialog(beneficiaryList1)
                         progressDialog.setMessage("Uploading image, please wait...")
                         progressDialog.setCancelable(false)
@@ -307,7 +225,10 @@ class TblBeneficiaryAdapter(
                                         )
                                     ).execute()
                                 }
-
+                                saveTextLocally(
+                                    imageBase64,
+                                    "beneficiary_data_image_${beneficiary.PrimaryMobileNo}_${beneficiary.uuid}.json"
+                                )
                                 if (imageResponse.isSuccessful) {
                                     val responseBody = imageResponse.body()
                                     if (responseBody != null && responseBody.Table.isNotEmpty() && responseBody.Table[0].statuscode == "200") {
@@ -336,10 +257,9 @@ class TblBeneficiaryAdapter(
                                     } else {
                                         Toast.makeText(
                                             beneficiaryList1,
-                                            "Image upload failed!",
+                                            responseBody!!.Table[0].msg,
                                             Toast.LENGTH_SHORT
-                                        )
-                                            .show()
+                                        ).show()
                                     }
                                 } else {
                                     Toast.makeText(
@@ -369,7 +289,11 @@ class TblBeneficiaryAdapter(
                 }
 
             }
-
+            binding.btnMoreInfo.setOnClickListener {
+                val intent = Intent(beneficiaryList1, DashboardActivityBeneficiary::class.java)
+                intent.putExtra("beneficiaryId", beneficiary.uuid)
+                beneficiaryList1.startActivity(intent)
+            }
 
             if (beneficiary.isExported == 0) {
                 binding.btnUploadData.visibility = View.VISIBLE
@@ -383,6 +307,11 @@ class TblBeneficiaryAdapter(
             } else {
                 binding.btnUploadImage.visibility = View.GONE
 
+            }
+            if (beneficiary.isExported == 1 && beneficiary.isExportedImage == 1) {
+                binding.btnMoreInfo.visibility = View.VISIBLE
+            } else {
+                binding.btnMoreInfo.visibility = View.GONE
             }
             binding.deleteRecord.setOnClickListener {
                 beneficiaryList1.lifecycleScope.launch(Dispatchers.IO) {
@@ -437,13 +366,13 @@ class TblBeneficiaryAdapter(
         imgFile = File("$imagesDir/$imageName")
 
         val compressedImageFile = Compressor.compress(beneficiaryList1, imgFile) {
-            quality(50)
+            quality(30)
             size(524_288) // Max 512 KB
         }
         if (compressedImageFile.exists()) {
             val bitmapm: Bitmap = BitmapFactory.decodeFile(compressedImageFile.absolutePath)
             val outputStream = ByteArrayOutputStream()
-            bitmapm.compress(Bitmap.CompressFormat.JPEG, 50, outputStream)
+            bitmapm.compress(Bitmap.CompressFormat.JPEG, 30, outputStream)
             WorkPhotoBase64 = Base64.encodeToString(outputStream.toByteArray(), Base64.DEFAULT)
 
         }
@@ -451,63 +380,6 @@ class TblBeneficiaryAdapter(
         return WorkPhotoBase64
     }
 
-    private fun uploadImage(progressDialog: ProgressDialog, beneficiary: TblBeneficiary) {
-        Coroutines.main {
-            try {
-                if (beneficiary.EnterprisePhotoPath!!.isEmpty()) {
-                    Toast.makeText(beneficiaryList1, "No image available!", Toast.LENGTH_SHORT)
-                        .show()
-                    progressDialog.dismiss()
-                    return@main
-                }
-
-                val imageBase64 = fetchImageFromSDCard(beneficiary.EnterprisePhotoPath!!)
-                if (imageBase64.isEmpty()) {
-                    Toast.makeText(beneficiaryList1, "Failed to encode image!", Toast.LENGTH_SHORT)
-                        .show()
-                    progressDialog.dismiss()
-                    return@main
-                }
-
-                val imageResponse = withContext(Dispatchers.IO) {
-                    RetrofitClient.instance.uploadEnterpriseImage(
-                        ImageUploadModel(getVersionReturn(), imageBase64, beneficiary.uuid!!, "png")
-                    ).execute()
-                }
-
-                if (imageResponse.isSuccessful) {
-                    val responseBody = imageResponse.body()
-                    if (responseBody != null && responseBody.Table.isNotEmpty() && responseBody.Table[0].statuscode == "200") {
-                        withContext(Dispatchers.IO) {
-                            repository.updateIsExported(beneficiary.uuid!!, 1)
-                        }
-                        Toast.makeText(
-                            beneficiaryList1,
-                            "Image uploaded successfully!",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        beneficiaryList1.finish()
-                        beneficiaryList1.startActivity(
-                            Intent(
-                                beneficiaryList1,
-                                TblBeneficiaryActivity::class.java
-                            )
-                        )
-                    } else {
-                        Toast.makeText(beneficiaryList1, "Image upload failed!", Toast.LENGTH_SHORT)
-                            .show()
-                    }
-                } else {
-                    Toast.makeText(beneficiaryList1, "Image upload failed!", Toast.LENGTH_SHORT)
-                        .show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(beneficiaryList1, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            } finally {
-                progressDialog.dismiss()
-            }
-        }
-    }
 
     private fun getVersionReturn(): String {
         return try {
@@ -517,7 +389,7 @@ class TblBeneficiaryAdapter(
         } catch (e: PackageManager.NameNotFoundException) {
             e.printStackTrace()
             "Unknown Version"
-        }
+        }.toString()
     }
 
     fun filterList(filterlist: ArrayList<TblBeneficiary>) {
@@ -525,4 +397,40 @@ class TblBeneficiaryAdapter(
         notifyDataSetChanged()
     }
 
+    private fun saveTextLocally(textData: String, fileName: String) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // ✅ Scoped Storage - Save in Downloads Folder (Android 10+)
+                val contentValues = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+
+                val uri =
+                    beneficiaryList1.contentResolver.insert(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        contentValues
+                    )
+
+                uri?.let {
+                    beneficiaryList1.contentResolver.openOutputStream(it)?.use { outputStream ->
+                        outputStream.write(textData.toByteArray())
+                        outputStream.flush()
+                    }
+                    Log.d("TXT_SAVE", "TXT saved at: $it")
+                } ?: Log.e("TXT_SAVE_ERROR", "Failed to create file")
+            } else {
+                // ✅ Older Android Versions (Below 10)
+                val file = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    fileName
+                )
+                file.writeText(textData, Charsets.UTF_8)
+                Log.d("TXT_SAVE", "TXT saved at: ${file.absolutePath}")
+            }
+        } catch (e: Exception) {
+            Log.e("TXT_SAVE_ERROR", "Error saving TXT: ${e.message}")
+        }
+    }
 }

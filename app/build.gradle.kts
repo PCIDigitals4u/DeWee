@@ -6,18 +6,16 @@ plugins {
 
 android {
     namespace = "com.pci.dewee"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.pci.dewee"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 3
-        versionName = "1.7"
-
+        targetSdk = 35
+        versionCode = 23
+        versionName = "4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -65,4 +63,6 @@ dependencies {
     implementation (libs.androidx.lifecycle.viewmodel.ktx)
     implementation (libs.play.services.location)
     implementation (libs.compressor)
+    implementation (libs.app.update)
+
 }

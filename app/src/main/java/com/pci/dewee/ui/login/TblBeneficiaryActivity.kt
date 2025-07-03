@@ -2,10 +2,14 @@ package com.pci.dewee.ui.login
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import cn.pedant.SweetAlert.SweetAlertDialog
 import com.pci.dewee.R
@@ -36,7 +40,23 @@ class TblBeneficiaryActivity : AppCompatActivity() {
         repository = Repository(api, appDatabase)
         binding = ActivityTblBeneficiaryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.show(WindowInsetsCompat.Type.statusBars())
+        insetsController.isAppearanceLightStatusBars = false // false = white icons
+
+        // Fully transparent status bar to see content behind it
+        window.statusBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+
+
+        // Adjust top UI element to avoid overlap with status bar
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { view, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            view.setPadding(0, top, 0, 0)
+            insets
+        }
         setupRecyclerView()
         binding.fabAdd.setOnClickListener {
             startActivity(Intent(this, FormActitvity::class.java))

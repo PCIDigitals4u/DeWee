@@ -1,0 +1,158 @@
+package com.pci.dewee.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.util.TypedValue
+import android.view.View
+import android.view.WindowManager
+import android.widget.Toast
+
+import androidx.annotation.RequiresApi
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.pci.dewee.databinding.LayoutDashboardBinding
+
+import com.pci.dewee.ui.clf.ClfListActivity
+import com.pci.dewee.ui.data.db.AppDatabase
+import com.pci.dewee.ui.data.network.MyApi
+import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
+import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.login.TblBeneficiaryActivity
+import com.pci.dewee.ui.refral.ReffralListActivity
+import com.pci.dewee.ui.solar.SolarListActivity
+
+import kotlinx.coroutines.launch
+import java.io.File
+
+
+class DashboardActivity : AppCompatActivity() {
+    private lateinit var repository: Repository
+    private lateinit var appDatabase: AppDatabase
+    private lateinit var binding: LayoutDashboardBinding
+    private val BACKUP_REQUEST_CODE = 1001
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
+        val api = MyApi(networkConnectionInterceptor)
+        appDatabase = AppDatabase(this)
+        repository = Repository(api, appDatabase)
+        binding = LayoutDashboardBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        // Make sure system bars are visible
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.show(WindowInsetsCompat.Type.statusBars())
+        insetsController.isAppearanceLightStatusBars = false // false = white icons
+
+        // Fully transparent status bar to see content behind it
+        window.statusBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+
+
+        // Adjust top UI element to avoid overlap with status bar
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { view, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            view.setPadding(0, top, 0, 0)
+            insets
+        }
+        getVersion()
+        binding.cardAddBeneficiary.setOnClickListener {
+            val intent = Intent(this, TblBeneficiaryActivity::class.java)
+            startActivity(intent)
+        }
+
+        binding.cardAddReferral.setOnClickListener {
+            val intent = Intent(this, ReffralListActivity::class.java)
+            startActivity(intent)
+        }
+        binding.cardAddSolar.setOnClickListener {
+            val intent = Intent(this, SolarListActivity::class.java)
+            startActivity(intent)
+        }
+        binding.cardItem.setOnClickListener {
+            val intent = Intent(this, ClfListActivity::class.java)
+            startActivity(intent)
+        }
+//        createFileInDownloads()
+
+    }
+
+    private fun getVersion() {
+        try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            val versionString = pInfo.versionName
+            binding.imageView5.text = "v$versionString"
+        } catch (e: PackageManager.NameNotFoundException) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun extractDateOnly(input: String): String {
+        return input.split("T").firstOrNull() ?: input
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            val user = repository.getUser()
+            user?.let {
+                binding.tvUserName.text = it.UserName
+                binding.tvName.text = it.Name
+            }
+        }
+
+    }
+    fun backupRoomDbToDownloads(context: Context) {
+        try {
+            val dbFile = context.getDatabasePath("DeWee DB.db")
+            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val backupFile = File(downloadsDir, "data_backup_dewe.db")
+            dbFile.copyTo(backupFile, overwrite = true)
+        } catch (e: Exception) {
+        }
+    }
+    private fun createFileInDownloads() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, "DeWee DB.db")
+        }
+        startActivityForResult(intent, BACKUP_REQUEST_CODE)
+    }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == BACKUP_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
+            data?.data?.let { uri ->
+                backupDatabaseToUri(uri)
+            }
+        }
+    }
+
+    private fun backupDatabaseToUri(uri: Uri) {
+        try {
+            val dbFile: File = getDatabasePath("DeWee DB.db")
+
+            contentResolver.openOutputStream(uri)?.use { outputStream ->
+                dbFile.inputStream().use { inputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+            }
+            Toast.makeText(this, "Backup saved to Downloads", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Backup failed: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+}

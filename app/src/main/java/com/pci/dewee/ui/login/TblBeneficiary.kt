@@ -127,12 +127,19 @@ data class TblBeneficiary(
     val YNGovtSchemessubsidy: String? = null,
     val YNGridconnection: String? = null,
     val YNMotorAppliances: String? = null,
-    val YearOfSHG: Int? = null,
+    val YearOfSHG: String? = null,
     val uuid: String? = null,
     var isExported: Int? = null,
     val DGAverageExpense: String? = null,
     val TypeofMotor: String? = null,
     var isExportedImage: Int? = null,
+    var ReferralId: Int? = null,
+    var SHGMember: Int? = null,
+    var IfYesSHGMISCode: String? = null,
+    var SHGReceivedRFFund: String? = null,
+    var SHGReceivedCIFFund: String? = null,
+    var RepaymentHappening: String? = null,
+    var BankLinkageDone: String? = null
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0

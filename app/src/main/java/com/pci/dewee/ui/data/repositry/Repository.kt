@@ -1,9 +1,16 @@
 package com.pci.dewee.ui.data.repositry
 
 
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
+import com.pci.dewee.ui.clf.CLFInfo
+import com.pci.dewee.ui.clf.CLFWithLocation
+import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
+import com.pci.dewee.ui.data.network.Resource
 import com.pci.dewee.ui.data.network.SafeApiRequest
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
@@ -13,9 +20,15 @@ import com.pci.dewee.ui.login.LoginResponseModel
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.UserMasterResponse
+import com.pci.dewee.ui.refral.AddRefferalSaveModel
+import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
+import com.pci.dewee.ui.solar.SolarResponseObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 
 
 class Repository(
@@ -37,9 +50,20 @@ class Repository(
     suspend fun saveBlock(user: List<Block>) = db.getDao().saveBlock(user)
     suspend fun saveState(user: List<State>) = db.getDao().saveState(user)
     suspend fun saveGP(user: List<GP>) = db.getDao().saveGP(user)
+    suspend fun saveTypeOfEnterprise(user: List<TypeOfEnterPrise>) =
+        db.getDao().saveTypeOfEnterprise(user)
+
+    suspend fun saveMasterCLF(user: List<CLFInfo>) =
+        db.getDao().saveMasterCLF(user)
+
     suspend fun saveUserMaster(user: List<UserMasterResponse>) = db.getDao().saveUserMaster(user)
-    suspend fun saveBeneficaryMaster(user: List<TblBeneficiary>) = db.getDao().saveBeneficaryMaster(user)
+    suspend fun saveBeneficaryMaster(user: List<TblBeneficiary>) =
+        db.getDao().saveBeneficaryMaster(user)
+
     suspend fun saveBeneficery(user: TblBeneficiary) = db.getDao().saveBenefishery(user)
+    suspend fun saveReffralLocalData(user: AddRefferalSaveModel) =
+        db.getDao().saveReffralLocalData(user)
+
     suspend fun getDistrictsByState(): List<District> = withContext(Dispatchers.IO) {
         db.getDao().getDistrictsByState()
     }
@@ -56,13 +80,46 @@ class Repository(
         db.getDao().getAllStates()
     }
 
+    suspend fun getAllTypeOfEnterPrise(): List<TypeOfEnterPrise> = withContext(Dispatchers.IO) {
+        db.getDao().getAllTypeOfEnterPrise()
+    }
+
     suspend fun getAllBeneficiaries(): List<TblBeneficiary> = withContext(Dispatchers.IO) {
         db.getDao().getAllBeneficiaries()
+    }
+
+    suspend fun getAllReffralData(): List<AddRefferalSaveModel> = withContext(Dispatchers.IO) {
+        db.getDao().getAllReffralData()
     }
 
     suspend fun updateIsExported(uuid: String, exported: Int) {
         db.getDao().updateIsExported(uuid, exported)
     }
+
+    suspend fun updateIsExportedSolar(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedSolar(uuid, exported)
+    }
+
+    suspend fun updateIsExportedCLF(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedCLF(uuid, exported)
+    }
+
+    suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedCreditProfile(uuid, exported)
+    }
+
+    suspend fun updateIsExportedEnergyRequirnmet(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedEnergyRequirnmet(uuid, exported)
+    }
+
+    suspend fun updateIsExportedInstallmentData(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedInstallmentData(uuid, exported)
+    }
+
+    suspend fun updateIsExportedReffralData(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedReffralData(uuid, exported)
+    }
+
     suspend fun updateIsExportedImage(uuid: String, exported: Int) {
         db.getDao().updateIsExportedImage(uuid, exported)
     }
@@ -70,6 +127,37 @@ class Repository(
     suspend fun deleteBeneficiaryByUUID(uuid: String) {
         db.getDao().deleteBeneficiaryByUUID(uuid)
     }
+
+    suspend fun deleteReffralByUUID(uuid: String) {
+        db.getDao().deleteReffralByUUID(uuid)
+    }
+
+    suspend fun deleteCLFByUUID(uuid: String) {
+        db.getDao().deleteCLFByUUID(uuid)
+    }
+
+    suspend fun deleteSolarByUUID(uuid: String) {
+        db.getDao().deleteSolarByUUID(uuid)
+    }
+
+    suspend fun isReferralUsed(referralId: Int): Boolean {
+        return db.getDao().getBeneficiaryByReferralId(referralId) != null
+    }
+
+    suspend fun insertSolarData(data: AddSolarDataSaveRoom) {
+        db.getDao().insertSolarData(data)
+    }
+
+    // Get Solar Data By UUID
+    suspend fun getSolarDataByUUID(uuid: String): AddSolarDataSaveRoom? {
+        return db.getDao().getSolarDataByUUID(uuid)
+    }
+
+    // Get All Solar Data
+    suspend fun getAllSolarData(): List<AddSolarDataSaveRoom> {
+        return db.getDao().getAllSolarData()
+    }
+
     suspend fun resetDb() = withContext(Dispatchers.IO) {
         db.runInTransaction {
             runBlocking {
@@ -77,5 +165,106 @@ class Repository(
             }
         }
     }
+
+    suspend fun uploadMethodReFifth(
+        data: AddSolarDataSaveRoom
+    ): Resource<SolarResponseObject> {
+        return safeApiCallNew {
+            api.uploadMethodReFifth(data)
+        }
+    }
+
+    suspend fun saveCLFInfo(clfInfo: CLFInfo) {
+        db.getDao().insertCLFInfo(clfInfo) // Replaces existing due to singleton UUID
+    }
+
+
+    suspend fun getCLF(): CLFInfo? {
+        return db.getDao().getCLFInfo()
+    }
+
+
+    suspend fun getAllCLFWithLocation(): List<CLFWithLocation> = withContext(Dispatchers.IO) {
+        db.getDao().getAllCLFWithLocation()
+    }
+
+    suspend fun getUser(): UserMasterResponse? {
+        return db.getDao().getUser()
+    }
+
+    suspend fun uploadCLFData(
+        data: CLFInfo
+    ): Resource<SolarResponseObject> {
+        return safeApiCallNew {
+            api.uploadCLFData(data)
+        }
+    }
+
+    suspend fun uploadCreditProfileData(json: JSONObject): Resource<SolarResponseObject> {
+        val requestBody = json.toString().toRequestBody("application/json".toMediaTypeOrNull())
+        return safeApiCallNew {
+            api.uploadCreditProfileData(requestBody)
+        }
+    }
+
+    suspend fun uploadEnergyRequiremnt(json: JSONObject): Resource<SolarResponseObject> {
+        val requestBody = json.toString().toRequestBody("application/json".toMediaTypeOrNull())
+        return safeApiCallNew {
+            api.uploadEnergyRequiremnt(requestBody)
+        }
+    }
+
+    suspend fun uploadInstallmentData(json: JSONObject): Resource<SolarResponseObject> {
+        val requestBody = json.toString().toRequestBody("application/json".toMediaTypeOrNull())
+        return safeApiCallNew {
+            api.uploadInstallmentData(requestBody)
+        }
+    }
+
+    suspend fun insertLoanForm(form: CreditProfileEntity) {
+        db.getDao().insert(form)
+    }
+
+    suspend fun getFormByUuid(beneficiaryuuid: String): CreditProfileEntity {
+        return db.getDao().getByUuid(beneficiaryuuid)
+    }
+
+    suspend fun insert(data: EnergyRequirnmentRoom) {
+        db.getDao().insert(data)
+    }
+
+    suspend fun getByBeneficiaryId(beneficiaryId: String): EnergyRequirnmentRoom? {
+        return db.getDao().getByEnergyBeneficiaryID(beneficiaryId)
+    }
+
+    suspend fun insertInstallment(data: InstalltionEntity) {
+        db.getDao().insertInstallment(data)
+    }
+
+    suspend fun getAllInstallnmentData(beneficiaryUuid: String): InstalltionEntity? {
+        return db.getDao().getAllInstallnmentData(beneficiaryUuid)
+    }
+
+    suspend fun insertLoanFormList(user: List<CreditProfileEntity>) =
+        db.getDao().insertLoanFormsList(user)
+
+    suspend fun insertEnergyRequirementsList(user: List<EnergyRequirnmentRoom>) =
+        db.getDao().insertEnergyRequirementsList(user)
+
+    suspend fun insertInstallmentsList(user: List<InstalltionEntity>) =
+        db.getDao().insertInstallmentsList(user)
+
+    suspend fun getBeneficiaryById(beneficiaryUuid: String): TblBeneficiary? {
+        return db.getDao().getBeneficiaryById(beneficiaryUuid)
+    }
+    suspend fun getByBeneficiaryIdChecckForInstl(beneficiaryUuid: String): EnergyRequirnmentRoom? {
+        return db.getDao().getByBeneficiaryIdChecckForInstl(beneficiaryUuid)
+    }
+
+    suspend fun getCreditProfileDataById(beneficiaryUuid: String): CreditProfileEntity? {
+        return db.getDao().getCreditProfileDataById(beneficiaryUuid)
+    }
+
+
 
 }

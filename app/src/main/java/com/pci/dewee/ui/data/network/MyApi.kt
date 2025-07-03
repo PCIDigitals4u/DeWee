@@ -2,16 +2,23 @@ package com.pci.dewee.ui.data.network
 
 
 import com.google.gson.GsonBuilder
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
+import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
+import com.pci.dewee.ui.solar.SolarResponseObject
 import com.pci.dewee.utill.MyJsonConverter
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import okhttp3.logging.HttpLoggingInterceptor
+import org.json.JSONObject
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.http.Body
 import retrofit2.http.POST
+import retrofit2.http.Query
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
@@ -26,6 +33,30 @@ interface MyApi {
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
 
+    @POST("AddSolarShop")
+    suspend fun uploadMethodReFifth(
+        @Body arrayList: AddSolarDataSaveRoom
+    ): Response<SolarResponseObject>
+
+    @POST("AddCLF")
+    suspend fun uploadCLFData(
+        @Body arrayList: CLFInfo
+    ): Response<SolarResponseObject>
+
+    @POST("AddCreditProfile")
+    suspend fun uploadCreditProfileData(
+        @Body arrayList: RequestBody
+    ): Response<SolarResponseObject>
+
+    @POST("AddEnergyRequirement")
+    suspend fun uploadEnergyRequiremnt(
+        @Body arrayList: RequestBody
+    ): Response<SolarResponseObject>
+
+    @POST("AddInstallationCommission")
+    suspend fun uploadInstallmentData(
+        @Body arrayList: RequestBody
+    ): Response<SolarResponseObject>
     companion object {
         operator fun invoke(
             networkConnectionInterceptor: NetworkConnectionInterceptor

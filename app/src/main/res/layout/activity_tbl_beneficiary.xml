@@ -3,6 +3,7 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
+        android:id="@+id/mainLayout"
         android:layout_height="match_parent">
 
         <!-- Toolbar -->
@@ -100,7 +101,9 @@
             android:id="@+id/fabAdd"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_margin="16dp"
+            android:layout_marginBottom="50dp"
+            android:layout_marginRight="15dp"
+            android:layout_marginTop="5dp"
             android:backgroundTint="@color/purple_700"
             android:src="@android:drawable/ic_input_add"
             android:tint="@color/white"
