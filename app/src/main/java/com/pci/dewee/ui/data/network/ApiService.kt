@@ -35,5 +35,8 @@ interface ApiService {
     @POST("AddSolarShop") // Replace with your actual endpoint
     fun uploadSolarData(@Body addRefferalSaveModel: AddSolarDataSaveRoom): Call<SolarResponseObject>
 
+    @POST("JsonPostInstallationImage")
+    fun JsonPostInstallationImage(@Body request: ImageUploadModel): Call<ImageUploadResponse>
+
 
 }

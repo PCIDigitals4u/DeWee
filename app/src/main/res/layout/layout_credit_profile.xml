@@ -64,11 +64,23 @@
 
 
             </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <TextView
+                android:id="@+id/textIsMember"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Member of SHG :"
+                android:textStyle="bold"
+                android:layout_margin="5dp"
+                android:textSize="18sp"
+                />
             <!-- A. Solar Purchase Mode -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
+                android:visibility="gone"
+                android:id="@+id/mainLayoutFull"
                 android:orientation="vertical">
 
                 <TextView
@@ -482,39 +494,90 @@
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/layoutLoanSection"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="8dp">
+
+                <TextView
+                    android:text="Did you take any loan for solar installation?"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <RadioGroup
+                    android:id="@+id/radioLoanTaken"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="50dp"
-                    android:layout_marginTop="5dp"
-                    android:layout_marginRight="5dp"
-                    android:layout_marginStart="5dp"
                     android:orientation="horizontal">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/saveButton"
-                        android:layout_width="0dp"
+                    <RadioButton
+                        android:id="@+id/radioLoanYes"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
+                        android:text="Yes" />
 
-                        android:layout_weight="0.5"
-                        android:text="Save As Draft"
-                        android:textColor="@android:color/white"
-                        app:cornerRadius="8dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/saveandsyncButton"
-                        android:layout_width="0dp"
+                    <RadioButton
+                        android:id="@+id/radioLoanNo"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:layout_marginTop="16dp"
-                        android:layout_weight="0.5"
-                        android:text="Save &amp; Sync"
-                        android:textColor="@android:color/white"
-                        android:visibility="visible"
-                        app:cornerRadius="8dp" />
-                </LinearLayout>
+                        android:text="No" />
+                </RadioGroup>
+
+                <!-- Loan source dropdown -->
+                <TextView
+                    android:id="@+id/textLoanSourceLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="From where did you take the loan?"
+                    android:visibility="gone"
+                    android:paddingTop="8dp" />
+
+                <Spinner
+                    android:id="@+id/spinnerLoanSourceNoShg"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:background="@drawable/spinner_bg"
+                    android:visibility="gone" />
             </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="50dp"
+                android:layout_marginTop="5dp"
+                android:layout_marginRight="5dp"
+                android:layout_marginStart="5dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/saveButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+
+                    android:layout_weight="0.5"
+                    android:text="Save As Draft"
+                    android:textColor="@android:color/white"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/saveandsyncButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_weight="0.5"
+                    android:text="Save &amp; Sync"
+                    android:textColor="@android:color/white"
+                    android:visibility="visible"
+                    app:cornerRadius="8dp" />
+            </LinearLayout>
+
 
         </LinearLayout>
     </ScrollView>

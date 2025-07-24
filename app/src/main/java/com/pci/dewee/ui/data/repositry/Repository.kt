@@ -2,6 +2,7 @@ package com.pci.dewee.ui.data.repositry
 
 
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.LoanSourceRoomCredit
 import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
 import com.pci.dewee.ui.clf.CLFInfo
@@ -23,6 +24,8 @@ import com.pci.dewee.ui.login.UserMasterResponse
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.ui.solar.SolarResponseObject
+import com.pci.dewee.ui.suryaSakhi.SuryaSakhiRoomEntity
+import com.pci.dewee.ui.suryaSakhi.SuryaSakhiWithLocation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -52,6 +55,12 @@ class Repository(
     suspend fun saveGP(user: List<GP>) = db.getDao().saveGP(user)
     suspend fun saveTypeOfEnterprise(user: List<TypeOfEnterPrise>) =
         db.getDao().saveTypeOfEnterprise(user)
+
+    suspend fun saveLoanSourceCredtProfile(user: List<LoanSourceRoomCredit>) =
+        db.getDao().saveLoanSourceCredtProfile(user)
+
+    suspend fun saveSuryaSakhiLoginData(user: List<SuryaSakhiRoomEntity>) =
+        db.getDao().saveSuryaSakhiLoginData(user)
 
     suspend fun saveMasterCLF(user: List<CLFInfo>) =
         db.getDao().saveMasterCLF(user)
@@ -84,6 +93,10 @@ class Repository(
         db.getDao().getAllTypeOfEnterPrise()
     }
 
+    suspend fun getAllLoanSourceCredit(): List<LoanSourceRoomCredit> = withContext(Dispatchers.IO) {
+        db.getDao().getAllLoanSourceCredit()
+    }
+
     suspend fun getAllBeneficiaries(): List<TblBeneficiary> = withContext(Dispatchers.IO) {
         db.getDao().getAllBeneficiaries()
     }
@@ -102,6 +115,9 @@ class Repository(
 
     suspend fun updateIsExportedCLF(uuid: String, exported: Int) {
         db.getDao().updateIsExportedCLF(uuid, exported)
+    }
+    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedSuryaSakhi(uuid, exported)
     }
 
     suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int) {
@@ -123,6 +139,9 @@ class Repository(
     suspend fun updateIsExportedImage(uuid: String, exported: Int) {
         db.getDao().updateIsExportedImage(uuid, exported)
     }
+    suspend fun updateIsExportedImageInstalltion(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedImageInstalltion(uuid, exported)
+    }
 
     suspend fun deleteBeneficiaryByUUID(uuid: String) {
         db.getDao().deleteBeneficiaryByUUID(uuid)
@@ -134,6 +153,10 @@ class Repository(
 
     suspend fun deleteCLFByUUID(uuid: String) {
         db.getDao().deleteCLFByUUID(uuid)
+    }
+
+    suspend fun deleteSuryaSakhiByUUID(uuid: String) {
+        db.getDao().deleteSuryaSakhiByUUID(uuid)
     }
 
     suspend fun deleteSolarByUUID(uuid: String) {
@@ -188,6 +211,10 @@ class Repository(
         db.getDao().getAllCLFWithLocation()
     }
 
+    suspend fun getAllSuryaSakhiData(): List<SuryaSakhiWithLocation> = withContext(Dispatchers.IO) {
+        db.getDao().getAllSuryaSakhiData()
+    }
+
     suspend fun getUser(): UserMasterResponse? {
         return db.getDao().getUser()
     }
@@ -197,6 +224,14 @@ class Repository(
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
             api.uploadCLFData(data)
+        }
+    }
+
+    suspend fun uploadSuryaSakhiData(
+        data: SuryaSakhiRoomEntity
+    ): Resource<SolarResponseObject> {
+        return safeApiCallNew {
+            api.uploadSuryaSakhiData(data)
         }
     }
 
@@ -265,6 +300,9 @@ class Repository(
         return db.getDao().getCreditProfileDataById(beneficiaryUuid)
     }
 
+    suspend fun insertSuryaSakhi(entity: SuryaSakhiRoomEntity) {
+        db.getDao().insertSuryaSakhi(entity)
+    }
 
 
 }

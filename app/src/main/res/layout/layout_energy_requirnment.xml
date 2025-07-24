@@ -38,7 +38,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:text="Add Energy Requirnment"
+                    android:text="Add Energy Requirement"
                     android:textColor="@color/white"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -180,7 +180,7 @@
                         android:id="@+id/editCapacityInstalled"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLength="2"
+                        android:maxLength="5"
                         android:inputType="numberDecimal" />
                 </com.google.android.material.textfield.TextInputLayout>
 

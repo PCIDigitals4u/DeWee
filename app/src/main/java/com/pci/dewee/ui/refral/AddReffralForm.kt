@@ -65,6 +65,9 @@ class AddReffralForm : AppCompatActivity() {
             view.setPadding(0, top, 0, 0)
             insets
         }
+        binding.backB.setOnClickListener {
+            finish()
+        }
         // Setup Spinners
         bindDistrictSpinner()
         setupSpinners()

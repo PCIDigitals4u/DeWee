@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.refral
 
+import android.app.AlertDialog
 import android.app.ProgressDialog
 import android.content.ContentValues
 import android.content.Intent
@@ -70,110 +71,125 @@ class ReffralListAdapter(
                         .show()
                     return@setOnClickListener
                 }
+                val confirmationDialog = AlertDialog.Builder(beneficiaryList1)
+                    .setTitle("Confirm Upload")
+                    .setMessage("Once uploaded, you won't be able to change this record. Do you want to continue?")
+                    .setPositiveButton("Yes") { dialog, _ ->
+                        dialog.dismiss()
+                        if (NetworkUtils.isNetworkAvailable(beneficiaryList1)) {
+                            Coroutines.main {
+                                val progressDialog = ProgressDialog(beneficiaryList1)
+                                progressDialog.setMessage("Uploading data, please wait...")
+                                progressDialog.setCancelable(false)
+                                progressDialog.show()
 
-                if (NetworkUtils.isNetworkAvailable(beneficiaryList1)) {
-                    Coroutines.main {
-                        val progressDialog = ProgressDialog(beneficiaryList1)
-                        progressDialog.setMessage("Uploading data, please wait...")
-                        progressDialog.setCancelable(false)
-                        progressDialog.show()
+                                try {
+                                    val beneficiaryUploadList = arrayListOf(beneficiary)
 
-                        try {
-                            val beneficiaryUploadList = arrayListOf(beneficiary)
-
-                            if (beneficiaryUploadList.isEmpty()) {
-                                Toast.makeText(
-                                    beneficiaryList1,
-                                    "No data to upload!",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                progressDialog.dismiss()
-                                return@main
-                            }
-                            val datas = Gson().toJson(beneficiary)
-                            print("dfdsf" + datas)
-                            saveTextLocally(
-                                datas,
-                                "beneficiary_data_reffral_${beneficiary.NameofOwner}_${beneficiary.PrimaryMobileNo}.json"
-                            )
-
-                            val dataResponse = withContext(Dispatchers.IO) {
-                                RetrofitClient.instance.uploadReffralData(beneficiary).execute()
-                            }
-
-                            if (dataResponse.isSuccessful) {
-                                val responseBody = dataResponse.body()
-                                responseBody?.let {
-
-                                    if (responseBody.success) {
-                                        beneficiary.ReferralId = responseBody.ReferralId_pk
-                                        withContext(Dispatchers.IO) {
-                                            repository.saveReffralLocalData(
-                                                beneficiary
-                                            )
-                                        }
+                                    if (beneficiaryUploadList.isEmpty()) {
                                         Toast.makeText(
                                             beneficiaryList1,
-                                            responseBody.message,
+                                            "No data to upload!",
                                             Toast.LENGTH_SHORT
                                         ).show()
-                                        withContext(Dispatchers.IO) {
-                                            repository.updateIsExportedReffralData(
-                                                beneficiary.uuid!!,
-                                                1
-                                            )
+                                        progressDialog.dismiss()
+                                        return@main
+                                    }
+                                    val datas = Gson().toJson(beneficiary)
+                                    print("dfdsf" + datas)
+                                    saveTextLocally(
+                                        datas,
+                                        "beneficiary_data_reffral_${beneficiary.NameofOwner}_${beneficiary.PrimaryMobileNo}.json"
+                                    )
+
+                                    val dataResponse = withContext(Dispatchers.IO) {
+                                        RetrofitClient.instance.uploadReffralData(beneficiary).execute()
+                                    }
+
+                                    if (dataResponse.isSuccessful) {
+                                        val responseBody = dataResponse.body()
+                                        responseBody?.let {
+
+                                            if (responseBody.success) {
+                                                beneficiary.ReferralId = responseBody.ReferralId_pk
+                                                withContext(Dispatchers.IO) {
+                                                    repository.saveReffralLocalData(
+                                                        beneficiary
+                                                    )
+                                                }
+                                                Toast.makeText(
+                                                    beneficiaryList1,
+                                                    responseBody.message,
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                                withContext(Dispatchers.IO) {
+                                                    repository.updateIsExportedReffralData(
+                                                        beneficiary.uuid!!,
+                                                        1
+                                                    )
+                                                }
+                                                // ✅ Mark data as exported
+                                                beneficiary.isExported = 1
+                                                binding.tvDataExported.text = "Data Exported: Yes"
+                                                binding.tvDataExported.setTextColor(
+                                                    ContextCompat.getColor(
+                                                        beneficiaryList1,
+                                                        R.color.green
+                                                    )
+                                                )
+
+                                                beneficiaryList1.finish()
+                                                beneficiaryList1.startActivity(
+                                                    Intent(
+                                                        beneficiaryList1,
+                                                        ReffralListActivity::class.java
+                                                    )
+                                                )
+
+                                            } else {
+                                                Toast.makeText(
+                                                    beneficiaryList1,
+                                                    responseBody.message,
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                                progressDialog.dismiss()
+                                            }
                                         }
-                                        // ✅ Mark data as exported
-                                        beneficiary.isExported = 1
-                                        binding.tvDataExported.text = "Data Exported: Yes"
-                                        binding.tvDataExported.setTextColor(
-                                            ContextCompat.getColor(
-                                                beneficiaryList1,
-                                                R.color.green
-                                            )
-                                        )
-
-                                        beneficiaryList1.finish()
-                                        beneficiaryList1.startActivity(
-                                            Intent(
-                                                beneficiaryList1,
-                                                ReffralListActivity::class.java
-                                            )
-                                        )
-
                                     } else {
                                         Toast.makeText(
                                             beneficiaryList1,
-                                            responseBody.message,
+                                            "Failed to upload data",
                                             Toast.LENGTH_SHORT
                                         ).show()
                                         progressDialog.dismiss()
                                     }
+                                } catch (e: Exception) {
+                                    Toast.makeText(
+                                        beneficiaryList1,
+                                        "Error: ${e.message}",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    progressDialog.dismiss()
                                 }
-                            } else {
-                                Toast.makeText(
-                                    beneficiaryList1,
-                                    "Failed to upload data",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                progressDialog.dismiss()
                             }
-                        } catch (e: Exception) {
+                        }
+                        else {
                             Toast.makeText(
                                 beneficiaryList1,
-                                "Error: ${e.message}",
+                                "You don't have internet connection",
                                 Toast.LENGTH_SHORT
                             ).show()
-                            progressDialog.dismiss()
                         }
                     }
-                } else {
-                    Toast.makeText(
-                        beneficiaryList1,
-                        "You don't have internet connection",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+                    .setNegativeButton("Cancel") { dialog, _ ->
+                        dialog.dismiss()
+                    }
+                    .create()
+
+                confirmationDialog.setCancelable(false)
+                confirmationDialog.setCanceledOnTouchOutside(false)
+                confirmationDialog.show()
+
             }
             binding.btnUploadImage.setOnClickListener {
                 if (beneficiary.isExported == 0) {

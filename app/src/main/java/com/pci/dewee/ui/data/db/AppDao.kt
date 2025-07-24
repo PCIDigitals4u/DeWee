@@ -1,9 +1,10 @@
 package com.pci.dewee.ui.data.db
 
-import androidx.lifecycle.LiveData
+
 import androidx.room.*
 import androidx.room.OnConflictStrategy.Companion.REPLACE
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.LoanSourceRoomCredit
 import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
 import com.pci.dewee.ui.clf.CLFInfo
@@ -17,6 +18,8 @@ import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.UserMasterResponse
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
+import com.pci.dewee.ui.suryaSakhi.SuryaSakhiRoomEntity
+import com.pci.dewee.ui.suryaSakhi.SuryaSakhiWithLocation
 
 
 @Dao
@@ -47,6 +50,12 @@ interface AppDao {
     suspend fun saveTypeOfEnterprise(villageList: List<TypeOfEnterPrise>): Array<Long>
 
     @Insert(onConflict = REPLACE)
+    suspend fun saveLoanSourceCredtProfile(villageList: List<LoanSourceRoomCredit>): Array<Long>
+
+    @Insert(onConflict = REPLACE)
+    suspend fun saveSuryaSakhiLoginData(villageList: List<SuryaSakhiRoomEntity>): Array<Long>
+
+    @Insert(onConflict = REPLACE)
     suspend fun saveMasterCLF(villageList: List<CLFInfo>): Array<Long>
 
     @Insert(onConflict = REPLACE)
@@ -63,6 +72,9 @@ interface AppDao {
 
     @Query("SELECT * FROM TypeOfEnterPrise")
     suspend fun getAllTypeOfEnterPrise(): List<TypeOfEnterPrise>
+
+    @Query("SELECT * FROM LoanSourceRoomCredit")
+    suspend fun getAllLoanSourceCredit(): List<LoanSourceRoomCredit>
 
     @Query("SELECT * FROM District")
     suspend fun getDistrictsByState(): List<District>
@@ -92,6 +104,9 @@ interface AppDao {
     @Query("UPDATE clf_info SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedCLF(uuid: String, exported: Int)
 
+    @Query("UPDATE suryasakhiroomentity SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int)
+
     @Query("UPDATE credit_profile SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int)
 
@@ -108,6 +123,9 @@ interface AppDao {
     @Query("UPDATE TblBeneficiary SET isExportedImage = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedImage(uuid: String, exported: Int)
 
+    @Query("UPDATE InstalltionEntity SET isExportedImage = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedImageInstalltion(uuid: String, exported: Int)
+
     @Query("DELETE FROM TblBeneficiary WHERE uuid = :uuid AND isExported = 0")
     suspend fun deleteBeneficiaryByUUID(uuid: String)
 
@@ -116,6 +134,9 @@ interface AppDao {
 
     @Query("DELETE FROM clf_info WHERE uuid = :uuid AND isExported = 0")
     suspend fun deleteCLFByUUID(uuid: String)
+
+    @Query("DELETE FROM suryasakhiroomentity WHERE uuid = :uuid AND isExported = 0")
+    suspend fun deleteSuryaSakhiByUUID(uuid: String)
 
     @Query("DELETE FROM solar_data WHERE uuid = :uuid AND isExported = 0")
     suspend fun deleteSolarByUUID(uuid: String)
@@ -153,6 +174,26 @@ interface AppDao {
     )
     suspend fun getAllCLFWithLocation(): List<CLFWithLocation>
 
+
+    @Query(
+        """
+        SELECT 
+    suryasakhiroomentity.*, 
+    COALESCE(district.DistrictName, '') AS DistrictName, 
+    COALESCE(block.BlockName, '') AS BlockName,
+    COALESCE(gp.GPName, '') AS GPName
+FROM suryasakhiroomentity
+LEFT JOIN district ON suryasakhiroomentity.DistrictId = district.DistrictId_pk
+LEFT JOIN block ON suryasakhiroomentity.BlockId = block.BlockId_pk 
+LEFT JOIN gp ON suryasakhiroomentity.GPId = gp.GPId_pk 
+ORDER BY 
+    CASE WHEN suryasakhiroomentity.SynDate IS NULL THEN 1 ELSE 0 END,
+    suryasakhiroomentity.SynDate DESC
+
+    """
+    )
+    suspend fun getAllSuryaSakhiData(): List<SuryaSakhiWithLocation>
+
     @Query("SELECT * FROM usermasterresponse LIMIT 1")
     suspend fun getUser(): UserMasterResponse?
 
@@ -162,7 +203,7 @@ interface AppDao {
     @Query("SELECT * FROM credit_profile where beneficiaryId=:beneficiaryuuid LIMIT 1")
     suspend fun getByUuid(beneficiaryuuid: String): CreditProfileEntity
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(data: EnergyRequirnmentRoom)
 
     @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryID Limit 1")
@@ -191,4 +232,8 @@ interface AppDao {
 
     @Query("SELECT * FROM credit_profile WHERE beneficiaryID = :beneficiaryId and isExported = 1 LIMIT 1")
     suspend fun getCreditProfileDataById(beneficiaryId: String): CreditProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)  // ABORT to respect your unique constraint
+    suspend fun insertSuryaSakhi(entity: SuryaSakhiRoomEntity)
+
 }

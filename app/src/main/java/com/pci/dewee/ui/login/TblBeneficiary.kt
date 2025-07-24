@@ -139,7 +139,8 @@ data class TblBeneficiary(
     var SHGReceivedRFFund: String? = null,
     var SHGReceivedCIFFund: String? = null,
     var RepaymentHappening: String? = null,
-    var BankLinkageDone: String? = null
+    var BankLinkageDone: String? = null,
+    var RegisterDate: String? = null
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0

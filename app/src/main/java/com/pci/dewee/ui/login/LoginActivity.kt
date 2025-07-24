@@ -140,6 +140,11 @@ class LoginActivity : AppCompatActivity() {
                                 repository.saveUserMaster(authResponse.User)
                                 repository.saveGP(authResponse.GP)
                                 repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise)
+                                repository.saveLoanSourceCredtProfile(authResponse.LoanSource)
+                                authResponse.SuryaSakhi.let { list ->
+                                    val updatedList = list.map { it.copy(IsExported = 1) }
+                                    repository.saveSuryaSakhiLoginData(updatedList)
+                                }
 
                                 if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
                                     for (i in authResponse.BFYD) {
@@ -167,29 +172,7 @@ class LoginActivity : AppCompatActivity() {
                                     item.isExported = 1
                                     repository.saveReffralLocalData(item) // Save each item to the database
                                 }
-                                /* val creditEntities =
-                                     authResponse.CreditProfile.map { it.toEntity() }
-                                 repository.insertLoanForm(creditEntities[0])
 
-                                 val energyData =
-                                     authResponse.EnergyRequirement.map { it.toEntity() }
-                                 repository.insert(energyData[0])
-
-                                 val installnmentData =
-                                     authResponse.InstallationCommission.map { it.toEntity() }
-                                 repository.insertInstallment(installnmentData[0])*/
-
-                                /* authResponse.CreditProfile.firstOrNull()?.let {
-                                     repository.insertLoanForm(it.toEntity())
-                                 }
-
-                                 authResponse.EnergyRequirement.firstOrNull()?.let {
-                                     repository.insert(it.toEntity())
-                                 }
-
-                                 authResponse.InstallationCommission.firstOrNull()?.let {
-                                     repository.insertInstallment(it.toEntity())
-                                 }*/
                                 authResponse.CreditProfile.takeIf { it.isNotEmpty() }?.let { list ->
                                     val creditEntities = list.map { it.toEntity() }
                                     repository.insertLoanFormList(creditEntities) // Should accept List<CreditProfileEntity>
@@ -383,72 +366,7 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    /* fun CreditProfileResponse.toEntity(): CreditProfileEntity {
-         val documentIdMap = mapOf(
-             1 to "PAN Card",
-             2 to "Aadhaar Card",
-             3 to "Bank Account"
-         )
 
-         val idString = IdentificationId // This comes from IdentificationId
-         val documentNames = idString
-             .split(",")
-             .mapNotNull { it.trim().toIntOrNull() }
-             .mapNotNull { documentIdMap[it] }
-
-         val documentNamesCsv = documentNames.joinToString(",")
-         return CreditProfileEntity(
-             uuid = uuid,
-             purchaseMode = when (SolarSolution) {
-                 1 -> "Pay full cash / online transfer"
-                 2 -> "Get a loan"
-                 3 -> "Pay full cash / online transfer or Get a loan"
-                 4 -> "Exchange"
-                 5 -> "Other"
-                 else -> "--select--"
-             },
-             loanSource = when (Getloan) {
-                 1 -> "Bank"
-                 2 -> "SHG"
-                 3 -> "Relative/Friend"
-                 4 -> "Local Lender"
-                 5 -> "Private Microfinance"
-                 6 -> "Other"
-                 else -> null
-             },
-             loanSourceOther = Getloan_Other,
-             activeLoan = if (ActiveLoan == "1") "Yes" else "No",
-             unpaidAmount = UnpaidAmount,
-             attendMeetings = if (SHGMeetingsPresent == "1") "Yes" else "No",
-             previousSHGLoan = if (LoanSHGPreviously == "1") "Yes" else "No",
-             loanPurpose = LoanPurpose,
-             shgActiveLoan = when (SHGTaken) {
-                 "1" -> "Yes"
-                 "2" -> "No"
-                 "3" -> "Can't Say"
-                 else -> JSONObject.NULL
-             }.toString(),
-             shgLoanSource = when (SHGFold) {
-                 "1" -> "Bank"
-                 "2" -> "VO"
-                 "3" -> "CLF"
-                 else -> JSONObject.NULL
-             }.toString(),
-             needSupport = if (SHGFold == "1") "Yes" else "No",
-             document = documentNamesCsv,
-             loanAmount = LoanAmount,
-             initiationDate = LoanProcessDate,
-             disbursementDate = LoanDisbursementDate,
-             loanOutcome = if (ApplicationRejected == 1) "Rejected" else "Approved",
-             applicationRejectedReason = ApplicationRejected.toString(),
-             rejectionReasonOther = ApplicationRejected_Other,
-             emiDuration = EMIDuration,
-             emiAmount = EMIAmount,
-             beneficiaryId = BeneficiaryId,
-             isExported = 1,
-             recordDateTime = SynDate
-         )
-     }*/
 
     fun CreditProfileResponse.toEntity(): CreditProfileEntity {
         val documentIdMap = mapOf(
@@ -457,7 +375,41 @@ class LoginActivity : AppCompatActivity() {
             3 to "Bank Account"
         )
 
-        // If SolarSolution is 1 or 4, return minimal data and rest null
+        // ✅ If SolarSolution is null, insert minimal data
+        if (SolarSolution == 0) {
+            return CreditProfileEntity(
+                uuid = uuid,
+                purchaseMode = "",
+                purchaseModeOther = null,
+                loanSource = null,
+                loanSourceOther = null,
+                activeLoan = "",
+                unpaidAmount = null,
+                attendMeetings = "",
+                previousSHGLoan = "",
+                loanPurpose = null,
+                shgActiveLoan = null,
+                shgLoanSource = null,
+                needSupport = "",
+                document = "",
+                loanAmount = "",
+                initiationDate = "",
+                disbursementDate = null,
+                loanOutcome = "",
+                applicationRejectedReason = null,
+                rejectionReasonOther = null,
+                emiDuration = null,
+                emiAmount = null,
+                beneficiaryId = BeneficiaryId,
+                isExported = 1,
+                recordDateTime = SynDate,
+                AreYouAMemberofSHG = "",
+                DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation,
+                FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan
+            )
+        }
+
+        // ✅ If SolarSolution is 1 or 4, return minimal version with mapped purchaseMode
         if (SolarSolution == 1 || SolarSolution == 4) {
             return CreditProfileEntity(
                 uuid = uuid,
@@ -488,18 +440,19 @@ class LoginActivity : AppCompatActivity() {
                 emiAmount = null,
                 beneficiaryId = BeneficiaryId,
                 isExported = 1,
-                recordDateTime = SynDate
+                recordDateTime = SynDate,
+                AreYouAMemberofSHG = "",
+                DidYouTakeAnyLoanForSolarInstallation = "",
+                FromWhereDidYouTakeTheLoan = ""
             )
         }
 
-        // Normal processing if not SolarSolution 1 or 4
-        val idString = IdentificationId // This comes from IdentificationId
-        val documentNames = idString
-            .split(",")
-            .mapNotNull { it.trim().toIntOrNull() }
-            .mapNotNull { documentIdMap[it] }
-
-        val documentNamesCsv = documentNames.joinToString(",")
+        // ✅ Normal processing
+        val documentNamesCsv = IdentificationId
+            ?.split(",")
+            ?.mapNotNull { it.trim().toIntOrNull() }
+            ?.mapNotNull { documentIdMap[it] }
+            ?.joinToString(",") ?: ""
 
         return CreditProfileEntity(
             uuid = uuid,
@@ -511,6 +464,7 @@ class LoginActivity : AppCompatActivity() {
                 5 -> "Other"
                 else -> "--select--"
             },
+            purchaseModeOther = SolarSolutionOther,
             loanSource = when (Getloan) {
                 1 -> "Bank"
                 2 -> "SHG"
@@ -520,7 +474,6 @@ class LoginActivity : AppCompatActivity() {
                 6 -> "Other"
                 else -> null
             },
-            purchaseModeOther = SolarSolutionOther,
             loanSourceOther = Getloan_Other,
             activeLoan = if (ActiveLoan == "1") "Yes" else "No",
             unpaidAmount = UnpaidAmount,
@@ -531,14 +484,14 @@ class LoginActivity : AppCompatActivity() {
                 "1" -> "Yes"
                 "2" -> "No"
                 "3" -> "Can't Say"
-                else -> JSONObject.NULL
-            }.toString(),
+                else -> null
+            },
             shgLoanSource = when (shgLoanSource) {
                 "1" -> "Bank"
                 "2" -> "VO"
                 "3" -> "CLF"
-                else -> JSONObject.NULL
-            }.toString(),
+                else -> null
+            },
             needSupport = if (SHGFold == "1") "Yes" else "No",
             document = documentNamesCsv,
             loanAmount = LoanAmount,
@@ -551,16 +504,20 @@ class LoginActivity : AppCompatActivity() {
                 3 -> "Bad debt record"
                 4 -> "Lack of fund"
                 5 -> "Other"
-                else -> JSONObject.NULL.toString()
+                else -> null
             },
             rejectionReasonOther = ApplicationRejected_Other,
             emiDuration = EMIDuration,
             emiAmount = EMIAmount,
             beneficiaryId = BeneficiaryId,
             isExported = 1,
-            recordDateTime = SynDate
+            recordDateTime = SynDate,
+            AreYouAMemberofSHG = "",
+            DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation ?: "",
+            FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan ?: ""
         )
     }
+
 
 
     fun EnergyRequirementResponse.toEntity(): EnergyRequirnmentRoom {
@@ -624,9 +581,11 @@ class LoginActivity : AppCompatActivity() {
             recordDate = SynDate,
             isExported = 1, // Marked as synced
             beneficiaryID = BeneficiaryId,
-            enterpriseImagePath = EnterpriseImagePath.toString(),
+            enterpriseImagePath = "",
             NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
-            NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString()
+            NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
+            isExportedImage = 1,
+            NameofLocalProvider = NameofLocalProvider.toString()
         )
     }
 

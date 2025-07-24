@@ -62,6 +62,7 @@ import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
+import com.pci.dewee.ui.refral.AddReffralForm
 import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.DialogUtil
 import com.pci.dewee.utill.GPSTracker
@@ -184,6 +185,24 @@ class FormActitvity : AppCompatActivity() {
         binding!!.etDOB.setOnClickListener {
             datePickerStrt()
         }
+        binding!!.etRegisterDate.setOnClickListener {
+            val calendar = Calendar.getInstance()
+
+            val datePicker = DatePickerDialog(
+                this,
+                { _, year, month, dayOfMonth ->
+                    val selectedDate = "$year-${String.format("%02d", month + 1)}-${String.format("%02d", dayOfMonth)}"
+                    binding!!.etRegisterDate.setText(selectedDate)
+                },
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)
+            )
+
+            // Disable future dates
+            datePicker.datePicker.maxDate = System.currentTimeMillis()
+            datePicker.show()
+        }
         binding!!.saveButton.setOnClickListener {
             if (validateFields()) {
                 val shgMisCode = binding!!.editShgMisCode.text.toString().trim()
@@ -276,7 +295,8 @@ class FormActitvity : AppCompatActivity() {
                     SHGReceivedRFFund = hasRfFund.toString(),
                     SHGReceivedCIFFund = hasCifFund.toString(),
                     RepaymentHappening = isRepayment.toString(),
-                    BankLinkageDone = isBankLinked.toString()
+                    BankLinkageDone = isBankLinked.toString(),
+                    RegisterDate = binding!!.etRegisterDate.text.toString()
 
                 )
 
@@ -394,7 +414,8 @@ class FormActitvity : AppCompatActivity() {
                         SHGReceivedRFFund = hasRfFund.toString(),
                         SHGReceivedCIFFund = hasCifFund.toString(),
                         RepaymentHappening = isRepayment.toString(),
-                        BankLinkageDone = isBankLinked.toString()
+                        BankLinkageDone = isBankLinked.toString(),
+                        RegisterDate = binding!!.etRegisterDate.text.toString()
                     )
 
 
@@ -841,7 +862,6 @@ class FormActitvity : AppCompatActivity() {
 
     private lateinit var natureSpaceList: List<NatureSpace>
 
-
     private fun readJsonFromRaw(context: Context, resourceId: Int): String {
         val inputStream = context.resources.openRawResource(resourceId)
         return inputStream.bufferedReader().use { it.readText() }
@@ -860,7 +880,7 @@ class FormActitvity : AppCompatActivity() {
 
     var selectedBusinessId = 0
     private fun loadBusinessTypeData() {
-        val inputStream = resources.openRawResource(R.raw.business_type)
+        /*val inputStream = resources.openRawResource(R.raw.business_type)
         val reader = InputStreamReader(inputStream)
         val type = object : TypeToken<List<BusinessType>>() {}.type
         businessTypeList = Gson().fromJson(reader, type)
@@ -913,6 +933,56 @@ class FormActitvity : AppCompatActivity() {
             val position =
                 businessTypeList.indexOfFirst { it.BusinessType_Id == addRefferalSaveModel!!.TypeofEnterprise }
             binding!!.spinnerOptions.setSelection(position)
+        }*/
+        Coroutines.main {
+            val stateList = repository.getAllTypeOfEnterPrise()
+            val districtNames =
+                listOf("Select Type Of Enterprise") + stateList.map { it.BusinessTypeInEng }
+            val adapter = ArrayAdapter(
+                this@FormActitvity,
+                android.R.layout.simple_spinner_dropdown_item,
+                districtNames
+            )
+            binding?.spinnerOptions?.adapter = adapter
+
+            binding?.spinnerOptions?.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        if (position == 0) {
+                            // "Select Item" selected, hide the additional field
+                            binding?.layoutenterprseother?.visibility = View.GONE
+                            selectedBusinessId = 0
+                        } else {
+                            val selectedNatureSpace = stateList[position - 1]
+                            selectedBusinessId = selectedNatureSpace.BusinessType_Id
+
+                            if (selectedNatureSpace.BusinessTypeInEng.equals(
+                                    "Other",
+                                    ignoreCase = true
+                                )
+                            ) {
+                                // Show the additional input field if "Other" is selected
+                                binding?.layoutenterprseother?.visibility = View.VISIBLE
+                                binding?.typeofenterpriseother?.requestFocus()
+                            } else {
+                                // Hide the additional input field for other selections
+                                binding?.layoutenterprseother?.visibility = View.GONE
+                            }
+                        }
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+            if (addRefferalSaveModel != null) {
+                val position =
+                    stateList.indexOfFirst { it.BusinessType_Id == addRefferalSaveModel!!.TypeofEnterprise }
+                binding!!.spinnerOptions.setSelection(position)
+            }
         }
     }
 
@@ -1503,6 +1573,10 @@ class FormActitvity : AppCompatActivity() {
     }
 
     private fun validateFields(): Boolean {
+        if (binding!!.etRegisterDate.text.isNullOrBlank()) {
+            showToast("Please select Register Date")
+            return false
+        }
 
         if (binding!!.tvLocation.text.toString().isBlank()) {
             Toast.makeText(

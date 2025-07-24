@@ -9,6 +9,7 @@ import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.ui.solar.SolarResponseObject
+import com.pci.dewee.ui.suryaSakhi.SuryaSakhiRoomEntity
 import com.pci.dewee.utill.MyJsonConverter
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody
@@ -56,6 +57,11 @@ interface MyApi {
     @POST("AddInstallationCommission")
     suspend fun uploadInstallmentData(
         @Body arrayList: RequestBody
+    ): Response<SolarResponseObject>
+
+    @POST("AddSuryaSakhi")
+    suspend fun uploadSuryaSakhiData(
+        @Body arrayList: SuryaSakhiRoomEntity
     ): Response<SolarResponseObject>
     companion object {
         operator fun invoke(

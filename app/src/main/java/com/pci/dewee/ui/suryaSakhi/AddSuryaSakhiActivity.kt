@@ -1,0 +1,297 @@
+package com.pci.dewee.ui.suryaSakhi
+
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Bundle
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.pci.dewee.databinding.ActivitySuryaFormBinding
+import com.pci.dewee.ui.clf.CLFInfo
+import com.pci.dewee.ui.data.db.AppDatabase
+import com.pci.dewee.ui.data.network.MyApi
+import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
+import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.utill.Coroutines
+import com.pixplicity.easyprefs.library.Prefs
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+class AddSuryaSakhiActivity : AppCompatActivity() {
+    private lateinit var repository: Repository
+    private lateinit var appDatabase: AppDatabase
+    private lateinit var binding: ActivitySuryaFormBinding // Replace with actual binding class
+    var uuid = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivitySuryaFormBinding.inflate(layoutInflater) // Replace with actual
+        setContentView(binding.root)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.show(WindowInsetsCompat.Type.statusBars())
+        insetsController.isAppearanceLightStatusBars = false // false = white icons
+
+        // Fully transparent status bar to see content behind it
+        window.statusBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
+
+
+        // Adjust top UI element to avoid overlap with status bar
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { view, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            view.setPadding(0, top, 0, 0)
+            insets
+        }
+        val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
+        val api = MyApi(networkConnectionInterceptor)
+        appDatabase = AppDatabase(this)
+        repository = Repository(api, appDatabase)
+        binding.backB.setOnClickListener {
+            finish()
+        }
+
+        bindDistrictSpinner()
+        setupListeners()
+        getVersion()
+        uuid = UUID.randomUUID().toString()
+
+    }
+
+    var clfData: CLFInfo? = null
+    private fun bindGPSpinner(blockId: Int) {
+        Coroutines.main {
+            val gpList = repository.getGPsByBlock(blockId)
+            val gpNames = listOf("Select GP") + gpList.map { it.GPName }
+
+            val adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, gpNames)
+            binding!!.etGrampanchyat.adapter = adapter
+
+            binding!!.etGrampanchyat.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        if (position > 0) {
+                            val selectedGP = gpList[position - 1]
+                            selectedGPId = selectedGP.GPId_pk
+                            println("Selected GP ID: $selectedGPId")
+                        }
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+        }
+    }
+
+
+    var selectedGPId = 0
+    private fun getVersion() {
+        try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            val versionString = pInfo.versionName
+            binding.imageView5.text = "v$versionString"
+        } catch (e: PackageManager.NameNotFoundException) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun getVersionReturn(): String {
+        return try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            pInfo.versionName
+        } catch (e: PackageManager.NameNotFoundException) {
+            e.printStackTrace()
+            "Unknown Version"
+        }.toString()
+    }
+
+    private fun bindDistrictSpinner() {
+        Coroutines.main {
+            val districtList = repository.getDistrictsByState()
+            val districtNames = listOf("Select District") + districtList.map { it.DistrictName }
+
+            val adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, districtNames)
+            binding.etDistrict.adapter = adapter
+
+            binding.etDistrict.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        if (position > 0) {
+                            val selectedDistrict = districtList[position - 1]
+                            selectedDistrictId = selectedDistrict.DistrictId_pk
+                            bindBlockSpinner(selectedDistrict.DistrictId_pk)
+                        }
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+            if (clfData != null) {
+                val position =
+                    districtList.indexOfFirst { it.DistrictId_pk == clfData!!.DistrictId }
+                binding.etDistrict.setSelection(position + 1)
+            }
+        }
+    }
+
+    var selectedDistrictId = 0
+    var selectedBlockId = 0
+    private fun bindBlockSpinner(districtId: Int) {
+        Coroutines.main {
+            val blockList = repository.getBlocksByDistrict(districtId)
+            val blockNames = listOf("Select Block") + blockList.map { it.BlockName }
+
+            val adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, blockNames)
+            binding!!.etBlock.adapter = adapter
+
+            binding!!.etBlock.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        if (position > 0) {
+                            val selectedBlock = blockList[position - 1]
+                            selectedBlockId = selectedBlock.BlockId_pk
+                            println("Selected Block ID: $selectedBlockId")
+                            bindGPSpinner(selectedBlockId)
+                        }
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+            if (clfData != null) {
+                val position =
+                    blockList.indexOfFirst { it.BlockId_pk == clfData!!.BlockId }
+                binding.etBlock.setSelection(position + 1)
+            }
+        }
+    }
+
+    private fun setupListeners() {
+
+        binding.saveButton.setOnClickListener {
+            // District validation
+            val districtPosition = binding.etDistrict.selectedItemPosition
+            if (districtPosition <= 0) {
+                Toast.makeText(this, "Please select a District.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val districtId = selectedDistrictId
+
+            // Block validation
+            val blockPosition = binding.etBlock.selectedItemPosition
+            if (blockPosition <= 0) {
+                Toast.makeText(this, "Please select a Block.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val blockId = selectedBlockId
+
+            // GP validation
+            val gpPosition = binding.etGrampanchyat.selectedItemPosition
+            if (gpPosition <= 0) {
+                Toast.makeText(this, "Please select a Gram Panchayat.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val gpId = selectedGPId
+
+            // Name validation
+            val name = binding.etBMMName.text?.toString()?.trim() ?: ""
+            if (name.isEmpty()) {
+                binding.layoutBMMName.error = "Please enter Surya Sakhi name."
+                binding.etBMMName.requestFocus()
+                return@setOnClickListener
+            } else {
+                binding.layoutBMMName.error = null
+            }
+
+            // Phone validation
+            val phone = binding.etBMMContact.text?.toString()?.trim() ?: ""
+            if (phone.isEmpty()) {
+                binding.layoutBMMContact.error = "Please enter contact number."
+                binding.etBMMContact.requestFocus()
+                return@setOnClickListener
+            } else if (!phone.matches(Regex("^\\d{10}$"))) {
+                binding.layoutBMMContact.error = "Enter a valid 10-digit phone number."
+                binding.etBMMContact.requestFocus()
+                return@setOnClickListener
+            } else {
+                binding.layoutBMMContact.error = null
+            }
+
+            // Validation passed — create entity
+            val entity = SuryaSakhiRoomEntity(
+                DistrictId = districtId.toString(),
+                BlockId = blockId.toString(),
+                GPId = gpId.toString(),
+                Name = name,
+                PhoneNumber = phone,
+                IsMobile = "1",
+                Version = getVersionReturn(),
+                SynDate = getCurrentDate(),
+                IsActive = "1",
+                CreatedBy = Prefs.getString("userId"),
+                IsExported = 0
+            )
+
+            lifecycleScope.launch {
+                try {
+                    repository.insertSuryaSakhi(entity)
+                    Toast.makeText(this@AddSuryaSakhiActivity, "Saved successfully!", Toast.LENGTH_SHORT)
+                        .show()
+                    finish()
+                } catch (e: Exception) {
+                    if (e.message?.contains("UNIQUE constraint failed") == true) {
+                        Toast.makeText(
+                            this@AddSuryaSakhiActivity,
+                            "Record already exists for selected District, Block, GP, and Phone.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            this@AddSuryaSakhiActivity,
+                            "Error: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+
+
+    private fun showToast(msg: String) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun getCurrentDate(): String {
+        return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+    }
+
+
+}

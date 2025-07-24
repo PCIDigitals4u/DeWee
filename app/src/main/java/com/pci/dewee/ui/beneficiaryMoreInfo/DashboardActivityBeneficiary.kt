@@ -70,9 +70,17 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
                             CreditProfileAddActivity::class.java
                         )
                         intentc.putExtra("beneficiaryId", uuid)
+                        intentc.putExtra("shgId", beneficiary.SHGMember.toString())
                         startActivity(intentc)
                     } else {
-                        toast("Not an SHG Member,Don,t Have Right to add credit profile")
+//                        toast("Not an SHG Member,Don,t Have Right to add credit profile")
+                        val intentc = Intent(
+                            this@DashboardActivityBeneficiary,
+                            CreditProfileAddActivity::class.java
+                        )
+                        intentc.putExtra("beneficiaryId", uuid)
+                        intentc.putExtra("shgId", beneficiary.SHGMember.toString())
+                        startActivity(intentc)
                     }
                 } else {
                     toast("No record found")
@@ -138,54 +146,155 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
 //        }
 //    }
 
+//    private fun openInstallationFormIfAllowed(beneficiaryId: String) {
+//        lifecycleScope.launch {
+//            // Get both data entries in parallel
+//            val energyData = repository.getByBeneficiaryIdChecckForInstl(beneficiaryId)
+//            val creditProfileData = repository.getCreditProfileDataById(beneficiaryId)
+//
+//            if (energyData != null && creditProfileData != null) {
+//                // ✅ Both data exist: proceed
+//                val intent = Intent(
+//                    this@DashboardActivityBeneficiary,
+//                    InstallationFormActivity::class.java
+//                ).apply {
+//                    putExtra("beneficiaryId", beneficiaryId.toString())
+//                }
+//                startActivity(intent)
+//            } else {
+//                // ❌ Missing data: show specific warning
+//                val missingParts = buildList {
+//                    if (energyData == null) add("Energy Requirement form")
+//                    if (creditProfileData == null) add("Credit Profile form")
+//                }.joinToString(" and ")
+//
+//                Toast.makeText(
+//                    this@DashboardActivityBeneficiary,
+//                    "Please fill and upload $missingParts before proceeding to next.",
+//                    Toast.LENGTH_LONG
+//                ).show()
+//            }
+//        }
+//    }
+
+    //    private fun openSolarIfCredUpload(beneficiaryId: String) {
+//        lifecycleScope.launch {
+//            val beneficiary = repository.getBeneficiaryById(beneficiaryId.toString())
+//
+//            if (beneficiary != null) {
+//                if (beneficiary.SHGMember == 1) {
+//
+//                }
+//            val energyData = repository.getCreditProfileDataById(beneficiaryId)
+//
+//            if (energyData != null) {
+//                // Proceed to open the Installation and Commissioning form
+//                val intent =
+//                    Intent(this@DashboardActivityBeneficiary, EnergyRequirnmentForm::class.java)
+//                intent.putExtra("beneficiaryId", beneficiaryId.toString())
+//                startActivity(intent)
+//            } else {
+//                // Show warning to user
+//                Toast.makeText(
+//                    this@DashboardActivityBeneficiary,
+//                    "Please fill and upload credit profile form before proceeding to next.",
+//                    Toast.LENGTH_SHORT
+//                ).show()
+//            }
+//        }
+//    }
+//
+//
+//}
+
+
     private fun openInstallationFormIfAllowed(beneficiaryId: String) {
         lifecycleScope.launch {
-            // Get both data entries in parallel
-            val energyData = repository.getByBeneficiaryIdChecckForInstl(beneficiaryId)
-            val creditProfileData = repository.getCreditProfileDataById(beneficiaryId)
+            val beneficiary = repository.getBeneficiaryById(beneficiaryId)
 
-            if (energyData != null && creditProfileData != null) {
-                // ✅ Both data exist: proceed
-                val intent = Intent(this@DashboardActivityBeneficiary, InstallationFormActivity::class.java).apply {
-                    putExtra("beneficiaryId", beneficiaryId.toString())
+            if (beneficiary != null) {
+                val energyData = repository.getByBeneficiaryIdChecckForInstl(beneficiaryId)
+                val creditProfileData = repository.getCreditProfileDataById(beneficiaryId)
+
+                if (beneficiary.SHGMember == 1) {
+                    // ✅ SHGMember == 1 → need both energy + credit profile
+                    if (energyData != null && creditProfileData != null) {
+                        startInstallationForm(beneficiaryId)
+                    } else {
+                        val missingParts = buildList {
+                            if (energyData == null) add("Energy Requirement form")
+                            if (creditProfileData == null) add("Credit Profile form")
+                        }.joinToString(" and ")
+
+                        Toast.makeText(
+                            this@DashboardActivityBeneficiary,
+                            "Please fill and upload $missingParts before proceeding to next.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } else {
+                    // ✅ SHGMember != 1 → only need energy form
+                    if (energyData != null) {
+                        startInstallationForm(beneficiaryId)
+                    } else {
+                        Toast.makeText(
+                            this@DashboardActivityBeneficiary,
+                            "Please fill and upload Energy Requirement form before proceeding to next.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
-                startActivity(intent)
-            } else {
-                // ❌ Missing data: show specific warning
-                val missingParts = buildList {
-                    if (energyData == null) add("Energy Requirement form")
-                    if (creditProfileData == null) add("Credit Profile form")
-                }.joinToString(" and ")
-
-                Toast.makeText(
-                    this@DashboardActivityBeneficiary,
-                    "Please fill and upload $missingParts before proceeding to next.",
-                    Toast.LENGTH_LONG
-                ).show()
             }
         }
     }
 
+    private fun startInstallationForm(beneficiaryId: String) {
+        val intent = Intent(
+            this@DashboardActivityBeneficiary,
+            InstallationFormActivity::class.java
+        ).apply {
+            putExtra("beneficiaryId", beneficiaryId)
+        }
+        startActivity(intent)
+    }
+
     private fun openSolarIfCredUpload(beneficiaryId: String) {
         lifecycleScope.launch {
-            val energyData = repository.getCreditProfileDataById(beneficiaryId)
+            val beneficiary = repository.getBeneficiaryById(beneficiaryId)
 
-            if (energyData != null) {
-                // Proceed to open the Installation and Commissioning form
-                val intent =
-                    Intent(this@DashboardActivityBeneficiary, EnergyRequirnmentForm::class.java)
-                intent.putExtra("beneficiaryId", beneficiaryId.toString())
-                startActivity(intent)
+            if (beneficiary != null) {
+                if (beneficiary.SHGMember == 1) {
+                    // SHGMember is 1: check credit profile first
+                    val energyData = repository.getCreditProfileDataById(beneficiaryId)
+
+                    if (energyData != null) {
+                        // Credit profile exists: open installation form
+                        openInstallationForm(beneficiaryId)
+                    } else {
+                        // Credit profile missing: show warning
+                        Toast.makeText(
+                            this@DashboardActivityBeneficiary,
+                            "Please fill and upload credit profile form before proceeding to next.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } else {
+                    // SHGMember is NOT 1: skip credit profile check, open installation directly
+                    openInstallationForm(beneficiaryId)
+                }
             } else {
-                // Show warning to user
                 Toast.makeText(
                     this@DashboardActivityBeneficiary,
-                    "Please fill and upload credit profile form before proceeding to next.",
+                    "Beneficiary not found.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
         }
     }
 
-
+    private fun openInstallationForm(beneficiaryId: String) {
+        val intent = Intent(this, EnergyRequirnmentForm::class.java)
+        intent.putExtra("beneficiaryId", beneficiaryId)
+        startActivity(intent)
+    }
 }

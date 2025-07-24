@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.solar
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
@@ -59,7 +60,22 @@ class SolarDataAdapter(
             holder.deleteRecord.visibility = View.VISIBLE
             holder.tvSyncedStatus.text = "Data Synced: No"
             holder.btnUpload.setOnClickListener {
-                onUploadClick(item)
+                val confirmationDialog = AlertDialog.Builder(activity)
+                    .setTitle("Confirm Upload")
+                    .setMessage("Once uploaded, you won't be able to change this record. Do you want to continue?")
+                    .setPositiveButton("Yes") { dialog, _ ->
+                        dialog.dismiss()
+                        onUploadClick(item) // Send data back to activity to upload
+                    }
+                    .setNegativeButton("Cancel") { dialog, _ ->
+                        dialog.dismiss()
+                    }
+                    .create()
+
+                confirmationDialog.setCancelable(false)
+                confirmationDialog.setCanceledOnTouchOutside(false)
+                confirmationDialog.show()
+
             }
         }
 

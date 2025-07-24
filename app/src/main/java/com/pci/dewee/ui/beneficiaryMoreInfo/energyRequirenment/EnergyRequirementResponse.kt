@@ -7,8 +7,8 @@ data class EnergyRequirementResponse(
     val InstallationProposed: Int,
     val TechnicalAssessment: String?, // comma-separated ID list like "1,2"
     val TechnicalAssessment_Other: String?,
-    val CapacityInstallation: String,
-    val SolarPVInstalledkW: String,
+    val CapacityInstallation: String?,
+    val SolarPVInstalledkW: String?,
     val IsActive: Boolean,
     val Version: String?,
     val uuid: String,

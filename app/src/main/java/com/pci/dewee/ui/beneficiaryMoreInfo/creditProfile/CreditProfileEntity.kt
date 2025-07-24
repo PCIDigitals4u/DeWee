@@ -34,5 +34,8 @@ data class CreditProfileEntity (
     // Extra fields
     val beneficiaryId: String,
     val isExported: Int,
-    val recordDateTime: String
+    val recordDateTime: String,
+    val AreYouAMemberofSHG : String?,
+    val DidYouTakeAnyLoanForSolarInstallation  : String?,
+    val FromWhereDidYouTakeTheLoan   : String?
 )

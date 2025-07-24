@@ -63,6 +63,9 @@
         <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.DashboardActivityBeneficiary" />
         <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentForm" />
         <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivity" />
+        <activity android:name="com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity" />
+        <activity android:name="com.pci.dewee.ui.suryaSakhi.SuryaSakhiAddActivity" />
+        <activity android:name="com.pci.dewee.ui.suryaSakhi.AddSuryaSakhiActivity" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

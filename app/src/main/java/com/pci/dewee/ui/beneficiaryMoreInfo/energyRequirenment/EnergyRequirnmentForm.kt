@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment
 
+import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
@@ -65,7 +66,8 @@ class EnergyRequirnmentForm : AppCompatActivity() {
 
         // Fully transparent status bar to see content behind it
         window.statusBarColor = Color.TRANSPARENT
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
 
 
         // Adjust top UI element to avoid overlap with status bar
@@ -93,75 +95,98 @@ class EnergyRequirnmentForm : AppCompatActivity() {
         }
         binding.saveandsyncButton.setOnClickListener {
             if (validateForm()) {
-                val selectedAssessors = mutableListOf<String>()
-                if (binding.checkboxFieldOfficer.isChecked) selectedAssessors.add("Field Officer")
-                if (binding.checkboxFieldSupervisor.isChecked) selectedAssessors.add("Field Supervisor")
-                if (binding.checkboxVendorTechnician.isChecked) selectedAssessors.add("Vendor Technician")
-                if (binding.checkboxOJASEngineer.isChecked) selectedAssessors.add("OJAS Engineer")
-                if (binding.checkboxOther.isChecked) selectedAssessors.add("Other")
+                // Show confirmation dialog before upload
+                val confirmationDialog = AlertDialog.Builder(this@EnergyRequirnmentForm)
+                    .setTitle("Confirm Upload")
+                    .setMessage("Once uploaded, you won't be able to change the information. Do you want to proceed?")
+                    .setPositiveButton("Yes") { _, _ ->
+                        // Save to DB on background thread
 
-                val model = EnergyRequirnmentRoom(
-                    uuid = uuid,
-                    technicalLoad = binding.editLoadAssessment.text.toString(),
-                    assessmentBy = selectedAssessors.joinToString(","),
-                    capacityProposed = binding.editCapacityProposed.text.toString(),
-                    proposedBy = binding.spinnerPurchaseMode.selectedItem.toString(),
-                    capacityInstalled = binding.editCapacityInstalled.text.toString(),
-                    recordDate = SimpleDateFormat(
-                        "yyyy-MM-dd HH:mm:ss",
-                        Locale.getDefault()
-                    ).format(Date()),
-                    isExported = 0,
-                    beneficiaryID = beneficiaryuuid,
-                    TechnicalAssessment_Other = binding.editLoanSourceOther.text.toString()
+                        // existing code to insert + upload data
+                        val selectedAssessors = mutableListOf<String>()
+                        if (binding.checkboxFieldOfficer.isChecked) selectedAssessors.add("Field Officer")
+                        if (binding.checkboxFieldSupervisor.isChecked) selectedAssessors.add("Field Supervisor")
+                        if (binding.checkboxVendorTechnician.isChecked) selectedAssessors.add("Vendor Technician")
+                        if (binding.checkboxOJASEngineer.isChecked) selectedAssessors.add("OJAS Engineer")
+                        if (binding.checkboxOther.isChecked) selectedAssessors.add("Other")
 
-                )
-                lifecycleScope.launch {
-                    repository.insert(model)
-                    val uploadJson = uploadData(model)
-                    Log.d("UploadJSON", uploadJson.toString())
-                    if (NetworkUtils.isNetworkAvailable(this@EnergyRequirnmentForm)) {
-                        try {
-                            DialogUtilNew.displayProgress(
-                                this@EnergyRequirnmentForm,
-                                "Please wait, Data is uploading..."
-                            )
+                        val model = EnergyRequirnmentRoom(
+                            uuid = uuid,
+                            technicalLoad = binding.editLoadAssessment.text.toString(),
+                            assessmentBy = selectedAssessors.joinToString(","),
+                            capacityProposed = binding.editCapacityProposed.text.toString(),
+                            proposedBy = binding.spinnerPurchaseMode.selectedItem.toString(),
+                            capacityInstalled = binding.editCapacityInstalled.text.toString(),
+                            recordDate = SimpleDateFormat(
+                                "yyyy-MM-dd HH:mm:ss",
+                                Locale.getDefault()
+                            ).format(Date()),
+                            isExported = 0,
+                            beneficiaryID = beneficiaryuuid,
+                            TechnicalAssessment_Other = binding.editLoanSourceOther.text.toString()
 
-                            val response = repository.uploadEnergyRequiremnt(uploadJson!!)
+                        )
+                        lifecycleScope.launch {
+                            repository.insert(model)
+                            val uploadJson = uploadData(model)
+                            Log.d("UploadJSON", uploadJson.toString())
+                            if (NetworkUtils.isNetworkAvailable(this@EnergyRequirnmentForm)) {
+                                try {
+                                    DialogUtilNew.displayProgress(
+                                        this@EnergyRequirnmentForm,
+                                        "Please wait, Data is uploading..."
+                                    )
 
-                            if (response.data != null && response.data.success) {
-                                withContext(Dispatchers.IO) {
-                                    repository.updateIsExportedEnergyRequirnmet(model.uuid, 1)
+                                    val response = repository.uploadEnergyRequiremnt(uploadJson!!)
+
+                                    if (response.data != null && response.data.success) {
+                                        withContext(Dispatchers.IO) {
+                                            repository.updateIsExportedEnergyRequirnmet(
+                                                model.uuid,
+                                                1
+                                            )
+                                        }
+                                        DialogUtilNew.stopProgressDisplayNew(
+                                            this@EnergyRequirnmentForm,
+                                            ""
+                                        )
+                                        toast(response.data.message.toString())
+                                        finish()
+                                    } else {
+                                        toast(response.data?.message ?: "Upload failed.")
+                                        DialogUtilNew.stopProgressDisplay()
+                                    }
+
+                                } catch (e: ApiException) {
+                                    toast(e.message ?: "API Error")
+                                    DialogUtilNew.stopProgressDisplay()
+                                } catch (e: NoInternetException) {
+                                    toast(e.message ?: "No internet")
+                                    DialogUtilNew.stopProgressDisplay()
+                                } catch (e: Exception) {
+                                    toast("Error in calling upload data")
+                                    DialogUtilNew.stopProgressDisplay()
                                 }
-                                DialogUtilNew.stopProgressDisplayNew(
-                                    this@EnergyRequirnmentForm,
-                                    ""
-                                )
-                                toast(response.data.message.toString())
-                                finish()
                             } else {
-                                toast(response.data?.message ?: "Upload failed.")
-                                DialogUtilNew.stopProgressDisplay()
+                                Toast.makeText(
+                                    this@EnergyRequirnmentForm,
+                                    "You don't have internet connection, data saved locally. Please upload later from list.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
-
-                        } catch (e: ApiException) {
-                            toast(e.message ?: "API Error")
-                            DialogUtilNew.stopProgressDisplay()
-                        } catch (e: NoInternetException) {
-                            toast(e.message ?: "No internet")
-                            DialogUtilNew.stopProgressDisplay()
-                        } catch (e: Exception) {
-                            toast("Error in calling upload data")
-                            DialogUtilNew.stopProgressDisplay()
                         }
-                    } else {
-                        Toast.makeText(
-                            this@EnergyRequirnmentForm,
-                            "You don't have internet connection, data saved locally. Please upload later from list.",
-                            Toast.LENGTH_SHORT
-                        ).show()
+
                     }
-                }
+                    .setNegativeButton("Cancel") { dialog, _ ->
+                        dialog.dismiss() // explicitly dismiss on cancel
+                    }
+                    .create()
+
+                confirmationDialog.setCancelable(false) // disable back button
+                confirmationDialog.setCanceledOnTouchOutside(false) // disable outside touch
+                confirmationDialog.show()
+
+
             }
         }
         lifecycleScope.launch {
@@ -190,6 +215,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
         getVersion()
 
     }
+
     private fun getVersion() {
         try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -383,9 +409,12 @@ class EnergyRequirnmentForm : AppCompatActivity() {
         val documentIdsCsv = documentIds.joinToString(",")
         val json = JSONObject().apply {
             put("LoadEnterprisekW", form.technicalLoad)
-            put("InstallationProposed", if (solarSolutionId > 0) solarSolutionId else JSONObject.NULL)
             put(
-                "TechnicalAssessment",documentIdsCsv
+                "InstallationProposed",
+                if (solarSolutionId > 0) solarSolutionId else JSONObject.NULL
+            )
+            put(
+                "TechnicalAssessment", documentIdsCsv
 
             )
             put(

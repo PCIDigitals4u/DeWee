@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(indices = [Index(value = ["uuid"], unique = true)])
+@Entity(indices = [Index(value = ["beneficiaryID"], unique = true)])
 data class EnergyRequirnmentRoom(
     @PrimaryKey var uuid: String,
     val technicalLoad: String,

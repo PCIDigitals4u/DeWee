@@ -36,5 +36,8 @@ data class CreditProfileResponse(
     val Latitude: String?,
     val Longitude: String?,
     val Location: String?,
-    val LoginName: String?
+    val LoginName: String?,
+    val AreYouAMemberofSHG: String?,
+    val DidYouTakeAnyLoanForSolarInstallation: String?,
+    val FromWhereDidYouTakeTheLoan: String?
 )

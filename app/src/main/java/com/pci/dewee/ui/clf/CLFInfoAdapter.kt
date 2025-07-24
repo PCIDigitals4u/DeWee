@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.clf
 
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.os.Build
@@ -70,103 +71,119 @@ class CLFInfoAdapter(
             btnUpload.visibility = if (item.clfInfo.isExported == 0) View.VISIBLE else View.GONE
             deleteRecord.visibility = if (item.clfInfo.isExported == 0) View.VISIBLE else View.GONE
             btnUpload.setOnClickListener {
-                activity.lifecycleScope.launch {
+                val confirmationDialog = AlertDialog.Builder(activity)
+                    .setTitle("Confirm Upload")
+                    .setMessage("Once uploaded, you won't be able to change this record. Do you want to continue?")
+                    .setPositiveButton("Yes") { dialog, _ ->
+                        dialog.dismiss()
+                        activity.lifecycleScope.launch {
 
-                    val updatedData = item.clfInfo.copy(isExported = 1)
-                    val datas = Gson().toJson(updatedData)
-                    print("dfdsffg$datas")
-                    saveTextLocally(datas, "beneficiary_data_clf.json")
-                    if (NetworkUtils.isNetworkAvailable(activity)) {
-                        try {
-                            println(
-                                "UPLOAD getUploadData====${Gson().toJson(updatedData)}"
-                            )
-                            DialogUtilNew.displayProgress(
-                                activity,
-                                "Please wait, Data is uploading..."
-                            )
+                            val updatedData = item.clfInfo.copy(isExported = 1)
                             val datas = Gson().toJson(updatedData)
-                            print("dfdsf" + datas)
-                            saveTextLocally(datas, "beneficiary_data_clf_${item.clfInfo.NameofCLF}.json")
+                            print("dfdsffg$datas")
+                            saveTextLocally(datas, "beneficiary_data_clf.json")
+                            if (NetworkUtils.isNetworkAvailable(activity)) {
+                                try {
+                                    println(
+                                        "UPLOAD getUploadData====${Gson().toJson(updatedData)}"
+                                    )
+                                    DialogUtilNew.displayProgress(
+                                        activity,
+                                        "Please wait, Data is uploading..."
+                                    )
+                                    val datas = Gson().toJson(updatedData)
+                                    print("dfdsf" + datas)
+                                    saveTextLocally(
+                                        datas,
+                                        "beneficiary_data_clf_${item.clfInfo.NameofCLF}.json"
+                                    )
 
-                            try {
-                                Coroutines.main {
+                                    try {
+                                        Coroutines.main {
 
-                                    val response =
-                                        repository.uploadCLFData(
-                                            updatedData
-                                        )
-                                    if (response.data != null) {
-                                        val value = response.data.success
-                                        if (value) {
-                                            GlobalScope.launch(Dispatchers.IO) {
-                                                repository.updateIsExportedCLF(
-                                                    item.clfInfo.uuid,
-                                                    1
+                                            val response =
+                                                repository.uploadCLFData(
+                                                    updatedData
                                                 )
+                                            if (response.data != null) {
+                                                val value = response.data.success
+                                                if (value) {
+                                                    GlobalScope.launch(Dispatchers.IO) {
+                                                        repository.updateIsExportedCLF(
+                                                            item.clfInfo.uuid,
+                                                            1
+                                                        )
+                                                    }
+                                                    DialogUtilNew.stopProgressDisplayNew(
+                                                        activity,
+                                                        ""
+                                                    )
+                                                    activity.toast(response.data.message.toString())
+                                                    activity.finish()
+                                                    activity.startActivity(
+                                                        Intent(
+                                                            activity,
+                                                            ClfListActivity::class.java
+                                                        )
+                                                    )
+                                                } else {
+                                                    activity.toast(response.data.message)
+                                                    DialogUtilNew.stopProgressDisplay()
+                                                }
+                                            } else {
+                                                activity.toast(response.message!!)
+                                                DialogUtilNew.stopProgressDisplay()
                                             }
-                                            DialogUtilNew.stopProgressDisplayNew(
-                                                activity,
-                                                ""
-                                            )
-                                            activity.toast(response.data.message.toString())
-                                            activity.finish()
-                                            activity.startActivity(
-                                                Intent(
-                                                    activity,
-                                                    ClfListActivity::class.java
-                                                )
-                                            )
-                                        } else {
-                                            activity.toast(response.data.message)
-                                            DialogUtilNew.stopProgressDisplay()
                                         }
-                                    } else {
-                                        activity.toast(response.message!!)
+
+
+                                    } catch (e: ApiException) {
+                                        activity.toast(
+                                            e.message!!
+                                        )
+                                        DialogUtilNew.stopProgressDisplay()
+                                    } catch (e: NoInternetException) {
+                                        activity.toast(
+                                            e.message!!
+                                        )
+                                        DialogUtilNew.stopProgressDisplay()
+                                    } catch (e: Exception) {
+                                        activity.toast(
+                                            "error in  calling upload data"
+                                        )
                                         DialogUtilNew.stopProgressDisplay()
                                     }
+
+                                } catch (e: ApiException) {
+                                    DialogUtilNew.stopProgressDisplay()
+                                    activity.toast(e.message!!)
+                                } catch (e: NoInternetException) {
+                                    DialogUtilNew.stopProgressDisplay()
+                                    activity.toast(e.message!!)
+                                } catch (e: Exception) {
+                                    DialogUtilNew.stopProgressDisplay()
+                                    activity.toast("Server error try again. Once again")
                                 }
+                            } else {
+                                activity.runOnUiThread {
+                                    Toast.makeText(
+                                        activity,
+                                        "You don't have internet connection,data saved locally.Please upload later from list.",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
 
-
-                            } catch (e: ApiException) {
-                                activity.toast(
-                                    e.message!!
-                                )
-                                DialogUtilNew.stopProgressDisplay()
-                            } catch (e: NoInternetException) {
-                                activity.toast(
-                                    e.message!!
-                                )
-                                DialogUtilNew.stopProgressDisplay()
-                            } catch (e: Exception) {
-                                activity.toast(
-                                    "error in  calling upload data"
-                                )
-                                DialogUtilNew.stopProgressDisplay()
+                                }
                             }
-
-                        } catch (e: ApiException) {
-                            DialogUtilNew.stopProgressDisplay()
-                            activity.toast(e.message!!)
-                        } catch (e: NoInternetException) {
-                            DialogUtilNew.stopProgressDisplay()
-                            activity.toast(e.message!!)
-                        } catch (e: Exception) {
-                            DialogUtilNew.stopProgressDisplay()
-                            activity.toast("Server error try again. Once again")
-                        }
+                        } // Send data back to activity to upload
                     }
-                    else {
-                        activity.runOnUiThread {
-                            Toast.makeText(
-                                activity,
-                                "You don't have internet connection,data saved locally.Please upload later from list.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-
-                        }
+                    .setNegativeButton("Cancel") { dialog, _ ->
+                        dialog.dismiss()
                     }
-                }
+                    .create()
+
+                confirmationDialog.setCancelable(false)
+                confirmationDialog.setCanceledOnTouchOutside(false)
+                confirmationDialog.show()
             }
             deleteRecord.setOnClickListener {
                 activity.lifecycleScope.launch(Dispatchers.IO) {
@@ -216,7 +233,8 @@ class CLFInfoAdapter(
                 } else if (!firstMeeting.isBefore(today) && hoursToFirst <= 24) {
                     warningMessage = "First Meeting is in 24 hours"
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
 
             // SECOND MEETING CHECK
             try {
@@ -236,7 +254,8 @@ class CLFInfoAdapter(
                         "$warningMessage\nSecond Meeting is in 24 hours"
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
 
 // Show the warning message and apply the blinking animation
             if (warningMessage.isNotEmpty()) {

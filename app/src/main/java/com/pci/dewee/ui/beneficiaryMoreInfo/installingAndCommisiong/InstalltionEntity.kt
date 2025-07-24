@@ -30,5 +30,7 @@ data class InstalltionEntity(
     val enterpriseImagePath: String,
     val NoofWomenEntrepreneurs: String,
     val NameofWomenEntrepreneurs: String,
+    val isExportedImage: Int,
+    val NameofLocalProvider: String
 
 )

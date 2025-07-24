@@ -6,9 +6,9 @@
         android:layout_height="wrap_content">
 
         <LinearLayout
+            android:id="@+id/mainLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/mainLayout"
             android:orientation="vertical">
 
             <androidx.constraintlayout.widget.ConstraintLayout
@@ -99,6 +99,19 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editVendorName"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutLocalInstallerName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Name of Local Installer"
+                    android:visibility="visible">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/editLocalInstallerName"
                         android:layout_width="match_parent"
                         android:layout_height="50dp" />
                 </com.google.android.material.textfield.TextInputLayout>
@@ -299,8 +312,7 @@
                         android:id="@+id/editCustomerContact"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:inputType="phone"
-                         />
+                        android:inputType="phone" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- I. Handover Form Completion Date -->
@@ -316,6 +328,7 @@
                         android:focusable="false"
                         android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="150dp"
@@ -359,78 +372,127 @@
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
                 </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/rootLayout"
-                    android:orientation="vertical"
-                    android:layout_marginTop="10dp"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                   <LinearLayout
-                       android:layout_width="match_parent"
-                       android:layout_height="wrap_content"
-                       android:gravity="center"
-                       android:orientation="horizontal">
+                    android:layout_height="wrap_content"
 
+                    android:orientation="vertical">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_weight="0.7"
-                        android:layout_height="wrap_content"
-                        android:hint="Number of women entrepreneurs">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/numberInput"
-                            android:inputType="number"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"/>
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <Button
-                        android:id="@+id/generateFieldsBtn"
-                        android:layout_width="0dp"
-                        android:layout_weight="0.3"
-                        android:layout_margin="5dp"
-                        android:layout_height="wrap_content"
-                        android:text="Generate Fields"
-                       />
-                   </LinearLayout>
                     <LinearLayout
-                        android:id="@+id/dynamicFieldsContainer"
-                        android:orientation="vertical"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"/>
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal"
+                        android:weightSum="1">
+
+
+                        <!--                        <com.google.android.material.textfield.TextInputLayout-->
+                        <!--                            android:layout_width="0dp"-->
+                        <!--                            android:layout_height="wrap_content"-->
+                        <!--                            android:layout_weight="0.7"-->
+                        <!--                            android:hint="No. of Additional Women\nEntrepreneurs engaged with the Enterprise">-->
+
+                        <!--                            <com.google.android.material.textfield.TextInputEditText-->
+                        <!--                                android:id="@+id/numberInput"-->
+                        <!--                                android:layout_width="match_parent"-->
+                        <!--                                android:layout_height="wrap_content"-->
+                        <!--                                android:maxLines="2"-->
+                        <!--                                android:inputType="number"-->
+                        <!--                                android:maxLength="2" />-->
+                        <!--                        </com.google.android.material.textfield.TextInputLayout>-->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="0.7"
+                            android:gravity="center"
+
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="No. of Additional Women Entrepreneurs engaged with the Enterprise"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="@color/black" />
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/numberInput"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="number"
+                                    android:maxLength="2" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+
+
+                        <Button
+                            android:id="@+id/generateFieldsBtn"
+                            android:layout_width="0dp"
+                            android:layout_gravity="center"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:layout_marginEnd="5dp"
+                            android:layout_marginTop="15dp"
+                            android:layout_weight="0.3"
+                            android:text="Generate Fields" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/dynamicFieldsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="vertical" />
                 </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="50dp"
-                android:layout_marginTop="5dp"
-                android:layout_marginRight="5dp"
                 android:layout_marginStart="5dp"
-                android:orientation="horizontal">
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="5dp"
+                android:layout_marginBottom="50dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:weightSum="3">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/saveButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="60dp"
                     android:layout_margin="5dp"
-
-                    android:layout_weight="0.5"
+                    android:layout_weight="1"
                     android:text="Save As Draft"
                     android:textColor="@android:color/white"
                     app:cornerRadius="8dp" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/saveandsyncButton"
+                    android:id="@+id/uploadData"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="60dp"
+                    android:layout_margin="5dp"
+
+                    android:layout_weight="1"
+                    android:text="Upload Data"
+                    android:textColor="@android:color/white"
+                    android:visibility="visible"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/uploadImage"
+                    android:layout_width="0dp"
+                    android:layout_height="60dp"
                     android:layout_margin="5dp"
                     android:layout_marginTop="16dp"
-                    android:layout_weight="0.5"
-                    android:text="Save &amp; Sync"
+                    android:layout_weight="1"
+                    android:text="Upload Image"
                     android:textColor="@android:color/white"
                     android:visibility="visible"
                     app:cornerRadius="8dp" />

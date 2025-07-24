@@ -30,6 +30,8 @@ import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.login.TblBeneficiaryActivity
 import com.pci.dewee.ui.refral.ReffralListActivity
 import com.pci.dewee.ui.solar.SolarListActivity
+import com.pci.dewee.ui.suryaSakhi.AddSuryaSakhiActivity
+import com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity
 
 import kotlinx.coroutines.launch
 import java.io.File
@@ -84,6 +86,11 @@ class DashboardActivity : AppCompatActivity() {
         binding.cardItem.setOnClickListener {
             val intent = Intent(this, ClfListActivity::class.java)
             startActivity(intent)
+        }
+        binding.cardAddSuryaSakhi.setOnClickListener {
+            val intent = Intent(this, SuryaSakhiListActivity::class.java)
+            startActivity(intent)
+
         }
 //        createFileInDownloads()
 
