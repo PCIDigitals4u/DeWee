@@ -321,8 +321,16 @@ class EnergyRequirnmentForm : AppCompatActivity() {
             return false
         }
 
-        if (binding.editCapacityProposed.text.isNullOrBlank()) {
+        val proposedText = binding.editCapacityProposed.text.toString()
+
+        if (proposedText.isBlank()) {
             Toast.makeText(this, "Please enter proposed capacity", Toast.LENGTH_SHORT).show()
+            return false
+        }
+
+        val proposedValue = proposedText.toDoubleOrNull()
+        if (proposedValue == null || proposedValue > 50.0) {
+            Toast.makeText(this, "Proposed capacity must be a number not more than 50.0", Toast.LENGTH_SHORT).show()
             return false
         }
 
@@ -337,8 +345,16 @@ class EnergyRequirnmentForm : AppCompatActivity() {
             return false
         }
 
-        if (binding.editCapacityInstalled.text.isNullOrBlank()) {
+        val capacityText = binding.editCapacityInstalled.text.toString()
+
+        if (capacityText.isBlank()) {
             Toast.makeText(this, "Please enter installed capacity", Toast.LENGTH_SHORT).show()
+            return false
+        }
+
+        val capacityValue = capacityText.toDoubleOrNull()
+        if (capacityValue == null || capacityValue > 50.0) {
+            Toast.makeText(this, "Installed capacity must be a number not more than 50.0", Toast.LENGTH_SHORT).show()
             return false
         }
 

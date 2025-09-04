@@ -367,7 +367,6 @@ class LoginActivity : AppCompatActivity() {
     }
 
 
-
     fun CreditProfileResponse.toEntity(): CreditProfileEntity {
         val documentIdMap = mapOf(
             1 to "PAN Card",
@@ -519,7 +518,6 @@ class LoginActivity : AppCompatActivity() {
     }
 
 
-
     fun EnergyRequirementResponse.toEntity(): EnergyRequirnmentRoom {
         val assessmentMap = mapOf(
             1 to "Field Officer",
@@ -585,7 +583,10 @@ class LoginActivity : AppCompatActivity() {
             NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
             NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
             isExportedImage = 1,
-            NameofLocalProvider = NameofLocalProvider.toString()
+            NameofLocalProvider = NameofLocalProvider.toString(),
+            Latitude = Latitude,
+            Longitude = Longitude,
+            Location = Location
         )
     }
 

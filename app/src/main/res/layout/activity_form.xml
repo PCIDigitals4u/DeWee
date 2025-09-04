@@ -843,7 +843,7 @@
                     <RadioButton
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-
+                        android:id="@+id/pasGridConnectionyes"
                         android:text="Yes" />
 
                     <RadioButton
@@ -951,6 +951,7 @@
                     android:orientation="horizontal">
 
                     <RadioButton
+
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:id="@+id/motoraplincesyesf"
@@ -997,6 +998,7 @@
                     android:orientation="horizontal">
 
                     <RadioButton
+                        android:id="@+id/rgSolarschemeyes"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Yes" />
@@ -1044,6 +1046,7 @@
                     android:orientation="horizontal">
 
                     <RadioButton
+                        android:id="@+id/radiogrp_finicailsupportyes"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Yes" />

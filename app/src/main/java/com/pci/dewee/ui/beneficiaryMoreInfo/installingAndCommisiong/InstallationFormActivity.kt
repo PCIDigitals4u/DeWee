@@ -7,6 +7,7 @@ import android.app.DatePickerDialog
 import android.app.Dialog
 import android.app.ProgressDialog
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -15,6 +16,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.drawable.ColorDrawable
+import android.location.Geocoder
 import android.media.ExifInterface
 import android.os.Build
 import android.os.Bundle
@@ -49,10 +51,12 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.login.FormActitvity
 import com.pci.dewee.ui.login.ImageUploadModel
 import com.pci.dewee.utill.ApiException
 import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.DialogUtilNew
+import com.pci.dewee.utill.GPSTracker
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.NoInternetException
 import com.pixplicity.easyprefs.library.Prefs
@@ -68,11 +72,13 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlin.String
 
 class InstallationFormActivity : AppCompatActivity() {
     var beneficiaryuuid = ""
@@ -82,7 +88,8 @@ class InstallationFormActivity : AppCompatActivity() {
     private lateinit var appDatabase: AppDatabase
     private lateinit var binding: LayoutInstallationInfoBinding
     private val calendar = Calendar.getInstance()
-
+    private var stringLatitude = ""
+    private var stringLongituide = ""
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = LayoutInstallationInfoBinding.inflate(layoutInflater)
@@ -104,6 +111,30 @@ class InstallationFormActivity : AppCompatActivity() {
             val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
             view.setPadding(0, top, 0, 0)
             insets
+        }
+
+        val gpsTracker = GPSTracker(this)
+        if (gpsTracker.isGPSTrackingEnabled) {
+            val latitude = gpsTracker.latitude
+            val longitude = gpsTracker.longitude
+
+            if (longitude != 0.0) {  // Ensure valid GPS coordinates
+                val formatter = DecimalFormat("##.#######")
+                stringLatitude = formatter.format(latitude).toString()
+                stringLongituide = formatter.format(longitude).toString()
+                lifecycleScope.launch {
+                    val addressString = getFormattedAddress(
+                        this@InstallationFormActivity, stringLatitude.toDouble(),
+                        stringLongituide.toDouble()
+                    )
+                    binding!!.tvLocation.text = addressString
+                }
+
+            } else {
+                gpsTracker.enableLoc() // Prompt user to enable location if GPS data is invalid
+            }
+        } else {
+            gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
         }
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
         val api = MyApi(networkConnectionInterceptor)
@@ -168,7 +199,10 @@ class InstallationFormActivity : AppCompatActivity() {
                             NoofWomenEntrepreneurs = binding.numberInput.text.toString(),
                             NameofWomenEntrepreneurs = dynamicNames,
                             isExportedImage = 0,
-                            NameofLocalProvider = binding.editLocalInstallerName.text.toString()
+                            NameofLocalProvider = binding.editLocalInstallerName.text.toString(),
+                            Latitude = stringLatitude,
+                            Longitude = stringLatitude,
+                            Location = binding.tvLocation.text.toString(),
                         )
 
                         lifecycleScope.launch {
@@ -370,6 +404,40 @@ class InstallationFormActivity : AppCompatActivity() {
         binding.editMaintenanceDue.isClickable = false
     }
 
+    private suspend fun getFormattedAddress(
+        context: Context,
+        latitude: Double,
+        longitude: Double
+    ): String {
+        return withContext(Dispatchers.IO) {
+            try {
+                val geocoder = Geocoder(context, Locale.getDefault())
+                val addresses = geocoder.getFromLocation(latitude, longitude, 1)
+
+                if (!addresses.isNullOrEmpty()) {
+                    val address = addresses[0]
+                    val fullAddress = listOfNotNull(
+                        address.thoroughfare,
+                        address.subLocality,
+                        address.locality,
+                        address.subAdminArea,
+                        address.adminArea,
+                        address.postalCode,
+                        address.countryName
+                    ).filter { it.isNotBlank() }
+                        .joinToString(", ")
+
+                    "Lat: $latitude, Lng: $longitude\nAddress: $fullAddress"
+                } else {
+                    "Lat: $latitude, Lng: $longitude\nAddress: Not Found"
+                }
+            } catch (e: IOException) {
+                e.printStackTrace()
+                "Lat: $latitude, Lng: $longitude\nAddress: Not Found"
+            }
+        }
+    }
+
     var formData: InstalltionEntity? = null
     private fun takePicture1(imageNumber: Int) {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
@@ -496,6 +564,7 @@ class InstallationFormActivity : AppCompatActivity() {
             onDateSelected(sdf.format(selectedDate.time))
         }, year, month, day).show()
     }
+
     private fun showCommissioningDatePicker(onDateSelected: (String) -> Unit) {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 
@@ -529,6 +598,7 @@ class InstallationFormActivity : AppCompatActivity() {
         datePickerDialog.datePicker.minDate = installationCalendar.timeInMillis
         datePickerDialog.show()
     }
+
     private fun setupDynamicFieldVisibility() {
         // Show Vendor Name when Installation Date is filled
         binding.editInstallationDate.doAfterTextChanged {
@@ -670,9 +740,12 @@ class InstallationFormActivity : AppCompatActivity() {
             NoofWomenEntrepreneurs = binding.numberInput.text.toString(),
             NameofWomenEntrepreneurs = dynamicNames,
             isExportedImage = 0,
-            NameofLocalProvider = binding.editLocalInstallerName.text.toString()
+            NameofLocalProvider = binding.editLocalInstallerName.text.toString(),
+            Latitude = stringLatitude,
+            Longitude = stringLatitude,
+            Location = binding.tvLocation.text.toString(),
 
-        )
+            )
 
         // Save to DB
         Coroutines.main {
@@ -715,6 +788,9 @@ class InstallationFormActivity : AppCompatActivity() {
             if (!data.solarWarranty.isNullOrEmpty()) View.VISIBLE else View.GONE
         binding.layoutvfbWarranty.visibility =
             if (!data.vfbWarranty.isNullOrEmpty()) View.VISIBLE else View.GONE
+        if (data.isExported == 1) {
+            binding.tvLocation.visibility = View.GONE
+        }
     }
 
     private fun disableAllInstallationForm() {
@@ -796,6 +872,10 @@ class InstallationFormActivity : AppCompatActivity() {
             put("NoofWomenEntrepreneurs", form.NoofWomenEntrepreneurs)
             put("NameofWomenEntrepreneurs", form.NameofWomenEntrepreneurs)
             put("NameofLocalProvider", form.NameofLocalProvider)
+            put("Latitude", form.Latitude)
+            put("Longitude", form.Longitude)
+            put("Location ", form.Location)
+
         }
     }
 

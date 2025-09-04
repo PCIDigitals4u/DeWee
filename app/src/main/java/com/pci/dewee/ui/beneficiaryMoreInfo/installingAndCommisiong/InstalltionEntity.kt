@@ -31,6 +31,10 @@ data class InstalltionEntity(
     val NoofWomenEntrepreneurs: String,
     val NameofWomenEntrepreneurs: String,
     val isExportedImage: Int,
-    val NameofLocalProvider: String
+    val NameofLocalProvider: String,
+    val Latitude: String? ,
+    val Longitude: String?,
+    val Location: String?,
 
-)
+
+    )

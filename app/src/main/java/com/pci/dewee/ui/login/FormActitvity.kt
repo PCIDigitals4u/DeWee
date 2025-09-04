@@ -16,7 +16,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.drawable.ColorDrawable
-import android.location.Address
 import android.location.Geocoder
 import android.media.ExifInterface
 import android.os.Build
@@ -256,9 +255,9 @@ class FormActitvity : AppCompatActivity() {
                     Longitude = stringLongituide,
                     NameofEnterprise = binding!!.nameofenterprise.text.toString(),
                     NameofEnterpriseOwner = binding!!.nameofowner.text.toString(),
-                    NameofGuardian = binding!!.nameofowner.text.toString(),
+                    NameofGuardian = binding!!.nameofgardiuan.text.toString(),
                     NameofSHG = binding!!.etSHGName.text.toString(),
-                    NameofSHGMember = "",
+                    NameofSHGMember = binding!!.pariwarmesadhya.text.toString(),
                     NatureofSpaceId = selectedNatureSpaceId,
                     NatureofSpace_other = binding!!.natureofspaceother.text.toString(),
                     OtherSourceEnergyMachineId = "",
@@ -279,15 +278,15 @@ class FormActitvity : AppCompatActivity() {
                     Village = binding!!.etVillage.text.toString(),
                     WhatsAppMobileNo = binding!!.seconderymobileno.text.toString(),
                     YNDieselGenerator = if (binding!!.diselUpuog.checkedRadioButtonId == R.id.diselUpuogYes) "Yes" else "No",
-                    YNFinancialSupport = if (binding!!.radiogrpFinicailsupport.checkedRadioButtonId == R.id.radiogrp_finicailsupport) "Yes" else "No",
-                    YNGovtSchemessubsidy = if (binding!!.rgSolarSchemes.checkedRadioButtonId == R.id.rg_solar_schemes) "Yes" else "No",
-                    YNGridconnection = if (binding!!.pasGridConnection.checkedRadioButtonId == R.id.pasGridConnection) "Yes" else "No",
-                    YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.rg_motor_appliances) "Yes" else "No",
+                    YNFinancialSupport = if (binding!!.radiogrpFinicailsupport.checkedRadioButtonId == R.id.radiogrp_finicailsupportyes) "Yes" else "No",
+                    YNGovtSchemessubsidy = if (binding!!.rgSolarSchemes.checkedRadioButtonId == R.id.rgSolarschemeyes) "Yes" else "No",
+                    YNGridconnection = if (binding!!.pasGridConnection.checkedRadioButtonId == R.id.pasGridConnectionyes) "Yes" else "No",
+                    YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.motoraplincesyesf) "Yes" else "No",
                     YearOfSHG = binding!!.etshgyear.text.toString(),
                     uuid = uploadUuid,
                     isExported = 0,
                     DGAverageExpense = binding?.avragecapacityofdg?.text.toString(),
-                    TypeofMotor = binding?.typeofMotor?.text.toString(),
+                    IfYesTypeofMotor = binding?.typeofMotor?.text.toString(),
                     isExportedImage = 0,
                     ReferralId = reffralid,
                     SHGMember = if (binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes) 1 else 0,
@@ -375,9 +374,9 @@ class FormActitvity : AppCompatActivity() {
                         Longitude = stringLongituide,
                         NameofEnterprise = binding!!.nameofenterprise.text.toString(),
                         NameofEnterpriseOwner = binding!!.nameofowner.text.toString(),
-                        NameofGuardian = binding!!.nameofowner.text.toString(),
+                        NameofGuardian = binding!!.nameofgardiuan.text.toString(),
                         NameofSHG = binding!!.etSHGName.text.toString(),
-                        NameofSHGMember = "",
+                        NameofSHGMember = binding!!.pariwarmesadhya.text.toString(),
                         NatureofSpaceId = selectedNatureSpaceId,
                         NatureofSpace_other = binding!!.natureofspaceother.text.toString(),
                         OtherSourceEnergyMachineId = "",
@@ -397,16 +396,15 @@ class FormActitvity : AppCompatActivity() {
                         VO = binding!!.etVOName.text.toString(),
                         Village = binding!!.etVillage.text.toString(),
                         WhatsAppMobileNo = binding!!.seconderymobileno.text.toString(),
-                        YNDieselGenerator = if (binding!!.diselUpuog.checkedRadioButtonId == R.id.diselUpuogYes) "Yes" else "No",
-                        YNFinancialSupport = if (binding!!.radiogrpFinicailsupport.checkedRadioButtonId == R.id.radiogrp_finicailsupport) "Yes" else "No",
-                        YNGovtSchemessubsidy = if (binding!!.rgSolarSchemes.checkedRadioButtonId == R.id.rg_solar_schemes) "Yes" else "No",
-                        YNGridconnection = if (binding!!.pasGridConnection.checkedRadioButtonId == R.id.pasGridConnection) "Yes" else "No",
-                        YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.rg_motor_appliances) "Yes" else "No",
+                        YNFinancialSupport = if (binding!!.radiogrpFinicailsupport.checkedRadioButtonId == R.id.radiogrp_finicailsupportyes) "Yes" else "No",
+                        YNGovtSchemessubsidy = if (binding!!.rgSolarSchemes.checkedRadioButtonId == R.id.rgSolarschemeyes) "Yes" else "No",
+                        YNGridconnection = if (binding!!.pasGridConnection.checkedRadioButtonId == R.id.pasGridConnectionyes) "Yes" else "No",
+                        YNMotorAppliances = if (binding!!.rgMotorAppliances.checkedRadioButtonId == R.id.motoraplincesyesf) "Yes" else "No",
                         YearOfSHG = binding!!.etshgyear.text.toString(),
                         uuid = uploadUuid,
                         isExported = 0,
                         DGAverageExpense = binding?.avragecapacityofdg?.text.toString(),
-                        TypeofMotor = binding?.typeofMotor?.text.toString(),
+                        IfYesTypeofMotor = binding?.typeofMotor?.text.toString(),
                         isExportedImage = 0,
                         ReferralId = reffralid,
                         SHGMember = if (binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes) 1 else 0,
@@ -556,7 +554,8 @@ class FormActitvity : AppCompatActivity() {
             binding!!.primarymobileno.setText(addRefferalSaveModel!!.PrimaryMobileNo)
             reffralid = addRefferalSaveModel!!.ReferralId
             bindDistrictSpinner(preselectedDistrictId = addRefferalSaveModel!!.DistrictId)
-        } else {
+        }
+        else {
             bindDistrictSpinner()
             reffralid = 0
         }
@@ -1334,30 +1333,7 @@ class FormActitvity : AppCompatActivity() {
         )
     }
 
-    /*override fun onStart() {
-        super.onStart()
-        DialogUtil.displayProgress(this, "Please wait we are getting current location")
-        when {
-            PermissionUtils.isAccessFineLocationGranted(this) -> {
-                when {
-                    PermissionUtils.isLocationEnabled(this) -> {
-                        setUpLocationListener()
-                    }
 
-                    else -> {
-                        PermissionUtils.showGPSNotEnabledDialog(this)
-                    }
-                }
-            }
-
-            else -> {
-                PermissionUtils.requestAccessFineLocationPermission(
-                    this,
-                    LOCATION_PERMISSION_REQUEST_CODE
-                )
-            }
-        }
-    }*/
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
@@ -1719,6 +1695,14 @@ class FormActitvity : AppCompatActivity() {
 
         if (binding!!.typeOfbuisnessinstall.selectedItemPosition == 0) {
             showToast("Please select Type of Business Install")
+            return false
+        }
+        if (binding!!.spaceAvalibleSppiner.selectedItemPosition == 0) {
+            showToast("Please select space available")
+            return false
+        }
+        if (binding!!.spaceAvalibleArea.text.toString() == "") {
+            showToast("Please enter Space Available Area (sq.ft)")
             return false
         }
 

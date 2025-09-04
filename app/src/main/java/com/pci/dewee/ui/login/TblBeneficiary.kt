@@ -131,7 +131,7 @@ data class TblBeneficiary(
     val uuid: String? = null,
     var isExported: Int? = null,
     val DGAverageExpense: String? = null,
-    val TypeofMotor: String? = null,
+    val IfYesTypeofMotor: String? = null,
     var isExportedImage: Int? = null,
     var ReferralId: Int? = null,
     var SHGMember: Int? = null,
