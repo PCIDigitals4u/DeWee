@@ -35,6 +35,4 @@ data class InstalltionEntity(
     val Latitude: String? ,
     val Longitude: String?,
     val Location: String?,
-
-
     )

@@ -236,4 +236,39 @@ ORDER BY
     @Insert(onConflict = OnConflictStrategy.ABORT)  // ABORT to respect your unique constraint
     suspend fun insertSuryaSakhi(entity: SuryaSakhiRoomEntity)
 
+    @Query("SELECT count(*) from AddRefferalSaveModel")
+    suspend fun getReffralCount(): Int
+
+    @Query("SELECT count(*) from solar_data")
+    suspend fun getSolarCount(): Int
+
+    @Query("SELECT count(*) from TblBeneficiary ")
+    suspend fun getBenefisheryCount(): Int
+
+    @Query("SELECT count(*) from CLF_INFO")
+    suspend fun getClfCount(): Int
+
+    @Query("SELECT count(*) from credit_profile")
+    suspend fun getCreditCount(): Int
+
+    @Query("SELECT count(*) from installtionentity")
+    suspend fun getInstallingCount(): Int
+
+    @Query("SELECT count(*) from energyrequirnmentroom ")
+    suspend fun getEnergyRequirnmCount(): Int
+
+    @Query("SELECT count(*) from suryasakhiroomentity")
+    suspend fun getSuryaSakhiCount(): Int
+
+    @Query("SELECT * FROM InstalltionEntity ORDER BY recordDate DESC")
+    suspend fun getAllInsatllmentDataReport(): List<InstalltionEntity>
+
+    @Query("SELECT tb.NameofEnterprise FROM TblBeneficiary tb WHERE uuid = :beneficiaryId")
+    suspend fun getBenefisheryNameById(beneficiaryId: String): String
+
+    @Query("SELECT * FROM credit_profile ORDER BY recordDateTime DESC")
+    suspend fun getAllCreditDataReport(): List<CreditProfileEntity>
+
+    @Query("SELECT * FROM EnergyRequirnmentRoom ORDER BY recordDate DESC")
+    suspend fun getAllEnergyDataReport(): List<EnergyRequirnmentRoom>
 }

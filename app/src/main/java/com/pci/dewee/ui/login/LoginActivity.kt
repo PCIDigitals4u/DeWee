@@ -46,6 +46,10 @@ import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.toast
 import com.pixplicity.easyprefs.library.Prefs
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 class LoginActivity : AppCompatActivity() {
     var PERMISSION_ALL = 1
@@ -407,11 +411,13 @@ class LoginActivity : AppCompatActivity() {
                 FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan
             )
         }
-
+        val date = Date() // or from DB
+        val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        val dateString = formatter.format(date)
         // ✅ If SolarSolution is 1 or 4, return minimal version with mapped purchaseMode
         if (SolarSolution == 1 || SolarSolution == 4) {
             return CreditProfileEntity(
-                uuid = uuid,
+                uuid =  uuid ?: UUID.randomUUID().toString(),
                 purchaseMode = when (SolarSolution) {
                     1 -> "Pay full cash / online transfer"
                     4 -> "Exchange"
@@ -439,7 +445,7 @@ class LoginActivity : AppCompatActivity() {
                 emiAmount = null,
                 beneficiaryId = BeneficiaryId,
                 isExported = 1,
-                recordDateTime = SynDate,
+                recordDateTime = SynDate?: dateString,
                 AreYouAMemberofSHG = "",
                 DidYouTakeAnyLoanForSolarInstallation = "",
                 FromWhereDidYouTakeTheLoan = ""
@@ -454,7 +460,7 @@ class LoginActivity : AppCompatActivity() {
             ?.joinToString(",") ?: ""
 
         return CreditProfileEntity(
-            uuid = uuid,
+            uuid = uuid ?: UUID.randomUUID().toString(),
             purchaseMode = when (SolarSolution) {
                 1 -> "Pay full cash / online transfer"
                 2 -> "Get a loan"
@@ -479,7 +485,7 @@ class LoginActivity : AppCompatActivity() {
             attendMeetings = if (SHGMeetingsPresent == "1") "Yes" else "No",
             previousSHGLoan = if (LoanSHGPreviously == "1") "Yes" else "No",
             loanPurpose = LoanPurpose,
-            shgActiveLoan = when (SHGTaken) {
+            shgActiveLoan = when (SHGTaken?:"") {
                 "1" -> "Yes"
                 "2" -> "No"
                 "3" -> "Can't Say"
@@ -493,8 +499,8 @@ class LoginActivity : AppCompatActivity() {
             },
             needSupport = if (SHGFold == "1") "Yes" else "No",
             document = documentNamesCsv,
-            loanAmount = LoanAmount,
-            initiationDate = LoanProcessDate,
+            loanAmount = LoanAmount?:"",
+            initiationDate = LoanProcessDate?:"",
             disbursementDate = LoanDisbursementDate,
             loanOutcome = if (IsApprovedRejected == 2) "Rejected" else "Approved",
             applicationRejectedReason = when (ApplicationRejected) {
@@ -510,14 +516,16 @@ class LoginActivity : AppCompatActivity() {
             emiAmount = EMIAmount,
             beneficiaryId = BeneficiaryId,
             isExported = 1,
-            recordDateTime = SynDate,
+            recordDateTime = SynDate?: dateString,
             AreYouAMemberofSHG = "",
             DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation ?: "",
             FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan ?: ""
         )
     }
 
-
+    val date = Date() // or from DB
+    val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+    val dateString = formatter.format(date)
     fun EnergyRequirementResponse.toEntity(): EnergyRequirnmentRoom {
         val assessmentMap = mapOf(
             1 to "Field Officer",
@@ -543,13 +551,13 @@ class LoginActivity : AppCompatActivity() {
         }
 
         return EnergyRequirnmentRoom(
-            uuid = uuid,
+            uuid = uuid ?: UUID.randomUUID().toString(),
             technicalLoad = LoadEnterprisekW ?: "",
             assessmentBy = assessmentBy,
             capacityProposed = CapacityInstallation.toString(),
             proposedBy = proposedBy,
             capacityInstalled = SolarPVInstalledkW.toString(),
-            recordDate = SynDate,
+            recordDate = SynDate?: dateString,
             isExported = 1,
             beneficiaryID = BeneficiaryId,
             TechnicalAssessment_Other = TechnicalAssessment_Other ?: ""
@@ -558,7 +566,7 @@ class LoginActivity : AppCompatActivity() {
 
     fun InstallationCommissionResponse.toEntity(): InstalltionEntity {
         return InstalltionEntity(
-            uuid = uuid,
+            uuid = uuid ?: UUID.randomUUID().toString(),
             installationDate = DateofInstallation,
             vendorName = NameofVendor,
             commissioningDate = DateofCommissioning,
@@ -576,7 +584,7 @@ class LoginActivity : AppCompatActivity() {
             maintenanceDue = AnnualMaintenanceDue ?: "",
             customerContact = ServiceContact,
             handoverDate = CompletionDate,
-            recordDate = SynDate,
+            recordDate = SynDate?: dateString,
             isExported = 1, // Marked as synced
             beneficiaryID = BeneficiaryId,
             enterpriseImagePath = "",

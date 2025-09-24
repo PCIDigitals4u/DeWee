@@ -116,6 +116,7 @@ class Repository(
     suspend fun updateIsExportedCLF(uuid: String, exported: Int) {
         db.getDao().updateIsExportedCLF(uuid, exported)
     }
+
     suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int) {
         db.getDao().updateIsExportedSuryaSakhi(uuid, exported)
     }
@@ -139,6 +140,7 @@ class Repository(
     suspend fun updateIsExportedImage(uuid: String, exported: Int) {
         db.getDao().updateIsExportedImage(uuid, exported)
     }
+
     suspend fun updateIsExportedImageInstalltion(uuid: String, exported: Int) {
         db.getDao().updateIsExportedImageInstalltion(uuid, exported)
     }
@@ -292,6 +294,7 @@ class Repository(
     suspend fun getBeneficiaryById(beneficiaryUuid: String): TblBeneficiary? {
         return db.getDao().getBeneficiaryById(beneficiaryUuid)
     }
+
     suspend fun getByBeneficiaryIdChecckForInstl(beneficiaryUuid: String): EnergyRequirnmentRoom? {
         return db.getDao().getByBeneficiaryIdChecckForInstl(beneficiaryUuid)
     }
@@ -304,5 +307,47 @@ class Repository(
         db.getDao().insertSuryaSakhi(entity)
     }
 
+    suspend fun getReffralCount(): Int? {
+        return db.getDao().getReffralCount()
+    }
 
+    suspend fun getSolarCount(): Int? {
+        return db.getDao().getSolarCount()
+    }
+
+    suspend fun getBenefisheryCount(): Int? {
+        return db.getDao().getBenefisheryCount()
+    }
+
+    suspend fun getClfCount(): Int? {
+        return db.getDao().getClfCount()
+    }
+
+    suspend fun getCreditCount(): Int? {
+        return db.getDao().getCreditCount()
+    }
+
+    suspend fun getInstallingCount(): Int? {
+        return db.getDao().getInstallingCount()
+    }
+
+    suspend fun getEnergyRequirnmCount(): Int? {
+        return db.getDao().getEnergyRequirnmCount()
+    }
+
+    suspend fun getSuryaSakhiCount(): Int? {
+        return db.getDao().getSuryaSakhiCount()
+    }
+    suspend fun getAllInsatllmentDataReport(): List<InstalltionEntity> = withContext(Dispatchers.IO) {
+        db.getDao().getAllInsatllmentDataReport()
+    }
+    suspend fun getBenefisheryNameById(beneficiaryId: String): String {
+        return db.getDao().getBenefisheryNameById(beneficiaryId)
+    }
+    suspend fun getAllCreditDataReport(): List<CreditProfileEntity> = withContext(Dispatchers.IO) {
+        db.getDao().getAllCreditDataReport()
+    }
+    suspend fun getAllEnergyDataReport(): List<EnergyRequirnmentRoom> = withContext(Dispatchers.IO) {
+        db.getDao().getAllEnergyDataReport()
+    }
 }

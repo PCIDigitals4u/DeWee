@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "solar_data",indices = [Index(value = ["uuid"], unique = true)])
+@Entity(tableName = "solar_data", indices = [Index(value = ["uuid"], unique = true)])
 data class AddSolarDataSaveRoom(
     val BlockId: Int?,
     val CreatedBy: String?,             // Nullable in case it's not provided

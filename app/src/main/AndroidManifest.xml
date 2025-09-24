@@ -66,6 +66,10 @@
         <activity android:name="com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity" />
         <activity android:name="com.pci.dewee.ui.suryaSakhi.SuryaSakhiAddActivity" />
         <activity android:name="com.pci.dewee.ui.suryaSakhi.AddSuryaSakhiActivity" />
+        <activity android:name="com.pci.dewee.ui.ReportDashboardActivity" />
+        <activity android:name="com.pci.dewee.ui.reportBeniciaryChildNaviagtion.installingAndComminsiong.InstallationActivityReport" />
+        <activity android:name="com.pci.dewee.ui.reportBeniciaryChildNaviagtion.creditProfileReport.CreditProfileActivityReport" />
+        <activity android:name="com.pci.dewee.ui.reportBeniciaryChildNaviagtion.energyReport.EnergyActivityReport" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -92,6 +92,13 @@ class DashboardActivity : AppCompatActivity() {
             startActivity(intent)
 
         }
+        binding.cardReport.setOnClickListener {
+            val intent = Intent(this, ReportDashboardActivity::class.java)
+            startActivity(intent)
+
+        }
+
+
 //        createFileInDownloads()
 
     }
