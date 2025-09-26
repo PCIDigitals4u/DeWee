@@ -267,6 +267,22 @@ class CLFInfoAdapter(
                 tvMeetingWarning.clearAnimation()
                 tvMeetingWarning.visibility = View.GONE
             }
+            btnself.setOnClickListener {
+                val sheet = ClfBottomSheet.newInstance(
+                    clfid = item.clfInfo.uuid
+                )
+                sheet.setListener(object : ClfBottomSheet.Listener {
+                    override fun onMeetingSaved(dateOfMeeting: String, participants: Int) {
+                        // Here you get the updated values back
+                        Toast.makeText(
+                            activity,
+                            "Updated Date: $dateOfMeeting",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                })
+                sheet.show(activity.supportFragmentManager, "ClfBottomSheet")
+            }
 
         }
     }

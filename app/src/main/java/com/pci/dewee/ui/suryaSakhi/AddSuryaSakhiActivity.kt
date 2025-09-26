@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.suryaSakhi
 
+import android.app.DatePickerDialog
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
@@ -22,6 +23,7 @@ import com.pci.dewee.utill.Coroutines
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -64,9 +66,32 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
 
         bindDistrictSpinner()
         setupListeners()
+        binding.switchDeployed.setOnCheckedChangeListener { _, isChecked ->
+            binding.dateContainer.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (!isChecked) binding.tvDeploymentDate.text = "Select Deployment Date"
+        }
+
+        // Open Date Picker
+        binding.btnPickDate.setOnClickListener {
+            showDatePicker()
+        }
         getVersion()
         uuid = UUID.randomUUID().toString()
 
+    }
+
+    private fun showDatePicker() {
+        val cal = Calendar.getInstance()
+        DatePickerDialog(
+            this,
+            { _, year, month, day ->
+                val selected = String.format("%02d-%02d-%04d", day, month + 1, year)
+                binding.tvDeploymentDate.text = selected
+            },
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH),
+            cal.get(Calendar.DAY_OF_MONTH)
+        ).show()
     }
 
     var clfData: CLFInfo? = null
@@ -261,7 +286,11 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 try {
                     repository.insertSuryaSakhi(entity)
-                    Toast.makeText(this@AddSuryaSakhiActivity, "Saved successfully!", Toast.LENGTH_SHORT)
+                    Toast.makeText(
+                        this@AddSuryaSakhiActivity,
+                        "Saved successfully!",
+                        Toast.LENGTH_SHORT
+                    )
                         .show()
                     finish()
                 } catch (e: Exception) {
@@ -282,7 +311,6 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
             }
         }
     }
-
 
 
     private fun showToast(msg: String) {

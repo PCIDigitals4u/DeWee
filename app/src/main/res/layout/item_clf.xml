@@ -124,7 +124,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:weightSum="1">
+                android:weightSum="2">
 
                 <!-- Upload Data Button -->
                 <Button
@@ -137,7 +137,15 @@
                     android:text="Upload Data"
                     android:textColor="@color/white" />
 
+                <Button
+                    android:id="@+id/btnself"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/purple_200"
 
+                    android:text="Awareness Session Held"
+                    android:textColor="@color/white" />
                 <ImageButton
                     android:id="@+id/deleteRecord"
                     android:layout_width="wrap_content"

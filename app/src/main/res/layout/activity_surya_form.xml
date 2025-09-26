@@ -9,17 +9,17 @@
         android:fillViewport="true">
 
         <LinearLayout
+            android:id="@+id/mainLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/mainLayout"
             android:orientation="vertical">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
-                android:padding="10dp"
                 android:background="@drawable/item_border_view_meetings3"
-                android:backgroundTint="@color/purple_700">
+                android:backgroundTint="@color/purple_700"
+                android:padding="10dp">
 
                 <ImageButton
                     android:id="@+id/backB"
@@ -142,20 +142,76 @@
                         android:id="@+id/etBMMContact"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLength="10"
-                        android:inputType="phone" />
+                        android:inputType="phone"
+                        android:maxLength="10" />
                 </com.google.android.material.textfield.TextInputLayout>
 
 
             </LinearLayout>
 
+
+            <!-- Deployed Status Switch -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="50dp"
+                android:background="@drawable/bg_card"
+                android:gravity="center|center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Deployed Status"
+                    android:textColor="@android:color/black"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchDeployed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:useMaterialThemeColors="true" />
+            </LinearLayout>
+
+            <!-- Date Picker Button (only visible if switch is ON) -->
+            <LinearLayout
+                android:id="@+id/dateContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvDeploymentDate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Select Deployment Date"
+                    android:textColor="@android:color/black"
+                    android:textSize="16sp" />
+
+                <ImageView
+                    android:id="@+id/btnPickDate"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="Pick Date"
+                    android:src="@drawable/ic_calendar" />
+            </LinearLayout>
+
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
                 android:layout_marginTop="5dp"
                 android:layout_marginRight="5dp"
-                android:layout_marginStart="5dp"
+                android:layout_marginBottom="50dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
@@ -176,9 +232,9 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="16dp"
                     android:layout_weight="0.5"
-                    android:visibility="gone"
                     android:text="Save &amp; Sync"
                     android:textColor="@android:color/white"
+                    android:visibility="gone"
                     app:cornerRadius="8dp" />
             </LinearLayout>
         </LinearLayout>

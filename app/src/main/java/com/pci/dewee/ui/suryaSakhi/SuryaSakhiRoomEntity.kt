@@ -10,10 +10,7 @@ import java.util.UUID
     indices = [
         Index(
             value = ["DistrictId", "BlockId", "GPId", "PhoneNumber"],
-            unique = true
-        )
-    ]
-)
+            unique = true)])
 data class SuryaSakhiRoomEntity(
     val DistrictId: String,
     val BlockId: String,

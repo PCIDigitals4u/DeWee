@@ -233,7 +233,7 @@ ORDER BY
     @Query("SELECT * FROM credit_profile WHERE beneficiaryID = :beneficiaryId and isExported = 1 LIMIT 1")
     suspend fun getCreditProfileDataById(beneficiaryId: String): CreditProfileEntity?
 
-    @Insert(onConflict = OnConflictStrategy.ABORT)  // ABORT to respect your unique constraint
+    @Insert(onConflict = OnConflictStrategy.REPLACE)  // ABORT to respect your unique constraint
     suspend fun insertSuryaSakhi(entity: SuryaSakhiRoomEntity)
 
     @Query("SELECT count(*) from AddRefferalSaveModel")
