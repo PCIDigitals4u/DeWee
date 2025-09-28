@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "clf_info",indices = [Index(value = ["uuid"], unique = true)])
 data class CLFInfo(
+    val CLF_Id: Int?,
     val DistrictId: Int,
     val BlockId: Int,
     val NameofCLF: String?,

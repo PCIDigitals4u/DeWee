@@ -66,6 +66,8 @@ class CLFInfoAdapter(
             tvLocation.text = "Location: ${item.clfInfo.Location}"
             tvDataExported.text =
                 if (item.clfInfo.isExported == 1) "Data Exported: Yes" else "Data Exported: No"
+            if (item.clfInfo.isExported == 1) btnself.visibility =
+                View.VISIBLE else btnself.visibility = View.GONE
 
 // Show or hide upload button
             btnUpload.visibility = if (item.clfInfo.isExported == 0) View.VISIBLE else View.GONE
@@ -108,10 +110,12 @@ class CLFInfoAdapter(
                                             if (response.data != null) {
                                                 val value = response.data.success
                                                 if (value) {
+                                                    val updateDataClf = response.data.CLF_Id
                                                     GlobalScope.launch(Dispatchers.IO) {
                                                         repository.updateIsExportedCLF(
                                                             item.clfInfo.uuid,
-                                                            1
+                                                            1,
+                                                            updateDataClf
                                                         )
                                                     }
                                                     DialogUtilNew.stopProgressDisplayNew(
@@ -269,18 +273,9 @@ class CLFInfoAdapter(
             }
             btnself.setOnClickListener {
                 val sheet = ClfBottomSheet.newInstance(
-                    clfid = item.clfInfo.uuid
+                    clfid = item.clfInfo.uuid,
+                    clfIdDb = item.clfInfo.CLF_Id!!
                 )
-                sheet.setListener(object : ClfBottomSheet.Listener {
-                    override fun onMeetingSaved(dateOfMeeting: String, participants: Int) {
-                        // Here you get the updated values back
-                        Toast.makeText(
-                            activity,
-                            "Updated Date: $dateOfMeeting",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                })
                 sheet.show(activity.supportFragmentManager, "ClfBottomSheet")
             }
 

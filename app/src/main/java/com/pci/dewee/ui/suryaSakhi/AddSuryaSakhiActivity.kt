@@ -9,6 +9,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatSpinner
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -19,7 +20,9 @@ import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.suryaSakhi.SuryaSakhiWithLocation
 import com.pci.dewee.utill.Coroutines
+import com.pci.dewee.utill.SetSpinnerText
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -33,7 +36,9 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
     private lateinit var appDatabase: AppDatabase
     private lateinit var binding: ActivitySuryaFormBinding // Replace with actual binding class
     var uuid = ""
-
+    var sendIDServer = 0
+    var isEditCase = false
+    var suryaItemLocationAdp: SuryaSakhiWithLocation? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySuryaFormBinding.inflate(layoutInflater) // Replace with actual
@@ -56,6 +61,29 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
             view.setPadding(0, top, 0, 0)
             insets
         }
+        suryaItemLocationAdp =
+            intent.getSerializableExtra("suryaListDataItem") as? SuryaSakhiWithLocation
+        if (suryaItemLocationAdp != null) {
+            // Use the object
+            isEditCase = true
+            binding.etBMMName.setText(suryaItemLocationAdp!!.clfInfo.Name)
+            binding.etBMMContact.setText(suryaItemLocationAdp!!.clfInfo.PhoneNumber)
+            if (suryaItemLocationAdp!!.clfInfo.IsDeployed) {
+                binding.switchDeployed.isChecked = true
+                binding.dateContainer.visibility = View.VISIBLE
+                binding.tvDeploymentDate.setText(suryaItemLocationAdp!!.clfInfo.DeployedDate)
+            } else {
+                binding.dateContainer.visibility = View.GONE
+                binding.switchDeployed.isChecked = false
+            }
+            sendIDServer = suryaItemLocationAdp!!.clfInfo.ID
+            uuid = suryaItemLocationAdp!!.clfInfo.uuid
+        } else {
+            // Handle null case
+            isEditCase = false
+            uuid = UUID.randomUUID().toString()
+            sendIDServer = 0
+        }
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
         val api = MyApi(networkConnectionInterceptor)
         appDatabase = AppDatabase(this)
@@ -75,8 +103,112 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
         binding.btnPickDate.setOnClickListener {
             showDatePicker()
         }
+
+        binding.saveButton.setOnClickListener {
+            // District validation
+            val districtPosition = binding.etDistrict.selectedItemPosition
+            if (districtPosition <= 0) {
+                Toast.makeText(this, "Please select a District.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val districtId = selectedDistrictId
+
+            // Block validation
+            val blockPosition = binding.etBlock.selectedItemPosition
+            if (blockPosition <= 0) {
+                Toast.makeText(this, "Please select a Block.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val blockId = selectedBlockId
+
+            // GP validation
+            val gpPosition = binding.etGrampanchyat.selectedItemPosition
+            if (gpPosition <= 0) {
+                Toast.makeText(this, "Please select a Gram Panchayat.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val gpId = selectedGPId
+
+            // Name validation
+            val name = binding.etBMMName.text?.toString()?.trim() ?: ""
+            if (name.isEmpty()) {
+                binding.layoutBMMName.error = "Please enter Surya Sakhi name."
+                binding.etBMMName.requestFocus()
+                return@setOnClickListener
+            } else {
+                binding.layoutBMMName.error = null
+            }
+
+            // Phone validation
+            val phone = binding.etBMMContact.text?.toString()?.trim() ?: ""
+            if (phone.isEmpty()) {
+                binding.layoutBMMContact.error = "Please enter contact number."
+                binding.etBMMContact.requestFocus()
+                return@setOnClickListener
+            } else if (!phone.matches(Regex("^\\d{10}$"))) {
+                binding.layoutBMMContact.error = "Enter a valid 10-digit phone number."
+                binding.etBMMContact.requestFocus()
+                return@setOnClickListener
+            } else {
+                binding.layoutBMMContact.error = null
+            }
+            val isDeployed = binding.switchDeployed.isChecked
+            val selectedDate = binding.tvDeploymentDate.text.toString().trim()
+            if (isDeployed && (selectedDate.isEmpty() || selectedDate == "Select Deployment Date")) {
+                binding.tvDeploymentDate.error = null // TextView can't show error
+                Toast.makeText(this, "Please select deployment date", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            // Validation passed — create entity
+            val entity = SuryaSakhiRoomEntity(
+                DistrictId = districtId.toString(),
+                BlockId = blockId.toString(),
+                GPId = gpId.toString(),
+                Name = name,
+                PhoneNumber = phone,
+                IsMobile = "1",
+                Version = getVersionReturn(),
+                SynDate = getCurrentDate(),
+                IsActive = "1",
+                uuid=uuid,
+                CreatedBy = Prefs.getString("userId"),
+                IsExported = 0,
+                ID = sendIDServer,
+                IsDeployed = isDeployed,
+                DeployedDate = selectedDate,
+                UpdatedBy = Prefs.getString("userId")
+            )
+
+            lifecycleScope.launch {
+                try {
+                    repository.insertSuryaSakhi(entity)
+                    Toast.makeText(
+                        this@AddSuryaSakhiActivity,
+                        "Saved successfully!",
+                        Toast.LENGTH_SHORT
+                    )
+                        .show()
+                    finish()
+                } catch (e: Exception) {
+                    if (e.message?.contains("UNIQUE constraint failed") == true) {
+                        Toast.makeText(
+                            this@AddSuryaSakhiActivity,
+                            "Record already exists for selected District, Block, GP, and Phone.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            this@AddSuryaSakhiActivity,
+                            "Error: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
         getVersion()
-        uuid = UUID.randomUUID().toString()
+
 
     }
 
@@ -85,7 +217,7 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
         DatePickerDialog(
             this,
             { _, year, month, day ->
-                val selected = String.format("%02d-%02d-%04d", day, month + 1, year)
+                val selected = String.format("%04d-%02d-%02d",year, month + 1, day)
                 binding.tvDeploymentDate.text = selected
             },
             cal.get(Calendar.YEAR),
@@ -121,6 +253,18 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+            if (suryaItemLocationAdp != null) {
+                // Use the object
+                isEditCase = true
+
+                SetSpinnerText(
+                    binding.etGrampanchyat as AppCompatSpinner,
+                    suryaItemLocationAdp!!.gpname
+                )
+            } else {
+                // Handle null case
+                isEditCase = false
+            }
         }
     }
 
@@ -177,6 +321,18 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
                     districtList.indexOfFirst { it.DistrictId_pk == clfData!!.DistrictId }
                 binding.etDistrict.setSelection(position + 1)
             }
+            if (suryaItemLocationAdp != null) {
+                // Use the object
+                isEditCase = true
+                SetSpinnerText(
+                    binding.etDistrict as AppCompatSpinner,
+                    suryaItemLocationAdp!!.districtName
+                )
+
+            } else {
+                // Handle null case
+                isEditCase = false
+            }
         }
     }
 
@@ -214,102 +370,25 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
                     blockList.indexOfFirst { it.BlockId_pk == clfData!!.BlockId }
                 binding.etBlock.setSelection(position + 1)
             }
+            if (suryaItemLocationAdp != null) {
+                // Use the object
+                isEditCase = true
+
+                SetSpinnerText(
+                    binding.etBlock as AppCompatSpinner,
+                    suryaItemLocationAdp!!.blockName
+                )
+
+            } else {
+                // Handle null case
+                isEditCase = false
+            }
         }
     }
 
     private fun setupListeners() {
 
-        binding.saveButton.setOnClickListener {
-            // District validation
-            val districtPosition = binding.etDistrict.selectedItemPosition
-            if (districtPosition <= 0) {
-                Toast.makeText(this, "Please select a District.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val districtId = selectedDistrictId
 
-            // Block validation
-            val blockPosition = binding.etBlock.selectedItemPosition
-            if (blockPosition <= 0) {
-                Toast.makeText(this, "Please select a Block.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val blockId = selectedBlockId
-
-            // GP validation
-            val gpPosition = binding.etGrampanchyat.selectedItemPosition
-            if (gpPosition <= 0) {
-                Toast.makeText(this, "Please select a Gram Panchayat.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val gpId = selectedGPId
-
-            // Name validation
-            val name = binding.etBMMName.text?.toString()?.trim() ?: ""
-            if (name.isEmpty()) {
-                binding.layoutBMMName.error = "Please enter Surya Sakhi name."
-                binding.etBMMName.requestFocus()
-                return@setOnClickListener
-            } else {
-                binding.layoutBMMName.error = null
-            }
-
-            // Phone validation
-            val phone = binding.etBMMContact.text?.toString()?.trim() ?: ""
-            if (phone.isEmpty()) {
-                binding.layoutBMMContact.error = "Please enter contact number."
-                binding.etBMMContact.requestFocus()
-                return@setOnClickListener
-            } else if (!phone.matches(Regex("^\\d{10}$"))) {
-                binding.layoutBMMContact.error = "Enter a valid 10-digit phone number."
-                binding.etBMMContact.requestFocus()
-                return@setOnClickListener
-            } else {
-                binding.layoutBMMContact.error = null
-            }
-
-            // Validation passed — create entity
-            val entity = SuryaSakhiRoomEntity(
-                DistrictId = districtId.toString(),
-                BlockId = blockId.toString(),
-                GPId = gpId.toString(),
-                Name = name,
-                PhoneNumber = phone,
-                IsMobile = "1",
-                Version = getVersionReturn(),
-                SynDate = getCurrentDate(),
-                IsActive = "1",
-                CreatedBy = Prefs.getString("userId"),
-                IsExported = 0
-            )
-
-            lifecycleScope.launch {
-                try {
-                    repository.insertSuryaSakhi(entity)
-                    Toast.makeText(
-                        this@AddSuryaSakhiActivity,
-                        "Saved successfully!",
-                        Toast.LENGTH_SHORT
-                    )
-                        .show()
-                    finish()
-                } catch (e: Exception) {
-                    if (e.message?.contains("UNIQUE constraint failed") == true) {
-                        Toast.makeText(
-                            this@AddSuryaSakhiActivity,
-                            "Record already exists for selected District, Block, GP, and Phone.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    } else {
-                        Toast.makeText(
-                            this@AddSuryaSakhiActivity,
-                            "Error: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-            }
-        }
     }
 
 

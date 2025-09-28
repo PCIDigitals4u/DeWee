@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="12dp"
+    android:padding="16dp"
     app:barrierMargin="5dp"
 
-    android:padding="16dp">
+    app:cardCornerRadius="12dp">
 
     <LinearLayout
         android:id="@+id/container"
@@ -21,28 +20,28 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_margin="10dp"
+            android:gravity="center"
+            android:padding="10dp"
+            android:paddingBottom="8dp"
             android:text="Awareness Session Held on Existing CLF"
             android:textSize="20sp"
-            android:padding="10dp"
-            android:gravity="center"
-            android:textStyle="bold"
-            android:paddingBottom="8dp"/>
+            android:textStyle="bold" />
 
         <!-- Date of Meeting -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:hint="Date of Meeting"
-            app:endIconMode="custom"
-            android:layout_marginTop="8dp">
+            app:endIconMode="custom">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:focusable="false"
                 android:clickable="true"
+                android:focusable="false"
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -51,37 +50,60 @@
             android:id="@+id/tilParticipants"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="No. of participants (max 999)"
-            android:layout_marginTop="12dp">
+            android:layout_marginTop="12dp"
+            android:hint="No. of participants (max 999)">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etParticipants"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="number"
-                android:maxLines="1"/>
+                android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Buttons -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="end"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="16dp"
+           android:weightSum="3"
+            android:orientation="horizontal">
 
-            <Button
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancel"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Cancel" />
+                android:layout_margin="5dp"
+                app:backgroundTint="@color/purple_500"
+                android:layout_weight="0.8"
+                android:text="Cancel"
+                android:textColor="@android:color/white"
+                app:cornerRadius="8dp" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSave"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Save"
-                android:layout_marginStart="12dp"/>
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_margin="5dp"
+                app:backgroundTint="@color/purple_500"
+                android:layout_weight="1"
+                android:text="Save Data"
+                android:textColor="@android:color/white"
+                app:cornerRadius="8dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUploadData"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_margin="5dp"
+                app:backgroundTint="@color/purple_500"
+                android:layout_weight="1.2"
+                android:text="Upload Data"
+                android:textColor="@android:color/white"
+                app:cornerRadius="8dp" />
+
+
         </LinearLayout>
 
     </LinearLayout>

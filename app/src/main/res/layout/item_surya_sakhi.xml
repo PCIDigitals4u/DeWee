@@ -88,10 +88,20 @@
 
                 <!-- Upload Data Button -->
                 <Button
+                    android:id="@+id/btnEdit"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.5"
+                    android:backgroundTint="@color/purple_200"
+                    android:drawableLeft="@android:drawable/ic_menu_edit"
+                    android:text="Edit Data"
+                    android:drawableTint="@color/white"
+                    android:textColor="@color/white" />
+                <Button
                     android:id="@+id/btnUpload"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_weight="0.5"
                     android:backgroundTint="@color/purple_200"
                     android:drawableLeft="@drawable/ic_upload"
                     android:text="Upload Data"

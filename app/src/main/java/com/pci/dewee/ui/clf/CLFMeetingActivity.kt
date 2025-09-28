@@ -102,12 +102,172 @@ class CLFMeetingActivity : AppCompatActivity() {
         } else {
             gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
         }
-
+        uuid = UUID.randomUUID().toString()
         bindDistrictSpinner()
         setupListeners()
         setupDatePickers()
         getVersion()
-        uuid = UUID.randomUUID().toString()
+        binding.saveButton.setOnClickListener {
+            if (validateInputs()) {
+                val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+                val currentDateTime = dateFormat.format(Date())
+                val clfInfo = CLFInfo(
+                    CLF_Id = 0,
+                    DistrictId = selectedDistrictId,
+                    BlockId = selectedBlockId,
+                    NameofCLF = binding.etCLFName.text.toString(),
+                    CLFAddress = binding.etCLFAddress.text.toString(),
+                    FirstMeetingDate = binding.etFirstMeetingDate.text.toString(),
+                    SecondMeetingDate = binding.etSecondMeetingDate.text.toString(),
+                    NameofBMM = binding.etBMMName.text.toString(),
+                    BMMContactNo = binding.etBMMContact.text.toString(),
+                    Latitude = stringLatitude,
+                    Longitude = stringLongituide,
+                    Location = binding.tvLocation.text.toString(),
+                    SynDate = currentDateTime,
+                    Version = getVersionReturn(),
+                    NameofBookkeeper = binding.etBookkeeperName.text.toString(),
+                    BookKeeperContactNo = binding.etBookkeeperContact.text.toString(),
+                    uuid = uuid,
+                    IsCLF = 1,
+                    CreatedBy = Prefs.getString("userId"),
+                    isExported = 0
+                )
+                GlobalScope.launch(Dispatchers.IO) {
+                    repository.saveCLFInfo(clfInfo)
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@CLFMeetingActivity,
+                            "Data Saved Successfully! 🎯",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        finish()
+                    }
+                }
+            }
+        }
+        binding.saveandsyncButton.setOnClickListener {
+            if (validateInputs()) {
+                val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+                val currentDateTime = dateFormat.format(Date())
+                val clfInfo = CLFInfo(
+                    CLF_Id = 0,
+                    DistrictId = selectedDistrictId,
+                    BlockId = selectedBlockId,
+                    NameofCLF = binding.etCLFName.text.toString(),
+                    CLFAddress = binding.etCLFAddress.text.toString(),
+                    FirstMeetingDate = binding.etFirstMeetingDate.text.toString(),
+                    SecondMeetingDate = binding.etSecondMeetingDate.text.toString(),
+                    NameofBMM = binding.etBMMName.text.toString(),
+                    BMMContactNo = binding.etBMMContact.text.toString(),
+                    Latitude = stringLatitude,
+                    Longitude = stringLongituide,
+                    Location = binding.tvLocation.text.toString(),
+                    SynDate = currentDateTime,
+                    Version = getVersionReturn(),
+                    NameofBookkeeper = binding.etBookkeeperName.text.toString(),
+                    BookKeeperContactNo = binding.etBookkeeperContact.text.toString(),
+                    uuid = uuid,
+                    IsCLF = 1,
+                    CreatedBy = Prefs.getString("userId"),
+                    isExported = 0
+                )
+                GlobalScope.launch(Dispatchers.IO) {
+                    repository.saveCLFInfo(clfInfo)
+                    lifecycleScope.launch {
+
+                        val updatedData = clfInfo.copy(isExported = 1)
+
+                        val datas = Gson().toJson(updatedData)
+                        print("dfdsffg" + datas)
+                        saveTextLocally(datas, "beneficiary_data_clf.json")
+                        if (NetworkUtils.isNetworkAvailable(this@CLFMeetingActivity)) {
+                            try {
+                                println(
+                                    "UPLOAD getUploadData====${Gson().toJson(updatedData)}"
+                                )
+                                DialogUtilNew.displayProgress(
+                                    this@CLFMeetingActivity,
+                                    "Please wait, Data is uploading..."
+                                )
+                                try {
+                                    Coroutines.main {
+
+                                        val response =
+                                            repository.uploadCLFData(
+                                                updatedData
+                                            )
+                                        if (response.data != null) {
+                                            val value = response.data.success
+                                            if (value) {
+                                                GlobalScope.launch(Dispatchers.IO) {
+                                                    repository.updateIsExportedCLF(
+                                                        clfInfo.uuid,
+                                                        1,0
+                                                    )
+                                                }
+                                                DialogUtilNew.stopProgressDisplayNew(
+                                                    this@CLFMeetingActivity,
+                                                    ""
+                                                )
+                                                toast(response.data.message.toString())
+                                                finish()
+                                            } else {
+                                                toast(response.data.message)
+                                                DialogUtilNew.stopProgressDisplay()
+
+                                            }
+                                        } else {
+                                            toast(response.message!!)
+                                            DialogUtilNew.stopProgressDisplay()
+                                        }
+                                    }
+
+
+                                } catch (e: ApiException) {
+                                    toast(
+                                        e.message!!
+                                    )
+                                    DialogUtilNew.stopProgressDisplay()
+                                } catch (e: NoInternetException) {
+                                    toast(
+                                        e.message!!
+                                    )
+                                    DialogUtilNew.stopProgressDisplay()
+                                } catch (e: Exception) {
+                                    toast(
+                                        "error in  calling upload data"
+                                    )
+                                    DialogUtilNew.stopProgressDisplay()
+                                }
+
+                            } catch (e: ApiException) {
+                                DialogUtilNew.stopProgressDisplay()
+                                toast(e.message!!)
+                            } catch (e: NoInternetException) {
+                                DialogUtilNew.stopProgressDisplay()
+                                toast(e.message!!)
+                            } catch (e: Exception) {
+                                DialogUtilNew.stopProgressDisplay()
+                                toast("Server error try again. Once again")
+                            }
+                        } else {
+                            runOnUiThread {
+                                Toast.makeText(
+                                    this@CLFMeetingActivity,
+                                    "You don't have internet connection,data saved locally.Please upload later from list.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
+                            }
+                        }
+                    }
+                }
+
+
+            }
+        }
+
 //        loadCLFInfo()
 
     }
@@ -271,165 +431,7 @@ class CLFMeetingActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.saveButton.setOnClickListener {
-            if (validateInputs()) {
-                val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
-                val currentDateTime = dateFormat.format(Date())
-                val clfInfo = CLFInfo(
-                    DistrictId = selectedDistrictId,
-                    BlockId = selectedBlockId,
-                    NameofCLF = binding.etCLFName.text.toString(),
-                    CLFAddress = binding.etCLFAddress.text.toString(),
-                    FirstMeetingDate = binding.etFirstMeetingDate.text.toString(),
-                    SecondMeetingDate = binding.etSecondMeetingDate.text.toString(),
-                    NameofBMM = binding.etBMMName.text.toString(),
-                    BMMContactNo = binding.etBMMContact.text.toString(),
-                    Latitude = stringLatitude,
-                    Longitude = stringLongituide,
-                    Location = binding.tvLocation.text.toString(),
-                    SynDate = currentDateTime,
-                    Version = getVersionReturn(),
-                    NameofBookkeeper = binding.etBookkeeperName.text.toString(),
-                    BookKeeperContactNo = binding.etBookkeeperContact.text.toString(),
-                    uuid = uuid,
-                    IsCLF = 1,
-                    CreatedBy = Prefs.getString("userId"),
-                    isExported = 0
-                )
-                GlobalScope.launch(Dispatchers.IO) {
-                    repository.saveCLFInfo(clfInfo)
-                    runOnUiThread {
-                        Toast.makeText(
-                            this@CLFMeetingActivity,
-                            "Data Saved Successfully! 🎯",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        finish()
-                    }
-                }
-            }
-        }
 
-        binding.saveandsyncButton.setOnClickListener {
-            if (validateInputs()) {
-                val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
-                val currentDateTime = dateFormat.format(Date())
-                val clfInfo = CLFInfo(
-                    DistrictId = selectedDistrictId,
-                    BlockId = selectedBlockId,
-                    NameofCLF = binding.etCLFName.text.toString(),
-                    CLFAddress = binding.etCLFAddress.text.toString(),
-                    FirstMeetingDate = binding.etFirstMeetingDate.text.toString(),
-                    SecondMeetingDate = binding.etSecondMeetingDate.text.toString(),
-                    NameofBMM = binding.etBMMName.text.toString(),
-                    BMMContactNo = binding.etBMMContact.text.toString(),
-                    Latitude = stringLatitude,
-                    Longitude = stringLongituide,
-                    Location = binding.tvLocation.text.toString(),
-                    SynDate = currentDateTime,
-                    Version = getVersionReturn(),
-                    NameofBookkeeper = binding.etBookkeeperName.text.toString(),
-                    BookKeeperContactNo = binding.etBookkeeperContact.text.toString(),
-                    uuid = uuid,
-                    IsCLF = 1,
-                    CreatedBy = Prefs.getString("userId"),
-                    isExported = 0
-                )
-                GlobalScope.launch(Dispatchers.IO) {
-                    repository.saveCLFInfo(clfInfo)
-                    lifecycleScope.launch {
-
-                        val updatedData = clfInfo.copy(isExported = 1)
-
-                        val datas = Gson().toJson(updatedData)
-                        print("dfdsffg" + datas)
-                        saveTextLocally(datas, "beneficiary_data_clf.json")
-                        if (NetworkUtils.isNetworkAvailable(this@CLFMeetingActivity)) {
-                            try {
-                                println(
-                                    "UPLOAD getUploadData====${Gson().toJson(updatedData)}"
-                                )
-                                DialogUtilNew.displayProgress(
-                                    this@CLFMeetingActivity,
-                                    "Please wait, Data is uploading..."
-                                )
-                                try {
-                                    Coroutines.main {
-
-                                        val response =
-                                            repository.uploadCLFData(
-                                                updatedData
-                                            )
-                                        if (response.data != null) {
-                                            val value = response.data.success
-                                            if (value) {
-                                                GlobalScope.launch(Dispatchers.IO) {
-                                                    repository.updateIsExportedCLF(
-                                                        clfInfo.uuid,
-                                                        1
-                                                    )
-                                                }
-                                                DialogUtilNew.stopProgressDisplayNew(
-                                                    this@CLFMeetingActivity,
-                                                    ""
-                                                )
-                                                toast(response.data.message.toString())
-                                                finish()
-                                            } else {
-                                                toast(response.data.message)
-                                                DialogUtilNew.stopProgressDisplay()
-
-                                            }
-                                        } else {
-                                            toast(response.message!!)
-                                            DialogUtilNew.stopProgressDisplay()
-                                        }
-                                    }
-
-
-                                } catch (e: ApiException) {
-                                    toast(
-                                        e.message!!
-                                    )
-                                    DialogUtilNew.stopProgressDisplay()
-                                } catch (e: NoInternetException) {
-                                    toast(
-                                        e.message!!
-                                    )
-                                    DialogUtilNew.stopProgressDisplay()
-                                } catch (e: Exception) {
-                                    toast(
-                                        "error in  calling upload data"
-                                    )
-                                    DialogUtilNew.stopProgressDisplay()
-                                }
-
-                            } catch (e: ApiException) {
-                                DialogUtilNew.stopProgressDisplay()
-                                toast(e.message!!)
-                            } catch (e: NoInternetException) {
-                                DialogUtilNew.stopProgressDisplay()
-                                toast(e.message!!)
-                            } catch (e: Exception) {
-                                DialogUtilNew.stopProgressDisplay()
-                                toast("Server error try again. Once again")
-                            }
-                        } else {
-                            runOnUiThread {
-                                Toast.makeText(
-                                    this@CLFMeetingActivity,
-                                    "You don't have internet connection,data saved locally.Please upload later from list.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-
-                            }
-                        }
-                    }
-                }
-
-
-            }
-        }
     }
 
     private fun saveTextLocally(textData: String, fileName: String) {

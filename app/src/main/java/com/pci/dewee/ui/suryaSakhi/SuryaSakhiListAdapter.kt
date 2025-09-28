@@ -46,10 +46,12 @@ class SuryaSakhiListAdapter(
     private val onUploadClick: (SuryaSakhiRoomEntity) -> Unit
 ) : RecyclerView.Adapter<SuryaSakhiListAdapter.CLFViewHolder>() {
 
-    inner class CLFViewHolder(val binding: ItemSuryaSakhiBinding) : RecyclerView.ViewHolder(binding.root)
+    inner class CLFViewHolder(val binding: ItemSuryaSakhiBinding) :
+        RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CLFViewHolder {
-        val binding = ItemSuryaSakhiBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        val binding =
+            ItemSuryaSakhiBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return CLFViewHolder(binding)
     }
 
@@ -67,7 +69,12 @@ class SuryaSakhiListAdapter(
                 if (item.clfInfo.IsExported == 1) "Data Exported: Yes" else "Data Exported: No"
 
             btnUpload.visibility = if (item.clfInfo.IsExported == 0) View.VISIBLE else View.GONE
-            deleteRecord.visibility = if (item.clfInfo.IsExported == 0) View.VISIBLE else View.GONE
+            if (item.clfInfo.ID == 0) {
+                deleteRecord.visibility =
+                    if (item.clfInfo.IsExported == 0) View.VISIBLE else View.GONE
+            } else {
+                deleteRecord.visibility = View.GONE
+            }
             btnUpload.setOnClickListener {
 
                 val confirmationDialog = AlertDialog.Builder(activity)
@@ -92,7 +99,10 @@ class SuryaSakhiListAdapter(
                                     )
                                     val datas = Gson().toJson(updatedData)
                                     print("dfdsf" + datas)
-                                    saveTextLocally(datas, "beneficiary_data_surya_sakhi_${item.clfInfo.Name}.json")
+                                    saveTextLocally(
+                                        datas,
+                                        "beneficiary_data_surya_sakhi_${item.clfInfo.Name}.json"
+                                    )
 
                                     try {
                                         Coroutines.main {
@@ -104,10 +114,12 @@ class SuryaSakhiListAdapter(
                                             if (response.data != null) {
                                                 val value = response.data.success
                                                 if (value) {
+                                                    val valuUpdateId = response.data.SuryaSakhi
                                                     GlobalScope.launch(Dispatchers.IO) {
                                                         repository.updateIsExportedSuryaSakhi(
                                                             item.clfInfo.uuid,
-                                                            1
+                                                            1,
+                                                            valuUpdateId
                                                         )
                                                     }
                                                     DialogUtilNew.stopProgressDisplayNew(
@@ -160,8 +172,7 @@ class SuryaSakhiListAdapter(
                                     DialogUtilNew.stopProgressDisplay()
                                     activity.toast("Server error try again. Once again")
                                 }
-                            }
-                            else {
+                            } else {
                                 activity.runOnUiThread {
                                     Toast.makeText(
                                         activity,
@@ -212,7 +223,11 @@ class SuryaSakhiListAdapter(
                     }
                 }
             }
-
+            btnEdit.setOnClickListener {
+                val intent = Intent(activity, AddSuryaSakhiActivity::class.java)
+                intent.putExtra("suryaListDataItem", item)
+                activity.startActivity(intent)
+            }
 
 
         }

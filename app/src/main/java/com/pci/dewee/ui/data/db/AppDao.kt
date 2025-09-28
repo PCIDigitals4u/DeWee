@@ -9,6 +9,7 @@ import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnment
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
 import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.ui.clf.CLFWithLocation
+import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
@@ -101,11 +102,14 @@ interface AppDao {
     @Query("UPDATE solar_data SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedSolar(uuid: String, exported: Int)
 
-    @Query("UPDATE clf_info SET isExported = :exported WHERE uuid = :uuid")
-    suspend fun updateIsExportedCLF(uuid: String, exported: Int)
+    @Query("UPDATE clf_info SET isExported = :exported, CLF_Id = :clfId WHERE uuid = :uuid")
+    suspend fun updateIsExportedCLF(uuid: String, exported: Int,clfId:Int)
 
-    @Query("UPDATE suryasakhiroomentity SET isExported = :exported WHERE uuid = :uuid")
-    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int)
+    @Query("UPDATE meeting_session_held SET isExported = :exported WHERE CLFId_fk = :uuid")
+    suspend fun updateIsExportedCLFSessionHeld(uuid: String, exported: Int)
+
+    @Query("UPDATE suryasakhiroomentity SET isExported = :exported,ID= :dbIdServer WHERE uuid = :uuid")
+    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int,dbIdServer:Int)
 
     @Query("UPDATE credit_profile SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int)
@@ -266,9 +270,16 @@ ORDER BY
     @Query("SELECT tb.NameofEnterprise FROM TblBeneficiary tb WHERE uuid = :beneficiaryId")
     suspend fun getBenefisheryNameById(beneficiaryId: String): String
 
+    @Query("SELECT * FROM meeting_session_held tb WHERE CLFId_fk = :beneficiaryId")
+    suspend fun getSessionHeldData(beneficiaryId: Int): MeetingSessionHeldEntity
+
     @Query("SELECT * FROM credit_profile ORDER BY recordDateTime DESC")
     suspend fun getAllCreditDataReport(): List<CreditProfileEntity>
 
     @Query("SELECT * FROM EnergyRequirnmentRoom ORDER BY recordDate DESC")
     suspend fun getAllEnergyDataReport(): List<EnergyRequirnmentRoom>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMeeting(meeting: MeetingSessionHeldEntity)
+
 }

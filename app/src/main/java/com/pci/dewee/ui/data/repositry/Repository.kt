@@ -7,6 +7,7 @@ import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnment
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
 import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.ui.clf.CLFWithLocation
+import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.db.User
@@ -113,12 +114,15 @@ class Repository(
         db.getDao().updateIsExportedSolar(uuid, exported)
     }
 
-    suspend fun updateIsExportedCLF(uuid: String, exported: Int) {
-        db.getDao().updateIsExportedCLF(uuid, exported)
+    suspend fun updateIsExportedCLF(uuid: String, exported: Int, clfId: Int) {
+        db.getDao().updateIsExportedCLF(uuid, exported, clfId)
     }
 
-    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int) {
-        db.getDao().updateIsExportedSuryaSakhi(uuid, exported)
+    suspend fun updateIsExportedCLFSessionHeld(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedCLFSessionHeld(uuid, exported)
+    }
+    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int,dbIdServer:Int) {
+        db.getDao().updateIsExportedSuryaSakhi(uuid, exported,dbIdServer)
     }
 
     suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int) {
@@ -226,6 +230,14 @@ class Repository(
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
             api.uploadCLFData(data)
+        }
+    }
+
+    suspend fun uploadCLFSessionHeldData(
+        data: MeetingSessionHeldEntity
+    ): Resource<SolarResponseObject> {
+        return safeApiCallNew {
+            api.uploadCLFSessionHeldData(data)
         }
     }
 
@@ -338,16 +350,28 @@ class Repository(
     suspend fun getSuryaSakhiCount(): Int? {
         return db.getDao().getSuryaSakhiCount()
     }
-    suspend fun getAllInsatllmentDataReport(): List<InstalltionEntity> = withContext(Dispatchers.IO) {
-        db.getDao().getAllInsatllmentDataReport()
-    }
+
+    suspend fun getAllInsatllmentDataReport(): List<InstalltionEntity> =
+        withContext(Dispatchers.IO) {
+            db.getDao().getAllInsatllmentDataReport()
+        }
+
     suspend fun getBenefisheryNameById(beneficiaryId: String): String {
         return db.getDao().getBenefisheryNameById(beneficiaryId)
     }
+    suspend fun getSessionHeldData(clfId: String): MeetingSessionHeldEntity {
+        return db.getDao().getSessionHeldData(clfId.toInt())
+    }
+
     suspend fun getAllCreditDataReport(): List<CreditProfileEntity> = withContext(Dispatchers.IO) {
         db.getDao().getAllCreditDataReport()
     }
-    suspend fun getAllEnergyDataReport(): List<EnergyRequirnmentRoom> = withContext(Dispatchers.IO) {
-        db.getDao().getAllEnergyDataReport()
-    }
+
+    suspend fun getAllEnergyDataReport(): List<EnergyRequirnmentRoom> =
+        withContext(Dispatchers.IO) {
+            db.getDao().getAllEnergyDataReport()
+        }
+
+    suspend fun insertMeeting(meeting: MeetingSessionHeldEntity) =
+        db.getDao().insertMeeting(meeting)
 }
