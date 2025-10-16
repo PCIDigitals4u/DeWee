@@ -64,36 +64,8 @@ class TblBeneficiaryActivity : AppCompatActivity() {
         binding.btnUpload.setOnClickListener {
             uploadData()
         }
-        binding.imageView3.setOnClickListener {
-            val alert = SweetAlertDialog(this, SweetAlertDialog.CUSTOM_IMAGE_TYPE)
-            alert.contentText =
-                "<b><font color='#000000'>Do You Want To Log Out From App?।</font></b><br/>"
-            alert.confirmText = "  Yes "
-            alert.cancelText = "  No  "
-            alert.setCustomImage(R.drawable.pci_lgog)
-            alert.setConfirmClickListener { sDialog ->
-                sDialog.dismissWithAnimation()
-                Coroutines.main {
-                    Prefs.putString("userStatus", "0")
-                    val delete = repository.resetDb()
-                    Prefs.putString("user", "")
-                    Prefs.putString("password", "")
-                    Prefs.putString("token", "")
-                    val intent =
-                        Intent(applicationContext, LoginActivity::class.java)
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    startActivity(intent)
-
-                }
-
-            }
-            alert.setCancelClickListener { sDialog ->
-                sDialog.dismissWithAnimation()
-
-            }
-            alert.setCancelable(true)
-            alert.show()
+        binding.backB.setOnClickListener {
+           finish()
         }
         getVersion()
     }

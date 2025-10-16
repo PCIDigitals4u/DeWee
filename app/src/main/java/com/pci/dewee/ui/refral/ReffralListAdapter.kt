@@ -205,15 +205,17 @@ class ReffralListAdapter(
             if (beneficiary.isExported == 0) {
                 binding.btnUploadData.visibility = View.VISIBLE
                 binding.deleteRecord.visibility = View.VISIBLE  // Show delete button
+                binding.btnEditData.visibility = View.VISIBLE  // Show delete button
             } else {
                 binding.btnUploadData.visibility = View.GONE
                 binding.deleteRecord.visibility = View.GONE  // Hide delete button
+                binding.btnEditData.visibility = View.GONE  // Hide delete button
             }
 
             binding.deleteRecord.setOnClickListener {
                 beneficiaryList1.lifecycleScope.launch(Dispatchers.IO) {
                     if (beneficiary.isExported == 0) {
-                        repository.deleteReffralByUUID(beneficiary.uuid!!)
+                        repository.deleteReffralByUUID(beneficiary.uuid)
                         beneficiaryList1.runOnUiThread {
                             Toast.makeText(
                                 beneficiaryList1,
@@ -238,6 +240,11 @@ class ReffralListAdapter(
                         }
                     }
                 }
+            }
+            binding.btnEditData.setOnClickListener {
+                val intent = Intent(beneficiaryList1, AddReffralForm::class.java)
+                intent.putExtra("referralData", beneficiary)
+                beneficiaryList1.startActivity(intent)
             }
 
 

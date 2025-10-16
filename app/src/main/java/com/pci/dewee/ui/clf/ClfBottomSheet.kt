@@ -56,13 +56,14 @@ class ClfBottomSheet : BottomSheetDialogFragment() {
     private lateinit var appDatabase: AppDatabase
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     var clfIdDb: Int? = 0
-    var contextt: Context?=null
+    var contextt: Context? = null
     override fun onAttach(context: Context) {
         super.onAttach(context)
         // optional: auto-set listener if parent implements
         contextt = context
 
     }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -92,16 +93,28 @@ class ClfBottomSheet : BottomSheetDialogFragment() {
         }
         Coroutines.main {
             val dataFetch = repository.getSessionHeldData(clfIdDb.toString())
-            if (dataFetch!=null){
+            if (dataFetch != null) {
                 etDate.setText(dataFetch.DateofMeeting)
                 etParticipants.setText(dataFetch.NoOfParticipant.toString())
-                if (dataFetch.isExported==1){
+                btnSave.visibility = View.GONE
+                etParticipants.isEnabled = false
+                etDate.isEnabled = false
+                etParticipants.isClickable = false
+                etDate.isClickable = false
+
+                if (dataFetch.isExported == 1) {
                     btnSave.visibility = View.GONE
                     btnUploadData.visibility = View.GONE
-                }else{
+                } else {
                     btnSave.visibility = View.VISIBLE
                     btnUploadData.visibility = View.VISIBLE
                 }
+            } else {
+                btnSave.visibility = View.VISIBLE
+                etParticipants.isEnabled = true
+                etDate.isEnabled = true
+                etParticipants.isClickable = true
+                etDate.isClickable = true
             }
         }
         // Set input filter: max 3 digits and max value 999
@@ -297,8 +310,7 @@ class ClfBottomSheet : BottomSheetDialogFragment() {
                                 DialogUtilNew.stopProgressDisplay()
                                 contextt!!.toast("Server error try again. Once again")
                             }
-                        }
-                        else {
+                        } else {
                             activity?.runOnUiThread {
                                 Toast.makeText(
                                     activity,
@@ -391,6 +403,7 @@ class ClfBottomSheet : BottomSheetDialogFragment() {
             }
         }
     }
+
     private fun saveTextLocally(textData: String, fileName: String) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

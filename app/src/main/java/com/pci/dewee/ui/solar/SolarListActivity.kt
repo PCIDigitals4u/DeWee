@@ -97,7 +97,9 @@ class SolarListActivity : AppCompatActivity() {
             uploadDataToServer(data)
         }
         recyclerView.adapter = adapter
-
+        binding.backB.setOnClickListener {
+            finish()
+        }
 
         addSoloar.setOnClickListener {
             val intent = Intent(this, AddSoloarActivity::class.java)

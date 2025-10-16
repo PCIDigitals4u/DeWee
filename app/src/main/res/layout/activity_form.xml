@@ -849,6 +849,7 @@
                         android:text="Yes" />
 
                     <RadioButton
+                        android:id="@+id/pasGridConnectionno"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
@@ -1006,6 +1007,7 @@
                         android:text="Yes" />
 
                     <RadioButton
+                        android:id="@+id/rgSolarschemeno"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
@@ -1057,6 +1059,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
+                        android:id="@+id/radiogrpfinicailsupportno"
                         android:text="No" />
                 </RadioGroup>
 

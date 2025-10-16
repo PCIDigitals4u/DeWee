@@ -161,12 +161,23 @@
 
                 <!-- Upload Data Button -->
                 <Button
+                    android:id="@+id/btnEditData"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="@color/purple_200"
+
+                    android:padding="8dp"
+                    android:text="Edit Data >>"
+                    android:textColor="@color/white" />
+                <Button
                     android:id="@+id/btnMoreInfo"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:backgroundTint="@color/purple_200"
-
+                    android:layout_marginStart="8dp"
                     android:padding="8dp"
                     android:text="More Info >>"
                     android:textColor="@color/white" />

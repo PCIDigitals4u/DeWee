@@ -20,6 +20,7 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.NetworkUtils
 import com.pixplicity.easyprefs.library.Prefs
@@ -36,6 +37,7 @@ class AddReffralForm : AppCompatActivity() {
     private lateinit var binding: ActivityFormReffralBinding
     private lateinit var repository: Repository
     private lateinit var appDatabase: AppDatabase
+    var editReferralData: AddRefferalSaveModel? = null
     var uuid = ""
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,9 +58,14 @@ class AddReffralForm : AppCompatActivity() {
 
         // Fully transparent status bar to see content behind it
         window.statusBarColor = Color.TRANSPARENT
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
 
-
+        editReferralData = if (intent.hasExtra("referralData")) {
+            intent.getSerializableExtra("referralData") as? AddRefferalSaveModel
+        } else {
+            null
+        }
         // Adjust top UI element to avoid overlap with status bar
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { view, insets ->
             val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
@@ -73,7 +80,18 @@ class AddReffralForm : AppCompatActivity() {
         setupSpinners()
         setupValidation()
         getVersion()
-        uuid = UUID.randomUUID().toString()
+
+        if (editReferralData != null) {
+            // 1. Text fields
+            binding.etVillage.setText(editReferralData!!.Address)
+            binding.etOwnerName.setText(editReferralData!!.NameofOwner)
+            binding.etMobileNumber.setText(editReferralData!!.PrimaryMobileNo)
+            uuid = editReferralData!!.uuid
+
+
+        } else {
+            uuid = UUID.randomUUID().toString()
+        }
     }
 
     private fun getVersion() {
@@ -271,6 +289,11 @@ class AddReffralForm : AppCompatActivity() {
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+            if (editReferralData != null) {
+                val position =
+                    stateList.indexOfFirst { it.BusinessType_Id == editReferralData!!.TypeofEnterprise }
+                binding.spinnerEnterpriseType.setSelection(position + 1)
+            }
         }
 
     }
@@ -282,9 +305,9 @@ class AddReffralForm : AppCompatActivity() {
 
             val adapter =
                 ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, districtNames)
-            binding!!.etDistrict.adapter = adapter
+            binding.etDistrict.adapter = adapter
 
-            binding!!.etDistrict.onItemSelectedListener =
+            binding.etDistrict.onItemSelectedListener =
                 object : AdapterView.OnItemSelectedListener {
                     override fun onItemSelected(
                         parent: AdapterView<*>,
@@ -301,6 +324,11 @@ class AddReffralForm : AppCompatActivity() {
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+            if (editReferralData != null) {
+                val position =
+                    districtList.indexOfFirst { it.DistrictId_pk == editReferralData!!.DistrictId }
+                binding.etDistrict.setSelection(position + 1)
+            }
         }
     }
 
@@ -311,9 +339,9 @@ class AddReffralForm : AppCompatActivity() {
 
             val adapter =
                 ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, blockNames)
-            binding!!.etBlock.adapter = adapter
+            binding.etBlock.adapter = adapter
 
-            binding!!.etBlock.onItemSelectedListener =
+            binding.etBlock.onItemSelectedListener =
                 object : AdapterView.OnItemSelectedListener {
                     override fun onItemSelected(
                         parent: AdapterView<*>,
@@ -330,6 +358,11 @@ class AddReffralForm : AppCompatActivity() {
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+            if (editReferralData != null) {
+                val position =
+                    blockList.indexOfFirst { it.BlockId_pk == editReferralData!!.BlockId }
+                binding.etBlock.setSelection(position + 1)
+            }
         }
     }
 

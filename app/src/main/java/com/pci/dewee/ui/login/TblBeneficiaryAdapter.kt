@@ -310,13 +310,19 @@ class TblBeneficiaryAdapter(
                 intent.putExtra("beneficiaryId", beneficiary.uuid)
                 beneficiaryList1.startActivity(intent)
             }
-
+            binding.btnEditData.setOnClickListener {
+                val intent = Intent(beneficiaryList1, FormActitvity::class.java)
+                intent.putExtra("EditData", beneficiary)
+                beneficiaryList1.startActivity(intent)
+            }
             if (beneficiary.isExported == 0) {
                 binding.btnUploadData.visibility = View.VISIBLE
                 binding.deleteRecord.visibility = View.VISIBLE  // Show delete button
+                binding.btnEditData.visibility = View.VISIBLE
             } else {
                 binding.btnUploadData.visibility = View.GONE
                 binding.deleteRecord.visibility = View.GONE  // Hide delete button
+                binding.btnEditData.visibility = View.GONE
             }
             if (beneficiary.isExportedImage == 0) {
                 binding.btnUploadImage.visibility = View.VISIBLE

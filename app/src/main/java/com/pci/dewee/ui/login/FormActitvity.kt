@@ -97,6 +97,7 @@ class FormActitvity : AppCompatActivity() {
     private lateinit var appDatabase: AppDatabase
     var uploadUuid = ""
     var addRefferalSaveModel: AddRefferalSaveModel? = null
+    var editBenefisheryData: TblBeneficiary? = null
 
     @OptIn(DelicateCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,12 +130,18 @@ class FormActitvity : AppCompatActivity() {
         binding?.backB?.setOnClickListener {
             finish()
         }
-        uploadUuid = UUID.randomUUID().toString()
+
         addRefferalSaveModel = if (intent.hasExtra("referralData")) {
             intent.getSerializableExtra("referralData") as? AddRefferalSaveModel
         } else {
             null
         }
+        editBenefisheryData = if (intent.hasExtra("EditData")) {
+            intent.getSerializableExtra("EditData") as? TblBeneficiary
+        } else {
+            null
+        }
+
         val gpsTracker = GPSTracker(this)
         if (gpsTracker.isGPSTrackingEnabled) {
             val latitude = gpsTracker.latitude
@@ -190,7 +197,12 @@ class FormActitvity : AppCompatActivity() {
             val datePicker = DatePickerDialog(
                 this,
                 { _, year, month, dayOfMonth ->
-                    val selectedDate = "$year-${String.format("%02d", month + 1)}-${String.format("%02d", dayOfMonth)}"
+                    val selectedDate = "$year-${String.format("%02d", month + 1)}-${
+                        String.format(
+                            "%02d",
+                            dayOfMonth
+                        )
+                    }"
                     binding!!.etRegisterDate.setText(selectedDate)
                 },
                 calendar.get(Calendar.YEAR),
@@ -554,8 +566,7 @@ class FormActitvity : AppCompatActivity() {
             binding!!.primarymobileno.setText(addRefferalSaveModel!!.PrimaryMobileNo)
             reffralid = addRefferalSaveModel!!.ReferralId
             bindDistrictSpinner(preselectedDistrictId = addRefferalSaveModel!!.DistrictId)
-        }
-        else {
+        } else {
             bindDistrictSpinner()
             reffralid = 0
         }
@@ -573,7 +584,142 @@ class FormActitvity : AppCompatActivity() {
                 }
             }
         }
+        if (editBenefisheryData != null) {
+            uploadUuid = editBenefisheryData!!.uuid.toString()
+            // Text fields
+            binding!!.etRegisterDate.setText(editBenefisheryData!!.RegisterDate)
 
+            binding!!.alternatemobileno.setText(editBenefisheryData!!.AlternateMobileNo)
+
+            binding!!.etVillage.setText(editBenefisheryData!!.Village)
+            binding!!.pincode.setText(editBenefisheryData!!.Pincode.toString())
+            binding!!.primarymobileno.setText(editBenefisheryData!!.PrimaryMobileNo)
+            binding!!.nameofenterprise.setText(editBenefisheryData!!.NameofEnterprise)
+            binding!!.nameofowner.setText(editBenefisheryData!!.NameofEnterpriseOwner)
+            binding!!.nameofgardiuan.setText(editBenefisheryData!!.NameofGuardian)
+            binding!!.pariwarmesadhya.setText(editBenefisheryData!!.NameofSHGMember)
+            binding!!.typeofenterpriseother.setText(editBenefisheryData!!.EnterpriseBusinId_other)
+            binding!!.natureofspaceother.setText(editBenefisheryData!!.NatureofSpace_other)
+            binding!!.capacityofdg.setText(editBenefisheryData!!.DGCapacity)
+            binding!!.etDieselSet.setText(editBenefisheryData!!.DGYesAverageDailyHours)
+            binding!!.etDOB.setText(editBenefisheryData!!.DOB)
+            binding!!.tvLocation.text = editBenefisheryData!!.Location
+            binding!!.site1address.setText(editBenefisheryData!!.SiteAddress1st)
+            binding!!.site2address.setText(editBenefisheryData!!.SiteAddress2nd)
+            binding!!.spaceAvalibleArea.setText(editBenefisheryData!!.SpaceAvailable_Area)
+            binding!!.avragecapacityofdg.setText(editBenefisheryData!!.DGAverageExpense)
+            binding!!.typeofMotor.setText(editBenefisheryData!!.IfYesTypeofMotor)
+            binding!!.seconderymobileno.setText(editBenefisheryData!!.WhatsAppMobileNo)
+
+            // Gender radio buttons
+            if (editBenefisheryData!!.EnterpriseOwner_Gender == "Male") {
+                binding!!.radioGroupGender.check(R.id.male)
+            } else {
+                binding!!.radioGroupGender.check(R.id.female)
+            }
+
+            if (editBenefisheryData!!.Guardian_Gender == "Male") {
+                binding!!.radioGroupGenderGardian.check(R.id.malegar)
+            } else {
+                binding!!.radioGroupGenderGardian.check(R.id.femalegar)
+            }
+
+            // Yes/No radio groups
+            if (editBenefisheryData!!.YNDieselGenerator == "Yes")
+                binding!!.diselUpuog.check(R.id.diselUpuogYes)
+            else
+                binding!!.diselUpuog.check(R.id.diselUpuogNo)
+
+            if (editBenefisheryData!!.YNFinancialSupport == "Yes")
+                binding!!.radiogrpFinicailsupport.check(R.id.radiogrp_finicailsupportyes)
+            else
+                binding!!.radiogrpFinicailsupport.check(R.id.radiogrpfinicailsupportno)
+
+            if (editBenefisheryData!!.YNGovtSchemessubsidy == "Yes")
+                binding!!.rgSolarSchemes.check(R.id.rgSolarschemeyes)
+            else
+                binding!!.rgSolarSchemes.check(R.id.rgSolarschemeno)
+
+            if (editBenefisheryData!!.YNGridconnection == "Yes")
+                binding!!.pasGridConnection.check(R.id.pasGridConnectionyes)
+            else
+                binding!!.pasGridConnection.check(R.id.pasGridConnectionno)
+
+            if (editBenefisheryData!!.YNMotorAppliances == "Yes")
+                binding!!.rgMotorAppliances.check(R.id.motoraplincesyesf)
+            else
+                binding!!.rgMotorAppliances.check(R.id.motoraplincesno)
+
+            // SHG Member
+            if (editBenefisheryData!!.SHGMember == 1) {
+
+                binding!!.radioSHGMember.check(R.id.shgmemberYes)
+                binding!!.etCLFName.setText(editBenefisheryData!!.CLF.toString())
+                binding!!.etSHGName.setText(editBenefisheryData!!.NameofSHG.toString())
+                binding!!.etVOName.setText(editBenefisheryData!!.VO.toString())
+                binding!!.etshgyear.setText(editBenefisheryData!!.YearOfSHG.toString())
+                binding!!.editShgMisCode.setText(editBenefisheryData!!.IfYesSHGMISCode)
+                if (editBenefisheryData!!.SHGReceivedRFFund == "Yes")
+                    binding!!.radioGroupRfFund.check(R.id.radioRfYes)
+                else
+                    binding!!.radioGroupRfFund.check(R.id.radioRfNo)
+                if (editBenefisheryData!!.SHGReceivedCIFFund == "Yes")
+                    binding!!.radioGroupCifFund.check(R.id.radioCifYes)
+                else
+                    binding!!.radioGroupCifFund.check(R.id.radioCifNo)
+                if (editBenefisheryData!!.RepaymentHappening == "Yes")
+                    binding!!.radioGroupRepayment.check(R.id.radioRepaymentYes)
+                else
+                    binding!!.radioGroupRepayment.check(R.id.radioRepaymentNo)
+                if (editBenefisheryData!!.BankLinkageDone == "Yes")
+                    binding!!.radioGroupBankLinkage.check(R.id.radioBankLinkageYes)
+                else
+                    binding!!.radioGroupBankLinkage.check(R.id.radioBankLinkageNo)
+            } else
+                binding!!.radioSHGMember.check(R.id.shgmemberNo)
+
+//            // Dropdowns / Spinners (set selected values)
+//            selectedStateId = editBenefisheryData!!.StateId
+            selectedDistrictId = editBenefisheryData!!.DistrictId!!
+            selectedBlockId = editBenefisheryData!!.BlockId!!
+            if (editBenefisheryData!!.PrimaryMobileNo == editBenefisheryData!!.WhatsAppMobileNo) {
+                binding!!.checkprimaryorwhatsp.isChecked = true
+                binding!!.seconderymobileno.isEnabled = false
+            } else {
+                binding!!.checkprimaryorwhatsp.isChecked = false
+                binding!!.seconderymobileno.isEnabled = true
+            }
+            adarImageName = editBenefisheryData!!.EnterprisePhotoPath.toString()
+            binding!!.imvGeoTagDisplay.setImageBitmap(fetchImageBase64(editBenefisheryData!!.EnterprisePhotoPath.toString()))
+        } else {
+            uploadUuid = UUID.randomUUID().toString()
+        }
+
+
+    }
+
+    private fun loadImageFromPath(imagePath: String?) {
+        if (!imagePath.isNullOrEmpty()) {
+            val file = File(imagePath)
+            if (file.exists()) {
+                val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+                binding!!.imvGeoTagDisplay.setImageBitmap(bitmap)
+            } else {
+                binding!!.imvGeoTagDisplay.setImageResource(R.drawable.ic_profile)
+            }
+        } else {
+            binding!!.imvGeoTagDisplay.setImageResource(R.drawable.ic_profile)
+        }
+    }
+
+    private fun <T> getIndexFromId(
+        list: List<T>,
+        selectedId: Int?,
+        getId: (T) -> Int
+    ): Int {
+        if (selectedId == null) return 0
+        val index = list.indexOfFirst { getId(it) == selectedId }
+        return if (index >= 0) index + 1 else 0
     }
 
     private fun clearAllShgFields() {
@@ -821,7 +967,11 @@ class FormActitvity : AppCompatActivity() {
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
 
-
+        if (editBenefisheryData != null) {
+            val position =
+                businessList.indexOfFirst { it.BusinessInstallation_Id == editBenefisheryData!!.CategoryBusinessInstallationId }
+            binding!!.typeOfbuisnessinstall.setSelection(position + 1)
+        }
         // Handle selection
 
         binding?.spinnerOptions?.onItemSelectedListener =
@@ -842,6 +992,7 @@ class FormActitvity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
+
         binding?.spinnerNatureOfSpace?.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(
@@ -879,60 +1030,7 @@ class FormActitvity : AppCompatActivity() {
 
     var selectedBusinessId = 0
     private fun loadBusinessTypeData() {
-        /*val inputStream = resources.openRawResource(R.raw.business_type)
-        val reader = InputStreamReader(inputStream)
-        val type = object : TypeToken<List<BusinessType>>() {}.type
-        businessTypeList = Gson().fromJson(reader, type)
 
-        // Add "Select Item" as the first entry
-        val businessNames =
-            listOf("Select Item") + businessTypeList.map { it.BusinessTypeInEng }
-
-        val adapter =
-            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, businessNames)
-        binding?.spinnerOptions?.adapter = adapter
-
-        binding?.spinnerOptions?.onItemSelectedListener =
-            object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(
-                    parent: AdapterView<*>,
-                    view: View?,
-                    position: Int,
-                    id: Long
-                ) {
-
-
-                    if (position == 0) {
-                        // "Select Item" selected, hide the additional field
-                        binding?.layoutenterprseother?.visibility = View.GONE
-                        selectedBusinessId = 0
-                    } else {
-                        val selectedNatureSpace = businessTypeList[position - 1]
-                        selectedBusinessId = selectedNatureSpace.BusinessType_Id
-
-                        if (selectedNatureSpace.BusinessTypeInEng.equals(
-                                "Other",
-                                ignoreCase = true
-                            )
-                        ) {
-                            // Show the additional input field if "Other" is selected
-                            binding?.layoutenterprseother?.visibility = View.VISIBLE
-                            binding?.typeofenterpriseother?.requestFocus()
-                        } else {
-                            // Hide the additional input field for other selections
-                            binding?.layoutenterprseother?.visibility = View.GONE
-                        }
-                    }
-
-                }
-
-                override fun onNothingSelected(parent: AdapterView<*>) {}
-            }
-        if (addRefferalSaveModel != null) {
-            val position =
-                businessTypeList.indexOfFirst { it.BusinessType_Id == addRefferalSaveModel!!.TypeofEnterprise }
-            binding!!.spinnerOptions.setSelection(position)
-        }*/
         Coroutines.main {
             val stateList = repository.getAllTypeOfEnterPrise()
             val districtNames =
@@ -979,8 +1077,13 @@ class FormActitvity : AppCompatActivity() {
                 }
             if (addRefferalSaveModel != null) {
                 val position =
-                    stateList.indexOfFirst { it.BusinessType_Id == addRefferalSaveModel!!.TypeofEnterprise }
+                    stateList.indexOfFirst { it.BusinessType_Id - 1 == addRefferalSaveModel!!.TypeofEnterprise }
                 binding!!.spinnerOptions.setSelection(position)
+            }
+            if (editBenefisheryData != null) {
+                val position =
+                    stateList.indexOfFirst { it.BusinessType_Id == editBenefisheryData!!.TypeofEnterpriseBusinId }
+                binding!!.spinnerOptions.setSelection(position + 1)
             }
         }
     }
@@ -1030,6 +1133,12 @@ class FormActitvity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
+        if (editBenefisheryData != null) {
+            val position =
+                natureSpaceList.indexOfFirst { it.NatureSpace_Id == editBenefisheryData!!.NatureofSpaceId }
+            binding!!.spinnerNatureOfSpace.setSelection(position + 1)
+            binding!!.natureofspaceother.setText(editBenefisheryData!!.NatureofSpace_other)
+        }
     }
 
     var selectedNatureSpaceId = 0
@@ -1074,6 +1183,11 @@ class FormActitvity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
+        if (editBenefisheryData != null) {
+            val position =
+                typeOfRelativeList.indexOfFirst { it.TypeOfRelativeId_pk == editBenefisheryData!!.TypeofRelative }
+            binding!!.typeOfRelation.setSelection(position + 1)
+        }
     }
 
     private fun loadSolarInstallationData() {
@@ -1110,6 +1224,12 @@ class FormActitvity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
+        if (editBenefisheryData != null) {
+            val position =
+                solarInstallationList.indexOfFirst { it.SolarInstallation_Id == editBenefisheryData!!.SolarInstallationId }
+            binding!!.spinnerSolarInstallation.setSelection(position + 1)
+//            binding!!.natureofspaceother.setText(editBenefisheryData!!.NatureofSpace_other)
+        }
     }
 
     private fun loadSpaceAvailableData() {
@@ -1145,7 +1265,15 @@ class FormActitvity : AppCompatActivity() {
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
+
             }
+
+        if (editBenefisheryData != null) {
+            val position =
+                spaceAvailableList.indexOfFirst { it.SpaceAvailable_Id == editBenefisheryData!!.SpaceAvailableId }
+            binding!!.spaceAvalibleSppiner.setSelection(position + 1)
+//            binding!!.natureofspaceother.setText(editBenefisheryData!!.NatureofSpace_other)
+        }
     }
 
 
@@ -1216,14 +1344,19 @@ class FormActitvity : AppCompatActivity() {
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+            if (editBenefisheryData != null) {
+                binding!!.etDistrict.setSelection(
+                    getIndexFromId(districtList!!, selectedDistrictId) { it.DistrictId_pk }
+                )
+            }
         }
     }
 
-
+    var blockList: List<Block>? = null
     private fun bindBlockSpinner(districtId: Int) {
         Coroutines.main {
-            val blockList = repository.getBlocksByDistrict(districtId)
-            val blockNames = listOf("Select Block") + blockList.map { it.BlockName }
+            blockList = repository.getBlocksByDistrict(districtId)
+            val blockNames = listOf("Select Block") + blockList!!.map { it.BlockName }
 
             val adapter =
                 ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, blockNames)
@@ -1238,7 +1371,7 @@ class FormActitvity : AppCompatActivity() {
                         id: Long
                     ) {
                         if (position > 0) {
-                            val selectedBlock = blockList[position - 1]
+                            val selectedBlock = blockList!![position - 1]
                             selectedBlockId = selectedBlock.BlockId_pk
                             println("Selected Block ID: $selectedBlockId")
                             bindGPSpinner(selectedBlockId)
@@ -1249,7 +1382,12 @@ class FormActitvity : AppCompatActivity() {
                 }
             if (addRefferalSaveModel != null) {
                 val position =
-                    blockList.indexOfFirst { it.BlockId_pk == addRefferalSaveModel!!.BlockId }
+                    blockList!!.indexOfFirst { it.BlockId_pk == addRefferalSaveModel!!.BlockId }
+                binding!!.etBlock.setSelection(position + 1)
+            }
+            if (editBenefisheryData != null) {
+                val position =
+                    blockList!!.indexOfFirst { it.BlockId_pk == editBenefisheryData!!.BlockId }
                 binding!!.etBlock.setSelection(position + 1)
             }
         }
@@ -1281,6 +1419,12 @@ class FormActitvity : AppCompatActivity() {
 
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
+            if (editBenefisheryData != null) {
+                val position =
+                    gpList.indexOfFirst { it.GPId_pk == editBenefisheryData!!.GPId }
+                binding!!.etGrampanchyat.setSelection(position + 1)
+            }
+
         }
     }
 
@@ -1332,7 +1476,6 @@ class FormActitvity : AppCompatActivity() {
             Looper.myLooper()
         )
     }
-
 
 
     override fun onRequestPermissionsResult(
@@ -1879,5 +2022,20 @@ class FormActitvity : AppCompatActivity() {
                 e.printStackTrace()
             }
         }
+    }
+
+    private fun fetchImageBase64(imageName: String): Bitmap {
+        var bitmapm: Bitmap? = null
+        var imgFile: File? = null
+        val imagesDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+        imgFile = File("$imagesDir/$imageName")
+        if (imgFile.exists()) {
+            bitmapm = BitmapFactory.decodeFile(imgFile.absolutePath)
+            val outputStream = ByteArrayOutputStream()
+            bitmapm?.compress(Bitmap.CompressFormat.JPEG, 50, outputStream)
+
+        }
+
+        return bitmapm!!
     }
 }
