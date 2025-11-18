@@ -27,6 +27,7 @@ import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.gp.GPAddActivity
 import com.pci.dewee.ui.login.TblBeneficiaryActivity
 import com.pci.dewee.ui.refral.ReffralListActivity
 import com.pci.dewee.ui.solar.SolarListActivity
@@ -94,6 +95,11 @@ class DashboardActivity : AppCompatActivity() {
         }
         binding.cardReport.setOnClickListener {
             val intent = Intent(this, ReportDashboardActivity::class.java)
+            startActivity(intent)
+
+        }
+        binding.cardAddGP.setOnClickListener {
+            val intent = Intent(this, GPAddActivity::class.java)
             startActivity(intent)
 
         }

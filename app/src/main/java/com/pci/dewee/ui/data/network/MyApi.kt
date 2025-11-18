@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
 import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
+import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
@@ -68,6 +69,11 @@ interface MyApi {
     @POST("AddCLFSessionHeld")
     suspend fun uploadCLFSessionHeldData(
         @Body arrayList: MeetingSessionHeldEntity
+    ): Response<SolarResponseObject>
+
+    @POST("AddPanchayat")
+    suspend fun uploadGPData(
+        @Body arrayList: AddGpRoomTable
     ): Response<SolarResponseObject>
     companion object {
         operator fun invoke(

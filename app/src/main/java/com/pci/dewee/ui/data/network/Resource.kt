@@ -2,7 +2,8 @@ package com.pci.dewee.ui.data.network
 
 sealed class Resource<T>(
     val data: T? = null,
-    val message: String? = null
+    val message: String? = null,
+    val Id: String?=null
 ) {
 
     // We'll wrap our data in this 'Success'

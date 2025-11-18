@@ -3,17 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <ScrollView
+        android:id="@+id/scrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#F5F5F5"
-        android:fitsSystemWindows="true"
         android:clipToPadding="false"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:fitsSystemWindows="true">
 
         <LinearLayout
+            android:id="@+id/mainLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/mainLayout"
             android:layout_marginBottom="10dp"
             android:orientation="vertical">
 
@@ -22,12 +23,13 @@
                 android:layout_height="50dp"
                 android:background="@drawable/item_border_view_meetings3"
                 android:backgroundTint="@color/purple_700">
+
                 <ImageButton
                     android:id="@+id/backB"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="15dp"
                     android:layout_marginStart="5dp"
+                    android:layout_marginTop="15dp"
                     android:background="?attr/selectableItemBackground"
 
                     android:src="@drawable/arrow_cal"
@@ -40,7 +42,7 @@
                     android:id="@+id/textView3"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Add Beneficiary Form"
+                    android:text="Beneficiary Form"
                     android:textColor="@color/white"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -48,15 +50,16 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/backB"
                     app:layout_constraintTop_toTopOf="parent" />
+
                 <TextView
                     android:id="@+id/imageView5"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
+                    android:layout_margin="5dp"
                     android:gravity="center"
                     android:text="v1.15"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    android:layout_margin="5dp"
                     android:textStyle="bold"
                     android:visibility="visible"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -78,11 +81,14 @@
 
             <!-- Geographical Background Section -->
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/registrainLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="5dp"
+
                 android:hint="Register Date / पंजीकरण की तारीख*"
-                app:boxStrokeColor="#6A1B9A">
+                app:boxStrokeColor="#6A1B9A"
+                app:boxStrokeErrorColor="#F00"
+                app:errorEnabled="true">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etRegisterDate"
@@ -91,8 +97,9 @@
 
                     android:layout_margin="10dp"
                     android:focusable="false"
-                    android:inputType="none"/>
+                    android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -179,14 +186,38 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/villageLayout"
                     android:hint=" गांव का नाम / Village Name *"
-                    app:boxStrokeColor="#6A1B9A">
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etVillage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <RadioGroup
+                    android:id="@+id/radioSHGMember"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="10dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/shgmemberYes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Yes" />
+
+                    <RadioButton
+                        android:id="@+id/shgmemberNo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="No" />
+                </RadioGroup>
 
             </LinearLayout>
 
@@ -200,32 +231,11 @@
                 android:layout_marginHorizontal="5dp"
                 android:text="Are You a member of SHG?" />
 
-            <RadioGroup
-                android:id="@+id/radioSHGMember"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="10dp"
-                android:layout_marginHorizontal="5dp"
-                android:orientation="horizontal">
-
-                <RadioButton
-                    android:id="@+id/shgmemberYes"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Yes" />
-
-                <RadioButton
-                    android:id="@+id/shgmemberNo"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="No" />
-            </RadioGroup>
-
             <LinearLayout
+                android:id="@+id/shgNetworkLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="10dp"
-                android:id="@+id/shgNetworkLayout"
                 android:layout_marginHorizontal="5dp"
                 android:background="@drawable/background_shape"
                 android:orientation="vertical">
@@ -247,24 +257,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="CLF Name"
-                    app:boxStrokeColor="#6A1B9A">
+                    android:hint="CLF Name*"
+                    android:id="@+id/clfLayout"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etCLFName"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:focusableInTouchMode="true" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="5dp"
-                    android:layout_marginTop="8dp"
-                    android:hint="VO Name"
-                    app:boxStrokeColor="#6A1B9A">
-
-                </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
@@ -272,7 +277,11 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
                     android:hint="स्वयं सहायता समूह का नाम / SHG Name *"
-                    app:boxStrokeColor="#6A1B9A">
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/shgLayout"
+                    app:errorEnabled="true"
+                    >
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etSHGName"
@@ -286,14 +295,17 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
                     android:hint="SHG की स्थापना वर्ष / Establishment Year of SHG *"
-                    app:boxStrokeColor="#6A1B9A">
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/shgYearLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etshgyear"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLength="4"
-                        android:inputType="number" />
+                        android:inputType="number"
+                        android:maxLength="4" />
                 </com.google.android.material.textfield.TextInputLayout>
 
 
@@ -303,7 +315,10 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
                     android:hint="Vo name *"
-                    app:boxStrokeColor="#6A1B9A">
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/voLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etVOName"
@@ -315,8 +330,8 @@
                     android:id="@+id/shgFieldsContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_margin="5dp">
+                    android:layout_margin="5dp"
+                    android:orientation="vertical">
 
                     <!-- SHG MIS Code (Text Field) -->
                     <com.google.android.material.textfield.TextInputLayout
@@ -324,7 +339,8 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="SHG MIS Code">
+                        android:hint="SHG MIS Code"
+                        >
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/editShgMisCode"
@@ -338,7 +354,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="Has SHG Received RF Fund?"
+                        android:text="Has SHG Received RF?"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
                     <RadioGroup
@@ -357,8 +373,8 @@
                             android:id="@+id/radioRfNo"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="No"
-                            android:layout_marginStart="16dp"/>
+                            android:layout_marginStart="16dp"
+                            android:text="No" />
                     </RadioGroup>
 
                     <!-- Has the SHG Received CIF Fund (Y/N) -->
@@ -385,8 +401,8 @@
                             android:id="@+id/radioCifNo"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="No"
-                            android:layout_marginStart="16dp"/>
+                            android:layout_marginStart="16dp"
+                            android:text="No" />
                     </RadioGroup>
 
                     <!-- Is repayment happening? (Y/N) -->
@@ -413,8 +429,8 @@
                             android:id="@+id/radioRepaymentNo"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="No"
-                            android:layout_marginStart="16dp"/>
+                            android:layout_marginStart="16dp"
+                            android:text="No" />
                     </RadioGroup>
 
                     <!-- Is bank linkage done? (Y/N) -->
@@ -441,8 +457,8 @@
                             android:id="@+id/radioBankLinkageNo"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="No"
-                            android:layout_marginStart="16dp"/>
+                            android:layout_marginStart="16dp"
+                            android:text="No" />
                     </RadioGroup>
 
                 </LinearLayout>
@@ -480,7 +496,11 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="15dp"
                     android:gravity="center|left"
-                    android:hint="उद्यम का नाम / Name of Enterprise">
+                    android:hint="उद्यम का नाम / Name of Enterprise"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/nameofenterpriseLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/nameofenterprise"
@@ -503,13 +523,14 @@
                     android:layout_margin="5dp"
                     android:background="@drawable/spinner_bg"
                     android:spinnerMode="dropdown" />
+
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutenterprseother"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/layoutenterprseother"
                     android:layout_margin="5dp"
-                    android:visibility="gone"
-                    android:hint="Type of Enterprise (Other) *">
+                    android:hint="Type of Enterprise (Other) *"
+                    android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/typeofenterpriseother"
@@ -521,7 +542,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="परिवार में SHG सदस्य का नाम / Name of SHG Member in family *">
+                    android:hint="परिवार में SHG सदस्य का नाम / Name of SHG Member in family *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/nameofshgmemberLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/pariwarmesadhya"
@@ -533,7 +558,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="मालिक का नाम / Name of Owner *">
+                    android:hint="मालिक का नाम / Name of Owner *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/nameofownerLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/nameofowner"
@@ -578,7 +607,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="मालिक की जन्म तिथि / DOB *">
+                    android:hint="मालिक की जन्म तिथि / DOB *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/dobLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etDOB"
@@ -604,19 +637,24 @@
                     android:layout_marginBottom="10dp"
                     android:background="@drawable/spinner_bg"
                     android:spinnerMode="dropdown" />
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint="अभिभावक का नाम / Name of Guardian *">
+                    android:hint="अभिभावक का नाम / Name of Guardian *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/nameofgardiyanLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/nameofgardiuan"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        />
+                        android:layout_height="wrap_content" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -654,7 +692,11 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint="मुख्य मोबाइल नंबर / Primary Mobile Number *">
+                    android:hint="मुख्य मोबाइल नंबर / Primary Mobile Number *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/primarymobilenoLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/primarymobileno"
@@ -663,12 +705,17 @@
                         android:inputType="phone"
                         android:maxLength="10" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint="वैकल्पिक मोबाइल नंबर / Alternate Mobile Number">
+                    android:hint="वैकल्पिक मोबाइल नंबर / Alternate Mobile Number"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/alternatemobilenoLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/alternatemobileno"
@@ -706,7 +753,11 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint=" साइट का पता लाइन 1 / Site Address (Line 1) *">
+                    android:hint=" साइट का पता लाइन 1 / Site Address (Line 1) *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/site1addressLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/site1address"
@@ -720,7 +771,11 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint=" साइट का पता लाइन 2 / Site Address (Line 2) *">
+                    android:hint=" साइट का पता लाइन 2 / Site Address (Line 2) *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/site2addressLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/site2address"
@@ -733,14 +788,18 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint="पिन कोड / PIN Code *">
+                    android:hint="पिन कोड / PIN Code *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/pincodeLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/pincode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLength="6"
-                        android:inputType="number" />
+                        android:inputType="number"
+                        android:maxLength="6" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView
@@ -784,14 +843,18 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint="उपलब्ध स्थान क्षेत्र (वर्ग फुट) / Space Available Area (sq.ft) *">
+                    android:hint="उपलब्ध स्थान क्षेत्र (वर्ग फुट) / Space Available Area (sq.ft) *"
+                    app:boxStrokeColor="#6A1B9A"
+                    app:boxStrokeErrorColor="#F00"
+                    android:id="@+id/spaceAvalibleAreaLayout"
+                    app:errorEnabled="true">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/spaceAvalibleArea"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLength="10"
-                        android:inputType="numberDecimal" />
+                        android:inputType="numberDecimal"
+                        android:maxLength="10" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView
@@ -810,21 +873,22 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="4dp"
                     android:background="@drawable/spinner_bg" />
+
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutnatureofspaceother"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:visibility="gone"
-                    android:id="@+id/layoutnatureofspaceother"
-                    android:hint=" Nature of Space (Other) *">
+                    android:hint=" Nature of Space (Other) *"
+                    android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/natureofspaceother"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                         />
+                        android:layout_height="wrap_content" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -843,9 +907,9 @@
                     android:orientation="horizontal">
 
                     <RadioButton
+                        android:id="@+id/pasGridConnectionyes"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:id="@+id/pasGridConnectionyes"
                         android:text="Yes" />
 
                     <RadioButton
@@ -955,18 +1019,19 @@
 
                     <RadioButton
 
+                        android:id="@+id/motoraplincesyesf"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:id="@+id/motoraplincesyesf"
                         android:text="Yes" />
 
                     <RadioButton
+                        android:id="@+id/motoraplincesno"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:id="@+id/motoraplincesno"
                         android:text="No" />
                 </RadioGroup>
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutTypeOfMotor"
                     android:layout_width="match_parent"
@@ -1056,10 +1121,10 @@
                         android:text="Yes" />
 
                     <RadioButton
+                        android:id="@+id/radiogrpfinicailsupportno"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:id="@+id/radiogrpfinicailsupportno"
                         android:text="No" />
                 </RadioGroup>
 
@@ -1111,10 +1176,10 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="50dp"
+                android:layout_marginStart="5dp"
                 android:layout_marginTop="5dp"
                 android:layout_marginRight="5dp"
-                android:layout_marginStart="5dp"
+                android:layout_marginBottom="50dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
@@ -1135,9 +1200,9 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="16dp"
                     android:layout_weight="0.5"
-                    android:visibility="gone"
                     android:text="Save &amp; Sync"
                     android:textColor="@android:color/white"
+                    android:visibility="gone"
                     app:cornerRadius="8dp" />
             </LinearLayout>
 

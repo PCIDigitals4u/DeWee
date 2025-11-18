@@ -203,6 +203,9 @@ class InstallationFormActivity : AppCompatActivity() {
                             Latitude = stringLatitude,
                             Longitude = stringLatitude,
                             Location = binding.tvLocation.text.toString(),
+                            ID = "",
+                            MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
+                            UpdatedBy = Prefs.getString("userId")
                         )
 
                         lifecycleScope.launch {
@@ -220,7 +223,15 @@ class InstallationFormActivity : AppCompatActivity() {
 
                                     if (response.data != null && response.data.success) {
                                         withContext(Dispatchers.IO) {
-                                            repository.updateIsExportedInstallmentData(form.uuid, 1)
+                                            repository.updateIsExportedInstallmentData(
+                                                form.uuid,
+                                                1
+                                            )
+                                            repository.updateIsExportedIdInstallmentData(
+                                                form.uuid,
+                                                response.Id.toString()
+                                            )
+
                                         }
                                         DialogUtilNew.stopProgressDisplayNew(
                                             this@InstallationFormActivity, ""
@@ -371,6 +382,118 @@ class InstallationFormActivity : AppCompatActivity() {
                         ).show()
                     }
                 }
+            }
+        }
+        binding.updateData.setOnClickListener {
+            if (binding.editMonthlySavedAmount.text.toString() == "" || binding.editMonthlySavedAmount.text.toString() == null) {
+                showErrorUpdate(binding.layoutMonthlySavedAmount,"Please enter monthly saved amount")
+//                toast("Please enter monthly saved amount")
+            } else {
+                val dynamicNames = getDynamicFieldValues()
+                val form = InstalltionEntity(
+                    uuid = uuid,
+                    installationDate = binding.editInstallationDate.text.toString(),
+                    vendorName = binding.editVendorName.text?.toString(),
+                    commissioningDate = binding.editCommissioningDate.text.toString(),
+                    trainingDate = binding.editTrainingDate.text.toString(),
+                    ghgEmission = binding.editGHGEmission.text.toString(),
+                    womenCount = binding.editWomenCount.text.toString(),
+                    inverterName = binding.editInverterName.text?.toString(),
+                    inverterWarranty = binding.editInverterWarranty.text?.toString(),
+                    batteryName = binding.editBatteryName.text?.toString(),
+                    batteryWarranty = binding.editBatteryWarranty.text?.toString(),
+                    solarName = binding.editSolarName.text?.toString(),
+                    solarWarranty = binding.editSolarWarranty.text?.toString(),
+                    vfbMotorName = binding.editvfgmotorName.text?.toString(),
+                    vfbWarranty = binding.editvfbWarranty.text?.toString(),
+                    maintenanceDue = binding.editMaintenanceDue.text.toString(),
+                    customerContact = binding.editCustomerContact.text.toString(),
+                    handoverDate = binding.editHandoverDate.text.toString(),
+                    recordDate = SimpleDateFormat(
+                        "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
+                    ).format(Date()),
+                    isExported = 1,
+                    beneficiaryID = beneficiaryuuid,
+                    enterpriseImagePath = adarImageName,
+                    NoofWomenEntrepreneurs = binding.numberInput.text.toString(),
+                    NameofWomenEntrepreneurs = dynamicNames,
+                    isExportedImage = 1,
+                    NameofLocalProvider = binding.editLocalInstallerName.text.toString(),
+                    Latitude = stringLatitude,
+                    Longitude = stringLatitude,
+                    Location = binding.tvLocation.text.toString(),
+                    ID = formData!!.ID,
+                    MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
+                    UpdatedBy = Prefs.getString("userId")
+
+
+                )
+                Coroutines.main {
+                    repository.insertInstallment(form)
+
+                }
+                val confirmationDialog = AlertDialog.Builder(this@InstallationFormActivity)
+                    .setTitle("Confirm Upload")
+                    .setMessage("Once uploaded, you won't be able to change the information. Do you want to proceed?")
+                    .setPositiveButton("Yes") { dialog, _ ->
+                        dialog.dismiss() // Optional: close the dialog
+
+
+                        lifecycleScope.launch {
+
+                            val uploadJson = createInstallationJsonOrNull1(form)
+                            Log.d("UploadJSON", uploadJson.toString())
+                            if (NetworkUtils.isNetworkAvailable(this@InstallationFormActivity)) {
+                                try {
+                                    DialogUtilNew.displayProgress(
+                                        this@InstallationFormActivity,
+                                        "Please wait, Data is uploading..."
+                                    )
+
+                                    val response = repository.uploadInstallmentData(uploadJson!!)
+
+                                    if (response.data != null && response.data.success) {
+
+                                        DialogUtilNew.stopProgressDisplayNew(
+                                            this@InstallationFormActivity, ""
+                                        )
+                                        toast(response.data.message)
+                                        finish()
+                                    } else {
+                                        toast(response.data?.message ?: "Upload failed.")
+                                        DialogUtilNew.stopProgressDisplay()
+                                    }
+
+                                } catch (e: ApiException) {
+                                    toast(e.message ?: "API Error")
+                                    DialogUtilNew.stopProgressDisplay()
+                                } catch (e: NoInternetException) {
+                                    toast(e.message ?: "No internet")
+                                    DialogUtilNew.stopProgressDisplay()
+                                } catch (e: Exception) {
+                                    toast("Error in calling upload data")
+                                    DialogUtilNew.stopProgressDisplay()
+                                }
+                            } else {
+                                Toast.makeText(
+                                    this@InstallationFormActivity,
+                                    "You don't have internet connection, data saved locally.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+
+                    }
+                    .setNegativeButton("Cancel") { dialog, _ ->
+                        dialog.dismiss() // explicitly dismiss on cancel
+                    }
+                    .create()
+
+                confirmationDialog.setCancelable(false) // disable back button
+                confirmationDialog.setCanceledOnTouchOutside(false) // disable outside touch
+                confirmationDialog.show()
+
+
             }
         }
         lifecycleScope.launch {
@@ -607,103 +730,212 @@ class InstallationFormActivity : AppCompatActivity() {
 
     }
 
+//    private fun validateForm(): Boolean {
+//        if (binding.editInstallationDate.text.isNullOrBlank()) {
+//            toast("Please select Date of Installation")
+//            return false
+//        }
+//
+//        if (binding.editVendorName.text.isNullOrBlank()) {
+//            toast("Please enter Vendor Name")
+//            return false
+//        }
+//        if (binding.editLocalInstallerName.text.isNullOrBlank()) {
+//            toast("Please enter Local Installer Name")
+//            return false
+//        }
+//
+//        if (binding.editCommissioningDate.text.isNullOrBlank()) {
+//            toast("Please select Date of Commissioning")
+//            return false
+//        }
+//
+//        if (binding.editTrainingDate.text.isNullOrBlank()) {
+//            toast("Please select Date of Training")
+//            return false
+//        }
+//
+////        if (binding.editGHGEmission.text.isNullOrBlank()) {
+////            toast("Please enter GHG Emission Offset")
+////            return false
+////        }
+//
+//        if (binding.editWomenCount.text.isNullOrBlank()) {
+//            toast("Please enter number of SHG women benefited")
+//            return false
+//        }
+//        if (binding.editMonthlySavedAmount.text.isNullOrBlank()) {
+//            toast("Please enter monthly saved amount")
+//            return false
+//        }
+//
+//        if (binding.editMaintenanceDue.text.isNullOrBlank()) {
+//            toast("Please enter Annual Maintenance Due")
+//            return false
+//        }
+//
+//        if (binding.editCustomerContact.text.isNullOrBlank()) {
+//            toast("Please enter Customer Service Contact")
+//            return false
+//        }
+//
+//        if (binding.editHandoverDate.text.isNullOrBlank()) {
+//            toast("Please select Handover Form Completion Date")
+//            return false
+//        }
+//
+//        if (adarImageName.isBlank()) {
+//            Toast.makeText(this, "Please attach a photo", Toast.LENGTH_SHORT).show()
+//            return false
+//        }
+//
+//        // ✅ Validate dynamic fields based on women count
+//        val expectedCountText = binding.numberInput.text.toString().trim()
+//
+//        if (expectedCountText.isEmpty()) {
+//            // If count is not entered, skip validation (optional field)
+//            return true
+//        }
+//
+//        val expectedCount = expectedCountText.toIntOrNull()
+//
+//        if (expectedCount == null || expectedCount <= 0) {
+//            toast("Please enter a valid number of women entrepreneurs")
+//            return false
+//        }
+//
+//        val dynamicContainer = binding.dynamicFieldsContainer
+//        var actualCount = 0
+//
+//        for (i in 1..expectedCount) {
+//            val editText = dynamicContainer.findViewWithTag<TextInputEditText>("dynamicEditText$i")
+//            val inputLayout = editText?.parent?.parent as? TextInputLayout
+//
+//            val text = editText?.text?.toString()?.trim() ?: ""
+//
+//            if (text.isEmpty()) {
+//                inputLayout?.error = "Please enter name $i"
+//            } else {
+//                inputLayout?.error = null
+//                actualCount++
+//            }
+//        }
+//
+//        if (actualCount != expectedCount) {
+//            toast("Please enter exactly $expectedCount names of SHG women")
+//            return false
+//        }
+//
+//        return true
+//
+//
+//        return true
+//    }
+fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
+    inputLayout.error = message
+    inputLayout.isErrorEnabled = true
+    inputLayout.requestFocus()
+
+}
     private fun validateForm(): Boolean {
+
+        var isValid = true
+
+        fun showError(inputLayout: TextInputLayout, message: String) {
+            inputLayout.error = message
+            inputLayout.isErrorEnabled = true
+            isValid = false
+        }
+
+        fun clearError(inputLayout: TextInputLayout) {
+            inputLayout.error = null
+            inputLayout.isErrorEnabled = false
+        }
+
+        // 🔹 Installation Date
         if (binding.editInstallationDate.text.isNullOrBlank()) {
-            toast("Please select Date of Installation")
-            return false
-        }
+            showError(binding.layoutInstallationDate, "Please select Date of Installation")
+        } else clearError(binding.layoutInstallationDate)
 
+        // 🔹 Vendor Name
         if (binding.editVendorName.text.isNullOrBlank()) {
-            toast("Please enter Vendor Name")
-            return false
-        }
+            showError(binding.layoutVendorName, "Please enter Vendor Name")
+        } else clearError(binding.layoutVendorName)
+
+        // 🔹 Local Installer Name
         if (binding.editLocalInstallerName.text.isNullOrBlank()) {
-            toast("Please enter Local Installer Name")
-            return false
-        }
+            showError(binding.layoutLocalInstallerName, "Please enter Local Installer Name")
+        } else clearError(binding.layoutLocalInstallerName)
 
+        // 🔹 Commissioning Date
         if (binding.editCommissioningDate.text.isNullOrBlank()) {
-            toast("Please select Date of Commissioning")
-            return false
-        }
+            showError(binding.layoutCommissioningDate, "Please select Date of Commissioning")
+        } else clearError(binding.layoutCommissioningDate)
 
+        // 🔹 Training Date
         if (binding.editTrainingDate.text.isNullOrBlank()) {
-            toast("Please select Date of Training")
-            return false
-        }
+            showError(binding.layoutTrainingDate, "Please select Date of Training")
+        } else clearError(binding.layoutTrainingDate)
 
-        if (binding.editGHGEmission.text.isNullOrBlank()) {
-            toast("Please enter GHG Emission Offset")
-            return false
-        }
+        // 🔹 SHG Women Count
+//        if (binding.editWomenCount.text.isNullOrBlank()) {
+//            showError(binding.layoutWomenCount, "Please enter number of SHG women benefited")
+//        } else clearError(binding.layoutWomenCount)
 
-        if (binding.editWomenCount.text.isNullOrBlank()) {
-            toast("Please enter number of SHG women benefitted")
-            return false
-        }
+        // 🔹 Monthly Saved Amount
+        if (binding.editMonthlySavedAmount.text.isNullOrBlank()) {
+            showError(binding.layoutMonthlySavedAmount, "Please enter monthly saved amount")
+        } else clearError(binding.layoutMonthlySavedAmount)
 
+        // 🔹 Maintenance Due
         if (binding.editMaintenanceDue.text.isNullOrBlank()) {
-            toast("Please enter Annual Maintenance Due")
-            return false
-        }
+            showError(binding.layoutMaintenanceDue, "Please enter Annual Maintenance Due")
+        } else clearError(binding.layoutMaintenanceDue)
 
+        // 🔹 Customer Contact
         if (binding.editCustomerContact.text.isNullOrBlank()) {
-            toast("Please enter Customer Service Contact")
-            return false
-        }
+            showError(binding.layoutCustomerContact, "Please enter Customer Service Contact")
+        } else clearError(binding.layoutCustomerContact)
 
+        // 🔹 Handover Form Completion Date
         if (binding.editHandoverDate.text.isNullOrBlank()) {
-            toast("Please select Handover Form Completion Date")
-            return false
-        }
+            showError(binding.layoutHandoverDate, "Please select Handover Form Completion Date")
+        } else clearError(binding.layoutHandoverDate)
 
+        // 🔹 Photo
         if (adarImageName.isBlank()) {
             Toast.makeText(this, "Please attach a photo", Toast.LENGTH_SHORT).show()
-            return false
+            isValid = false
         }
 
-        // ✅ Validate dynamic fields based on women count
-        val expectedCountText = binding.numberInput.text.toString().trim()
-
-        if (expectedCountText.isEmpty()) {
-            // If count is not entered, skip validation (optional field)
-            return true
-        }
-
-        val expectedCount = expectedCountText.toIntOrNull()
-
-        if (expectedCount == null || expectedCount <= 0) {
-            toast("Please enter a valid number of women entrepreneurs")
-            return false
-        }
-
+        // 🔹 Dynamic women names validation
+        val expectedCount = binding.numberInput.text.toString().trim().toIntOrNull() ?: 0
         val dynamicContainer = binding.dynamicFieldsContainer
         var actualCount = 0
 
         for (i in 1..expectedCount) {
             val editText = dynamicContainer.findViewWithTag<TextInputEditText>("dynamicEditText$i")
             val inputLayout = editText?.parent?.parent as? TextInputLayout
-
             val text = editText?.text?.toString()?.trim() ?: ""
 
             if (text.isEmpty()) {
                 inputLayout?.error = "Please enter name $i"
+                inputLayout?.isErrorEnabled = true
             } else {
                 inputLayout?.error = null
+                inputLayout?.isErrorEnabled = false
                 actualCount++
             }
         }
 
-        if (actualCount != expectedCount) {
-            toast("Please enter exactly $expectedCount names of SHG women")
-            return false
+        if (expectedCount > 0 && actualCount != expectedCount) {
+            Toast.makeText(this, "Please enter exactly $expectedCount names of SHG women", Toast.LENGTH_SHORT).show()
+            isValid = false
         }
 
-        return true
-
-
-        return true
+        return isValid
     }
+
 
 
     private fun toast(message: String) {
@@ -711,48 +943,147 @@ class InstallationFormActivity : AppCompatActivity() {
     }
 
     private fun saveFormData() {
-        val dynamicNames = getDynamicFieldValues()
-        val form = InstalltionEntity(
-            uuid = uuid,
-            installationDate = binding.editInstallationDate.text.toString(),
-            vendorName = binding.editVendorName.text?.toString(),
-            commissioningDate = binding.editCommissioningDate.text.toString(),
-            trainingDate = binding.editTrainingDate.text.toString(),
-            ghgEmission = binding.editGHGEmission.text.toString(),
-            womenCount = binding.editWomenCount.text.toString(),
-            inverterName = binding.editInverterName.text?.toString(),
-            inverterWarranty = binding.editInverterWarranty.text?.toString(),
-            batteryName = binding.editBatteryName.text?.toString(),
-            batteryWarranty = binding.editBatteryWarranty.text?.toString(),
-            solarName = binding.editSolarName.text?.toString(),
-            solarWarranty = binding.editSolarWarranty.text?.toString(),
-            vfbMotorName = binding.editvfgmotorName.text?.toString(),
-            vfbWarranty = binding.editvfbWarranty.text?.toString(),
-            maintenanceDue = binding.editMaintenanceDue.text.toString(),
-            customerContact = binding.editCustomerContact.text.toString(),
-            handoverDate = binding.editHandoverDate.text.toString(),
-            recordDate = SimpleDateFormat(
-                "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
-            ).format(Date()),
-            isExported = 0,
-            beneficiaryID = beneficiaryuuid,
-            enterpriseImagePath = adarImageName,
-            NoofWomenEntrepreneurs = binding.numberInput.text.toString(),
-            NameofWomenEntrepreneurs = dynamicNames,
-            isExportedImage = 0,
-            NameofLocalProvider = binding.editLocalInstallerName.text.toString(),
-            Latitude = stringLatitude,
-            Longitude = stringLatitude,
-            Location = binding.tvLocation.text.toString(),
+        if (formData != null) {
+            if (formData!!.isExported == 1) {
+                val dynamicNames = getDynamicFieldValues()
+                val form = InstalltionEntity(
+                    uuid = uuid,
+                    installationDate = binding.editInstallationDate.text.toString(),
+                    vendorName = binding.editVendorName.text?.toString(),
+                    commissioningDate = binding.editCommissioningDate.text.toString(),
+                    trainingDate = binding.editTrainingDate.text.toString(),
+                    ghgEmission = binding.editGHGEmission.text.toString(),
+                    womenCount = binding.editWomenCount.text.toString(),
+                    inverterName = binding.editInverterName.text?.toString(),
+                    inverterWarranty = binding.editInverterWarranty.text?.toString(),
+                    batteryName = binding.editBatteryName.text?.toString(),
+                    batteryWarranty = binding.editBatteryWarranty.text?.toString(),
+                    solarName = binding.editSolarName.text?.toString(),
+                    solarWarranty = binding.editSolarWarranty.text?.toString(),
+                    vfbMotorName = binding.editvfgmotorName.text?.toString(),
+                    vfbWarranty = binding.editvfbWarranty.text?.toString(),
+                    maintenanceDue = binding.editMaintenanceDue.text.toString(),
+                    customerContact = binding.editCustomerContact.text.toString(),
+                    handoverDate = binding.editHandoverDate.text.toString(),
+                    recordDate = SimpleDateFormat(
+                        "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
+                    ).format(Date()),
+                    isExported = 1,
+                    beneficiaryID = beneficiaryuuid,
+                    enterpriseImagePath = adarImageName,
+                    NoofWomenEntrepreneurs = binding.numberInput.text.toString(),
+                    NameofWomenEntrepreneurs = dynamicNames,
+                    isExportedImage = 0,
+                    NameofLocalProvider = binding.editLocalInstallerName.text.toString(),
+                    Latitude = stringLatitude,
+                    Longitude = stringLatitude,
+                    Location = binding.tvLocation.text.toString(),
+                    ID = formData!!.ID,
+                    MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
+                    UpdatedBy = Prefs.getString("userId")
+
+
+                )
+                Coroutines.main {
+                    repository.insertInstallment(form)
+                    toast("Form saved locally")
+                    finish()
+                }
+            } else {
+                val dynamicNames = getDynamicFieldValues()
+                val form = InstalltionEntity(
+                    uuid = uuid,
+                    installationDate = binding.editInstallationDate.text.toString(),
+                    vendorName = binding.editVendorName.text?.toString(),
+                    commissioningDate = binding.editCommissioningDate.text.toString(),
+                    trainingDate = binding.editTrainingDate.text.toString(),
+                    ghgEmission = binding.editGHGEmission.text.toString(),
+                    womenCount = binding.editWomenCount.text.toString(),
+                    inverterName = binding.editInverterName.text?.toString(),
+                    inverterWarranty = binding.editInverterWarranty.text?.toString(),
+                    batteryName = binding.editBatteryName.text?.toString(),
+                    batteryWarranty = binding.editBatteryWarranty.text?.toString(),
+                    solarName = binding.editSolarName.text?.toString(),
+                    solarWarranty = binding.editSolarWarranty.text?.toString(),
+                    vfbMotorName = binding.editvfgmotorName.text?.toString(),
+                    vfbWarranty = binding.editvfbWarranty.text?.toString(),
+                    maintenanceDue = binding.editMaintenanceDue.text.toString(),
+                    customerContact = binding.editCustomerContact.text.toString(),
+                    handoverDate = binding.editHandoverDate.text.toString(),
+                    recordDate = SimpleDateFormat(
+                        "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
+                    ).format(Date()),
+                    isExported = 0,
+                    beneficiaryID = beneficiaryuuid,
+                    enterpriseImagePath = adarImageName,
+                    NoofWomenEntrepreneurs = binding.numberInput.text.toString(),
+                    NameofWomenEntrepreneurs = dynamicNames,
+                    isExportedImage = 0,
+                    NameofLocalProvider = binding.editLocalInstallerName.text.toString(),
+                    Latitude = stringLatitude,
+                    Longitude = stringLatitude,
+                    Location = binding.tvLocation.text.toString(),
+                    ID = "",
+                    MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
+                    UpdatedBy = Prefs.getString("userId")
+
+
+                )
+                Coroutines.main {
+                    repository.insertInstallment(form)
+                    toast("Form saved locally")
+                    finish()
+                }
+            }
+        } else {
+            val dynamicNames = getDynamicFieldValues()
+            val form = InstalltionEntity(
+                uuid = uuid,
+                installationDate = binding.editInstallationDate.text.toString(),
+                vendorName = binding.editVendorName.text?.toString(),
+                commissioningDate = binding.editCommissioningDate.text.toString(),
+                trainingDate = binding.editTrainingDate.text.toString(),
+                ghgEmission = binding.editGHGEmission.text.toString(),
+                womenCount = binding.editWomenCount.text.toString(),
+                inverterName = binding.editInverterName.text?.toString(),
+                inverterWarranty = binding.editInverterWarranty.text?.toString(),
+                batteryName = binding.editBatteryName.text?.toString(),
+                batteryWarranty = binding.editBatteryWarranty.text?.toString(),
+                solarName = binding.editSolarName.text?.toString(),
+                solarWarranty = binding.editSolarWarranty.text?.toString(),
+                vfbMotorName = binding.editvfgmotorName.text?.toString(),
+                vfbWarranty = binding.editvfbWarranty.text?.toString(),
+                maintenanceDue = binding.editMaintenanceDue.text.toString(),
+                customerContact = binding.editCustomerContact.text.toString(),
+                handoverDate = binding.editHandoverDate.text.toString(),
+                recordDate = SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
+                ).format(Date()),
+                isExported = 0,
+                beneficiaryID = beneficiaryuuid,
+                enterpriseImagePath = adarImageName,
+                NoofWomenEntrepreneurs = binding.numberInput.text.toString(),
+                NameofWomenEntrepreneurs = dynamicNames,
+                isExportedImage = 0,
+                NameofLocalProvider = binding.editLocalInstallerName.text.toString(),
+                Latitude = stringLatitude,
+                Longitude = stringLatitude,
+                Location = binding.tvLocation.text.toString(),
+                ID = "",
+                MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
+                UpdatedBy = Prefs.getString("userId")
+
 
             )
+            Coroutines.main {
+                repository.insertInstallment(form)
+                toast("Form saved locally")
+                finish()
+            }
+        }
 
         // Save to DB
-        Coroutines.main {
-            repository.insertInstallment(form)
-            toast("Form saved locally")
-            finish()
-        }
+
     }
 
     private fun populateForm(data: InstalltionEntity) {
@@ -763,6 +1094,7 @@ class InstallationFormActivity : AppCompatActivity() {
         binding.editGHGEmission.setText(data.ghgEmission)
         binding.editWomenCount.setText(data.womenCount)
         binding.editInverterName.setText(data.inverterName)
+        binding.editMonthlySavedAmount.setText(data.MonthlyAmountSaved)
         binding.editInverterWarranty.setText(data.inverterWarranty)
         binding.editBatteryName.setText(data.batteryName)
         binding.editBatteryWarranty.setText(data.batteryWarranty)
@@ -773,9 +1105,12 @@ class InstallationFormActivity : AppCompatActivity() {
         binding.editMaintenanceDue.setText(data.maintenanceDue)
         binding.editCustomerContact.setText(data.customerContact)
         binding.editHandoverDate.setText(data.handoverDate)
-        binding.numberInput.setText(data.NoofWomenEntrepreneurs.toString())
+        if (data.NoofWomenEntrepreneurs != "nu") {
+            binding.numberInput.setText(data.NoofWomenEntrepreneurs.toString())
+            populateDynamicFieldsFromData(data.NameofWomenEntrepreneurs)
+
+        }
         binding.editLocalInstallerName.setText(data.NameofLocalProvider.toString())
-        populateDynamicFieldsFromData(data.NameofWomenEntrepreneurs)
 
         // Conditionally show hidden fields
         binding.layoutVendorName.visibility =
@@ -795,7 +1130,7 @@ class InstallationFormActivity : AppCompatActivity() {
 
     private fun disableAllInstallationForm() {
         // Disable all views inside the layoutInstallationForm
-        disableAllViews(binding.layoutInstallationForm)
+        disableAllViews(binding.layoutInstallationForm, binding.editMonthlySavedAmount)
 
         // Hide action buttons
         formData?.let { data ->
@@ -804,11 +1139,21 @@ class InstallationFormActivity : AppCompatActivity() {
                 binding.saveButton.visibility = View.GONE
                 binding.uploadData.visibility = View.GONE
                 binding.uploadImage.visibility = View.GONE
+                binding.updateData.visibility = View.VISIBLE
             } else if (data.isExported == 1) {
                 // ✅ If data is uploaded, hide only the image upload button
                 binding.uploadImage.visibility = View.VISIBLE
                 binding.saveButton.visibility = View.GONE
                 binding.uploadData.visibility = View.GONE
+                binding.updateData.visibility = View.GONE
+//                binding.imvGeoTagDisplay.isClickable = true
+//                binding.imvGeoTagDisplay.isEnabled = true
+            } else if (data.isExported == 1 && data.isExportedImage == 1) {
+                // ✅ If data is uploaded, hide only the image upload button
+                binding.uploadImage.visibility = View.GONE
+                binding.saveButton.visibility = View.GONE
+                binding.uploadData.visibility = View.GONE
+                binding.updateData.visibility = View.VISIBLE
 //                binding.imvGeoTagDisplay.isClickable = true
 //                binding.imvGeoTagDisplay.isEnabled = true
             }
@@ -818,10 +1163,24 @@ class InstallationFormActivity : AppCompatActivity() {
     }
 
     // Recursively disable all views
-    private fun disableAllViews(view: View) {
+//    private fun disableAllViews(view: View) {
+//        if (view is ViewGroup) {
+//            for (i in 0 until view.childCount) {
+//                disableAllViews(view.getChildAt(i))
+//            }
+//        } else {
+//            view.isEnabled = false
+//            view.isFocusable = false
+//            view.isClickable = false
+//        }
+//    }
+
+    private fun disableAllViews(view: View, exceptionView: View? = null) {
+        if (view == exceptionView) return // skip this one
+
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
-                disableAllViews(view.getChildAt(i))
+                disableAllViews(view.getChildAt(i), exceptionView)
             }
         } else {
             view.isEnabled = false
@@ -875,6 +1234,23 @@ class InstallationFormActivity : AppCompatActivity() {
             put("Latitude", form.Latitude)
             put("Longitude", form.Longitude)
             put("Location ", form.Location)
+            put("MonthlyAmountSaved ", form.MonthlyAmountSaved)
+            put("UpdatedBy ", form.UpdatedBy)
+            put("ID ", form.ID)
+
+
+        }
+    }
+
+    private suspend fun createInstallationJsonOrNull1(form: InstalltionEntity): JSONObject? {
+
+
+        return JSONObject().apply {
+
+            put("MonthlyAmountSaved ", form.MonthlyAmountSaved)
+            put("UpdatedBy ", form.UpdatedBy)
+            put("ID ", form.ID)
+
 
         }
     }

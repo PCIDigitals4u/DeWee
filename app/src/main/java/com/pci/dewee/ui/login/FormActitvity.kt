@@ -1691,228 +1691,502 @@ class FormActitvity : AppCompatActivity() {
         return temp
     }
 
+    //    private fun validateFields(): Boolean {
+//        if (binding!!.etRegisterDate.text.isNullOrBlank()) {
+//            showToast("Please select Register Date")
+//            return false
+//        }
+//
+//        if (binding!!.tvLocation.text.toString().isBlank()) {
+//            Toast.makeText(
+//                this,
+//                "Please select location or turn on gps to capture location",
+//                Toast.LENGTH_SHORT
+//            ).show()
+//            return false
+//        } else {
+//            binding!!.tvLocation.error = null
+//        }
+//
+//        if (binding!!.etDistrict.selectedItemPosition == 0) {
+//            showToast("Please select a District")
+//            return false
+//        }
+//
+//        if (binding!!.etBlock.selectedItemPosition == 0) {
+//            showToast("Please select a Block")
+//            return false
+//        }
+//
+//        if (binding!!.etGrampanchyat.selectedItemPosition == 0) {
+//            showToast("Please select a Gram Panchayat")
+//            return false
+//        }
+//
+//        if (binding!!.etVillage.text.isNullOrBlank()) {
+//            showToast("Village Name is required")
+//            return false
+//        }
+//
+//        if (binding!!.radioSHGMember.checkedRadioButtonId == -1) {
+//            showToast("Please select whether the person is a SHG member")
+//            return false
+//        }
+//        // SHG member-specific validation
+//        val isShgMember = binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes
+//
+//        if (isShgMember) {
+//            if (binding!!.etCLFName.text.isNullOrBlank()) {
+//                showToast("CLF Name is required")
+//                return false
+//            }
+//
+//            if (binding!!.etVOName.text.isNullOrBlank()) {
+//                showToast("VO Name is required")
+//                return false
+//            }
+//
+//            if (binding!!.etSHGName.text.isNullOrBlank()) {
+//                showToast("SHG Name is required")
+//                return false
+//            }
+//
+//            val shgYearText = binding!!.etshgyear.text?.toString()?.trim()
+//            if (shgYearText.isNullOrBlank() || shgYearText == "0") {
+//                showToast("Establishment Year of SHG is required and cannot be 0")
+//                return false
+//            }
+//            if (binding!!.radioGroupBankLinkage.checkedRadioButtonId == -1) {
+//                toast("Please select whether bank linkage is done")
+//                return false
+//            }
+//        }
+//
+//        if (binding!!.nameofenterprise.text.isNullOrBlank()) {
+//            showToast("Name of Enterprise is required")
+//            return false
+//        }
+//
+//        if (binding!!.spinnerOptions.selectedItemPosition == 0) {
+//            showToast("Select Type of Enterprise")
+//            return false
+//        }
+//
+//        val selectedItem = binding!!.spinnerOptions.selectedItem.toString()
+//        if (selectedItem == "Other" && binding!!.typeofenterpriseother.text.isNullOrEmpty()) {
+//            showToast("Please enter the type of enterprise")
+//            return false
+//        }
+//
+////        if (binding!!.pariwarmesadhya.text.isNullOrBlank()) {
+////            showToast("Name of SHG Member in family is required")
+////            return false
+////        }
+//
+//        if (binding!!.nameofowner.text.isNullOrBlank()) {
+//            showToast("Owner Name is required")
+//            return false
+//        }
+//
+//        if (binding!!.radioGroupGender.checkedRadioButtonId == -1) {
+//            showToast("Select Gender")
+//            return false
+//        }
+//
+//        if (binding!!.etDOB.text.isNullOrBlank()) {
+//            showToast("Date of Birth is required")
+//            return false
+//        }
+//
+//        if (binding!!.nameofgardiuan.text.isNullOrBlank()) {
+//            showToast("Guardian Name is required")
+//            return false
+//        }
+//
+//        if (binding!!.radioGroupGenderGardian.checkedRadioButtonId == -1) {
+//            showToast("Select Gender For Guardian")
+//            return false
+//        }
+//
+//        if (binding!!.typeOfRelation.selectedItemPosition == 0) {
+//            showToast("Select Type of Relation")
+//            return false
+//        }
+//
+//        if (binding!!.primarymobileno.text.isNullOrBlank()) {
+//            showToast("Primary Mobile Number is required")
+//            return false
+//        } else if (!isValidPhoneNumber(binding!!.primarymobileno.text.toString())) {
+//            showToast("Enter a valid 10-digit mobile number")
+//            return false
+//        }
+//
+//        if (binding!!.site1address.text.isNullOrBlank()) {
+//            showToast("Site Address (Line 1) is required")
+//            return false
+//        }
+//
+//        if (binding!!.site2address.text.isNullOrBlank()) {
+//            showToast("Site Address (Line 2) is required")
+//            return false
+//        }
+//
+//        if (binding!!.pincode.text.isNullOrBlank()) {
+//            showToast("Pin Code is required")
+//            return false
+//        }
+//
+//        if (binding!!.typeOfbuisnessinstall.selectedItemPosition == 0) {
+//            showToast("Please select Type of Business Install")
+//            return false
+//        }
+//        if (binding!!.spaceAvalibleSppiner.selectedItemPosition == 0) {
+//            showToast("Please select space available")
+//            return false
+//        }
+//        if (binding!!.spaceAvalibleArea.text.toString() == "") {
+//            showToast("Please enter Space Available Area (sq.ft)")
+//            return false
+//        }
+//
+//        if (binding!!.spinnerNatureOfSpace.selectedItemPosition == 0) {
+//            showToast("Please select Nature of Space")
+//            return false
+//        }
+//
+//        val selectedItemk = binding!!.spinnerNatureOfSpace.selectedItem.toString()
+//        if (selectedItemk.equals("Other", ignoreCase = true)) {
+//            if (binding!!.natureofspaceother.text.toString().trim().isEmpty()) {
+//                showToast("Please specify Nature of Space")
+//                binding!!.natureofspaceother.requestFocus()
+//                return false
+//            }
+//        }
+//
+//        if (binding!!.pasGridConnection.checkedRadioButtonId == -1) {
+//            showToast("Please select Grid Connection option")
+//            return false
+//        }
+//
+//        if (binding!!.diselUpuog.checkedRadioButtonId == -1) {
+//            showToast("Please select DG Set Usage")
+//            return false
+//        } else if (binding!!.diselUpuogYes.isChecked) {
+//            if (binding!!.etDieselSet.text.isNullOrBlank()) {
+//                showToast("Enter daily hours of DG operation")
+//                return false
+//            }
+//            if (binding!!.capacityofdg.text.isNullOrBlank()) {
+//                showToast("Enter DG set capacity")
+//                return false
+//            }
+//            if (binding!!.avragecapacityofdg.text.isNullOrBlank()) {
+//                showToast("Enter Average diesel expense in a year")
+//                return false
+//            }
+//        }
+//
+//        if (binding!!.rgMotorAppliances.checkedRadioButtonId == -1) {
+//            showToast("Please select Motor Appliances usage")
+//            return false
+//        } else if (binding!!.motoraplincesyesf.isChecked) {
+//            if (binding!!.typeofMotor.text.isNullOrBlank()) {
+//                showToast("Enter type of motor")
+//                return false
+//            }
+//        }
+//
+//        if (binding!!.rgSolarSchemes.checkedRadioButtonId == -1) {
+//            showToast("Please select Solar Scheme awareness")
+//            return false
+//        }
+//
+//        if (binding!!.spinnerSolarInstallation.selectedItemPosition == 0) {
+//            showToast("Please select Solar Installation preference")
+//            return false
+//        }
+//
+//        if (binding!!.radiogrpFinicailsupport.checkedRadioButtonId == -1) {
+//            showToast("Please select Financial Support preference")
+//            return false
+//        }
+//
+//        if (adarImageName == "") {
+//            showToast("Please upload a photo")
+//            return false
+//        }
+//
+//        return true
+//    }
+    private fun scrollToView(view: View) {
+        binding?.scrollView?.postDelayed({
+            val y = view.top - (binding?.scrollView?.height ?: 0) / 3
+            binding?.scrollView?.smoothScrollTo(0, if (y > 0) y else 0)
+            view.requestFocus()
+        }, 150)
+    }
+
+
     private fun validateFields(): Boolean {
+
         if (binding!!.etRegisterDate.text.isNullOrBlank()) {
-            showToast("Please select Register Date")
+            binding!!.registrainLayout.error = "Please select Register Date"
+            scrollToView(binding!!.etRegisterDate)
             return false
-        }
+        } else binding!!.registrainLayout.error = null
 
         if (binding!!.tvLocation.text.toString().isBlank()) {
-            Toast.makeText(
-                this,
-                "Please select location or turn on gps to capture location",
-                Toast.LENGTH_SHORT
-            ).show()
+            binding!!.tvLocation.error = "Please select location or turn on GPS"
+            scrollToView(binding!!.tvLocation)
             return false
-        } else {
-            binding!!.tvLocation.error = null
-        }
+        } else binding!!.tvLocation.error = null
 
         if (binding!!.etDistrict.selectedItemPosition == 0) {
             showToast("Please select a District")
+            scrollToView(binding!!.etDistrict)
             return false
         }
 
         if (binding!!.etBlock.selectedItemPosition == 0) {
             showToast("Please select a Block")
+            scrollToView(binding!!.etBlock)
             return false
         }
 
         if (binding!!.etGrampanchyat.selectedItemPosition == 0) {
             showToast("Please select a Gram Panchayat")
+            scrollToView(binding!!.etGrampanchyat)
             return false
         }
 
         if (binding!!.etVillage.text.isNullOrBlank()) {
-            showToast("Village Name is required")
+            binding!!.villageLayout.error = "Village Name is required"
+            scrollToView(binding!!.etVillage)
             return false
-        }
+        } else binding!!.villageLayout.error = null
 
         if (binding!!.radioSHGMember.checkedRadioButtonId == -1) {
             showToast("Please select whether the person is a SHG member")
+            scrollToView(binding!!.radioSHGMember)
             return false
         }
-        // SHG member-specific validation
-        val isShgMember = binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes
 
+        val isShgMember = binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes
         if (isShgMember) {
             if (binding!!.etCLFName.text.isNullOrBlank()) {
-                showToast("CLF Name is required")
+                binding!!.clfLayout.error = "CLF Name is required"
+                scrollToView(binding!!.etCLFName)
+                binding!!.etCLFName.setFocusableInTouchMode(true)
+                binding!!.etCLFName.requestFocus()
                 return false
-            }
-
-            if (binding!!.etVOName.text.isNullOrBlank()) {
-                showToast("VO Name is required")
-                return false
-            }
+            } else binding!!.clfLayout.error = null
 
             if (binding!!.etSHGName.text.isNullOrBlank()) {
-                showToast("SHG Name is required")
+                binding!!.shgLayout.error = "SHG Name is required"
+                scrollToView(binding!!.etSHGName)
                 return false
-            }
+            } else binding!!.shgLayout.error = null
 
             val shgYearText = binding!!.etshgyear.text?.toString()?.trim()
             if (shgYearText.isNullOrBlank() || shgYearText == "0") {
-                showToast("Establishment Year of SHG is required and cannot be 0")
+                binding!!.shgYearLayout.error = "Establishment Year of SHG is required"
+                scrollToView(binding!!.etshgyear)
                 return false
-            }
+            } else binding!!.shgYearLayout.error = null
+
+            if (binding!!.etVOName.text.isNullOrBlank()) {
+                binding!!.voLayout.error = "VO Name is required"
+                scrollToView(binding!!.etVOName)
+                return false
+            } else binding!!.voLayout.error = null
             if (binding!!.radioGroupBankLinkage.checkedRadioButtonId == -1) {
-                toast("Please select whether bank linkage is done")
+                showToast("Please select whether bank linkage is done")
+                scrollToView(binding!!.radioGroupBankLinkage)
                 return false
             }
         }
 
         if (binding!!.nameofenterprise.text.isNullOrBlank()) {
-            showToast("Name of Enterprise is required")
+            binding!!.nameofenterpriseLayout.error = "Name of Enterprise is required"
+            scrollToView(binding!!.nameofenterpriseLayout)
             return false
-        }
+        } else binding!!.nameofenterpriseLayout.error = null
 
         if (binding!!.spinnerOptions.selectedItemPosition == 0) {
             showToast("Select Type of Enterprise")
+            scrollToView(binding!!.spinnerOptions)
             return false
         }
 
         val selectedItem = binding!!.spinnerOptions.selectedItem.toString()
         if (selectedItem == "Other" && binding!!.typeofenterpriseother.text.isNullOrEmpty()) {
-            showToast("Please enter the type of enterprise")
+            binding!!.typeofenterpriseother.error = "Please enter the type of enterprise"
+            scrollToView(binding!!.typeofenterpriseother)
             return false
         }
-
-//        if (binding!!.pariwarmesadhya.text.isNullOrBlank()) {
-//            showToast("Name of SHG Member in family is required")
-//            return false
-//        }
-
+        if (binding!!.pariwarmesadhya.text.isNullOrBlank()) {
+            binding!!.nameofshgmemberLayout.error = "Please enter the type of enterprise"
+            scrollToView(binding!!.nameofshgmemberLayout)
+            return false
+        } else binding!!.nameofshgmemberLayout.error = null
         if (binding!!.nameofowner.text.isNullOrBlank()) {
-            showToast("Owner Name is required")
+            binding!!.nameofownerLayout.error = "Owner Name is required"
+            scrollToView(binding!!.nameofownerLayout)
             return false
-        }
+        } else binding!!.nameofownerLayout.error = null
 
         if (binding!!.radioGroupGender.checkedRadioButtonId == -1) {
             showToast("Select Gender")
+            scrollToView(binding!!.radioGroupGender)
             return false
         }
 
         if (binding!!.etDOB.text.isNullOrBlank()) {
-            showToast("Date of Birth is required")
+            binding!!.dobLayout.error = "Date of Birth is required"
+            scrollToView(binding!!.dobLayout)
             return false
-        }
+        } else binding!!.dobLayout.error = null
 
         if (binding!!.nameofgardiuan.text.isNullOrBlank()) {
-            showToast("Guardian Name is required")
+            binding!!.nameofgardiyanLayout.error = "Guardian Name is required"
+            scrollToView(binding!!.nameofgardiyanLayout)
             return false
-        }
+        } else binding!!.nameofgardiyanLayout.error = null
 
         if (binding!!.radioGroupGenderGardian.checkedRadioButtonId == -1) {
-            showToast("Select Gender For Guardian")
+            showToast("Select Gender for Guardian")
+            scrollToView(binding!!.radioGroupGenderGardian)
             return false
         }
 
         if (binding!!.typeOfRelation.selectedItemPosition == 0) {
             showToast("Select Type of Relation")
+            scrollToView(binding!!.typeOfRelation)
             return false
         }
 
         if (binding!!.primarymobileno.text.isNullOrBlank()) {
-            showToast("Primary Mobile Number is required")
+            binding!!.primarymobilenoLayout.error = "Primary Mobile Number is required"
+            scrollToView(binding!!.primarymobilenoLayout)
             return false
         } else if (!isValidPhoneNumber(binding!!.primarymobileno.text.toString())) {
-            showToast("Enter a valid 10-digit mobile number")
+            binding!!.primarymobilenoLayout.error = "Enter a valid 10-digit mobile number"
+            scrollToView(binding!!.primarymobileno)
             return false
-        }
+        } else binding!!.primarymobilenoLayout.error = null
 
         if (binding!!.site1address.text.isNullOrBlank()) {
-            showToast("Site Address (Line 1) is required")
+            binding!!.site1addressLayout.error = "Site Address (Line 1) is required"
+            scrollToView(binding!!.site1addressLayout)
             return false
-        }
+        } else binding!!.site1addressLayout.error = null
 
         if (binding!!.site2address.text.isNullOrBlank()) {
-            showToast("Site Address (Line 2) is required")
+            binding!!.site2addressLayout.error = "Site Address (Line 2) is required"
+            scrollToView(binding!!.site2addressLayout)
             return false
-        }
+        } else binding!!.site2addressLayout.error = null
 
         if (binding!!.pincode.text.isNullOrBlank()) {
-            showToast("Pin Code is required")
+            binding!!.pincodeLayout.error = "Pin Code is required"
+            scrollToView(binding!!.pincodeLayout)
             return false
-        }
+        } else binding!!.pincodeLayout.error = null
 
         if (binding!!.typeOfbuisnessinstall.selectedItemPosition == 0) {
             showToast("Please select Type of Business Install")
-            return false
-        }
-        if (binding!!.spaceAvalibleSppiner.selectedItemPosition == 0) {
-            showToast("Please select space available")
-            return false
-        }
-        if (binding!!.spaceAvalibleArea.text.toString() == "") {
-            showToast("Please enter Space Available Area (sq.ft)")
+            scrollToView(binding!!.typeOfbuisnessinstall)
             return false
         }
 
+        if (binding!!.spaceAvalibleSppiner.selectedItemPosition == 0) {
+            showToast("Please select space available")
+            scrollToView(binding!!.spaceAvalibleSppiner)
+            return false
+        }
+
+        if (binding!!.spaceAvalibleArea.text.toString().trim().isEmpty()) {
+            binding!!.spaceAvalibleAreaLayout.error = "Enter Space Available Area (sq.ft)"
+            scrollToView(binding!!.spaceAvalibleAreaLayout)
+            return false
+        } else binding!!.spaceAvalibleAreaLayout.error = null
+
         if (binding!!.spinnerNatureOfSpace.selectedItemPosition == 0) {
             showToast("Please select Nature of Space")
+            scrollToView(binding!!.spinnerNatureOfSpace)
             return false
         }
 
         val selectedItemk = binding!!.spinnerNatureOfSpace.selectedItem.toString()
-        if (selectedItemk.equals("Other", ignoreCase = true)) {
-            if (binding!!.natureofspaceother.text.toString().trim().isEmpty()) {
-                showToast("Please specify Nature of Space")
-                binding!!.natureofspaceother.requestFocus()
-                return false
-            }
+        if (selectedItemk.equals("Other", ignoreCase = true) &&
+            binding!!.natureofspaceother.text.toString().trim().isEmpty()
+        ) {
+            binding!!.natureofspaceother.error = "Please specify Nature of Space"
+            scrollToView(binding!!.natureofspaceother)
+            return false
         }
 
         if (binding!!.pasGridConnection.checkedRadioButtonId == -1) {
             showToast("Please select Grid Connection option")
+            scrollToView(binding!!.pasGridConnection)
             return false
         }
 
         if (binding!!.diselUpuog.checkedRadioButtonId == -1) {
             showToast("Please select DG Set Usage")
+            scrollToView(binding!!.diselUpuog)
             return false
         } else if (binding!!.diselUpuogYes.isChecked) {
             if (binding!!.etDieselSet.text.isNullOrBlank()) {
-                showToast("Enter daily hours of DG operation")
+                binding!!.etDieselSet.error = "Enter daily hours of DG operation"
+                scrollToView(binding!!.etDieselSet)
                 return false
             }
             if (binding!!.capacityofdg.text.isNullOrBlank()) {
-                showToast("Enter DG set capacity")
+                binding!!.capacityofdg.error = "Enter DG set capacity"
+                scrollToView(binding!!.capacityofdg)
                 return false
             }
             if (binding!!.avragecapacityofdg.text.isNullOrBlank()) {
-                showToast("Enter Average diesel expense in a year")
+                binding!!.avragecapacityofdg.error = "Enter Average diesel expense in a year"
+                scrollToView(binding!!.avragecapacityofdg)
                 return false
             }
         }
 
         if (binding!!.rgMotorAppliances.checkedRadioButtonId == -1) {
             showToast("Please select Motor Appliances usage")
+            scrollToView(binding!!.rgMotorAppliances)
             return false
-        } else if (binding!!.motoraplincesyesf.isChecked) {
-            if (binding!!.typeofMotor.text.isNullOrBlank()) {
-                showToast("Enter type of motor")
-                return false
-            }
+        } else if (binding!!.motoraplincesyesf.isChecked &&
+            binding!!.typeofMotor.text.isNullOrBlank()
+        ) {
+            binding!!.typeofMotor.error = "Enter type of motor"
+            scrollToView(binding!!.typeofMotor)
+            return false
         }
 
         if (binding!!.rgSolarSchemes.checkedRadioButtonId == -1) {
             showToast("Please select Solar Scheme awareness")
+            scrollToView(binding!!.rgSolarSchemes)
             return false
         }
 
         if (binding!!.spinnerSolarInstallation.selectedItemPosition == 0) {
             showToast("Please select Solar Installation preference")
+            scrollToView(binding!!.spinnerSolarInstallation)
             return false
         }
 
         if (binding!!.radiogrpFinicailsupport.checkedRadioButtonId == -1) {
             showToast("Please select Financial Support preference")
+            scrollToView(binding!!.radiogrpFinicailsupport)
             return false
         }
 
         if (adarImageName == "") {
             showToast("Please upload a photo")
+            scrollToView(binding!!.saveButton) // or image container
             return false
         }
 

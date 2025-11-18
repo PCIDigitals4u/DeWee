@@ -11,6 +11,7 @@ import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.ui.clf.CLFWithLocation
 import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
+import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.GP
@@ -103,13 +104,16 @@ interface AppDao {
     suspend fun updateIsExportedSolar(uuid: String, exported: Int)
 
     @Query("UPDATE clf_info SET isExported = :exported, CLF_Id = :clfId WHERE uuid = :uuid")
-    suspend fun updateIsExportedCLF(uuid: String, exported: Int,clfId:Int)
+    suspend fun updateIsExportedCLF(uuid: String, exported: Int, clfId: Int)
+
+    @Query("UPDATE AddGpTable SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedGP(uuid: String, exported: Int)
 
     @Query("UPDATE meeting_session_held SET isExported = :exported WHERE CLFId_fk = :uuid")
     suspend fun updateIsExportedCLFSessionHeld(uuid: String, exported: Int)
 
     @Query("UPDATE suryasakhiroomentity SET isExported = :exported,ID= :dbIdServer WHERE uuid = :uuid")
-    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int,dbIdServer:Int)
+    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int, dbIdServer: Int)
 
     @Query("UPDATE credit_profile SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int)
@@ -120,6 +124,8 @@ interface AppDao {
     @Query("UPDATE InstalltionEntity SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedInstallmentData(uuid: String, exported: Int)
 
+    @Query("UPDATE InstalltionEntity SET Id =:id WHERE uuid = :uuid")
+    suspend fun updateIsExportedIdInstallmentData(uuid: String, id: String)
 
     @Query("UPDATE AddRefferalSaveModel SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedReffralData(uuid: String, exported: Int)
@@ -163,8 +169,14 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCLFInfo(info: CLFInfo)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveGPInfo(info: AddGpRoomTable)
+
     @Query("SELECT * FROM clf_info LIMIT 1")
     suspend fun getCLFInfo(): CLFInfo?
+
+    @Query("SELECT * FROM AddGpTable where isExported=0 LIMIT 1")
+    suspend fun getGPData(): AddGpRoomTable?
 
     @Query(
         """

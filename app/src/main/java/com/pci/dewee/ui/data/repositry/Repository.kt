@@ -14,6 +14,7 @@ import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.Resource
 import com.pci.dewee.ui.data.network.SafeApiRequest
+import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.GP
@@ -118,11 +119,17 @@ class Repository(
         db.getDao().updateIsExportedCLF(uuid, exported, clfId)
     }
 
+    suspend fun updateIsExportedGP(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedGP(uuid, exported)
+    }
+
+
     suspend fun updateIsExportedCLFSessionHeld(uuid: String, exported: Int) {
         db.getDao().updateIsExportedCLFSessionHeld(uuid, exported)
     }
-    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int,dbIdServer:Int) {
-        db.getDao().updateIsExportedSuryaSakhi(uuid, exported,dbIdServer)
+
+    suspend fun updateIsExportedSuryaSakhi(uuid: String, exported: Int, dbIdServer: Int) {
+        db.getDao().updateIsExportedSuryaSakhi(uuid, exported, dbIdServer)
     }
 
     suspend fun updateIsExportedCreditProfile(uuid: String, exported: Int) {
@@ -135,6 +142,10 @@ class Repository(
 
     suspend fun updateIsExportedInstallmentData(uuid: String, exported: Int) {
         db.getDao().updateIsExportedInstallmentData(uuid, exported)
+    }
+
+    suspend fun updateIsExportedIdInstallmentData(uuid: String, id: String) {
+        db.getDao().updateIsExportedIdInstallmentData(uuid, id)
     }
 
     suspend fun updateIsExportedReffralData(uuid: String, exported: Int) {
@@ -207,11 +218,16 @@ class Repository(
         db.getDao().insertCLFInfo(clfInfo) // Replaces existing due to singleton UUID
     }
 
+    suspend fun saveGPInfo(clfInfo: AddGpRoomTable) {
+        db.getDao().saveGPInfo(clfInfo) // Replaces existing due to singleton UUID
+    }
 
     suspend fun getCLF(): CLFInfo? {
         return db.getDao().getCLFInfo()
     }
-
+    suspend fun getGPData(): AddGpRoomTable? {
+        return db.getDao().getGPData()
+    }
 
     suspend fun getAllCLFWithLocation(): List<CLFWithLocation> = withContext(Dispatchers.IO) {
         db.getDao().getAllCLFWithLocation()
@@ -230,6 +246,14 @@ class Repository(
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
             api.uploadCLFData(data)
+        }
+    }
+
+    suspend fun uploadGPData(
+        data: AddGpRoomTable
+    ): Resource<SolarResponseObject> {
+        return safeApiCallNew {
+            api.uploadGPData(data)
         }
     }
 
@@ -359,6 +383,7 @@ class Repository(
     suspend fun getBenefisheryNameById(beneficiaryId: String): String {
         return db.getDao().getBenefisheryNameById(beneficiaryId)
     }
+
     suspend fun getSessionHeldData(clfId: String): MeetingSessionHeldEntity {
         return db.getDao().getSessionHeldData(clfId.toInt())
     }

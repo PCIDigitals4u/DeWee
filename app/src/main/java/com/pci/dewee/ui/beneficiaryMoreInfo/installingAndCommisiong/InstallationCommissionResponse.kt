@@ -37,5 +37,5 @@ data class InstallationCommissionResponse(
     val NoofWomenEntrepreneurs: String?,
     val NameofWomenEntrepreneurs: String?,
     val NameofLocalProvider: String?,
-
+    val MonthlyAmountSaved: String?,
 )

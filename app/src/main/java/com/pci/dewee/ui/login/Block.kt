@@ -1,11 +1,11 @@
 package com.pci.dewee.ui.login
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.io.Serializable
 
-@Entity
-data class Block(
+@Entity(indices = [Index(value = ["BlockId_pk"], unique = true)])data class Block(
     val BlockId_pk: Int,
     val BlockName: String,
     val DistrictId_fk: Int

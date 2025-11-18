@@ -20,5 +20,7 @@
   {"TypeOfRelativeId_pk": 23, "TypeOfRelative": "Brother-in-law"},
   {"TypeOfRelativeId_pk": 24, "TypeOfRelative": "Son-in-law"},
   {"TypeOfRelativeId_pk": 25, "TypeOfRelative": "Daughter-in-law"},
+  {"TypeOfRelativeId_pk": 27, "TypeOfRelative": "Self"},
   {"TypeOfRelativeId_pk": 26, "TypeOfRelative": "Other"}
+
 ]

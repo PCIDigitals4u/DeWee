@@ -50,6 +50,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlin.String
 
 class LoginActivity : AppCompatActivity() {
     var PERMISSION_ALL = 1
@@ -417,7 +418,7 @@ class LoginActivity : AppCompatActivity() {
         // ✅ If SolarSolution is 1 or 4, return minimal version with mapped purchaseMode
         if (SolarSolution == 1 || SolarSolution == 4) {
             return CreditProfileEntity(
-                uuid =  uuid ?: UUID.randomUUID().toString(),
+                uuid = uuid ?: UUID.randomUUID().toString(),
                 purchaseMode = when (SolarSolution) {
                     1 -> "Pay full cash / online transfer"
                     4 -> "Exchange"
@@ -445,7 +446,7 @@ class LoginActivity : AppCompatActivity() {
                 emiAmount = null,
                 beneficiaryId = BeneficiaryId,
                 isExported = 1,
-                recordDateTime = SynDate?: dateString,
+                recordDateTime = SynDate ?: dateString,
                 AreYouAMemberofSHG = "",
                 DidYouTakeAnyLoanForSolarInstallation = "",
                 FromWhereDidYouTakeTheLoan = ""
@@ -485,7 +486,7 @@ class LoginActivity : AppCompatActivity() {
             attendMeetings = if (SHGMeetingsPresent == "1") "Yes" else "No",
             previousSHGLoan = if (LoanSHGPreviously == "1") "Yes" else "No",
             loanPurpose = LoanPurpose,
-            shgActiveLoan = when (SHGTaken?:"") {
+            shgActiveLoan = when (SHGTaken ?: "") {
                 "1" -> "Yes"
                 "2" -> "No"
                 "3" -> "Can't Say"
@@ -499,8 +500,8 @@ class LoginActivity : AppCompatActivity() {
             },
             needSupport = if (SHGFold == "1") "Yes" else "No",
             document = documentNamesCsv,
-            loanAmount = LoanAmount?:"",
-            initiationDate = LoanProcessDate?:"",
+            loanAmount = LoanAmount ?: "",
+            initiationDate = LoanProcessDate ?: "",
             disbursementDate = LoanDisbursementDate,
             loanOutcome = if (IsApprovedRejected == 2) "Rejected" else "Approved",
             applicationRejectedReason = when (ApplicationRejected) {
@@ -516,7 +517,7 @@ class LoginActivity : AppCompatActivity() {
             emiAmount = EMIAmount,
             beneficiaryId = BeneficiaryId,
             isExported = 1,
-            recordDateTime = SynDate?: dateString,
+            recordDateTime = SynDate ?: dateString,
             AreYouAMemberofSHG = "",
             DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation ?: "",
             FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan ?: ""
@@ -557,7 +558,7 @@ class LoginActivity : AppCompatActivity() {
             capacityProposed = CapacityInstallation.toString(),
             proposedBy = proposedBy,
             capacityInstalled = SolarPVInstalledkW.toString(),
-            recordDate = SynDate?: dateString,
+            recordDate = SynDate ?: dateString,
             isExported = 1,
             beneficiaryID = BeneficiaryId,
             TechnicalAssessment_Other = TechnicalAssessment_Other ?: ""
@@ -584,7 +585,7 @@ class LoginActivity : AppCompatActivity() {
             maintenanceDue = AnnualMaintenanceDue ?: "",
             customerContact = ServiceContact,
             handoverDate = CompletionDate,
-            recordDate = SynDate?: dateString,
+            recordDate = SynDate ?: dateString,
             isExported = 1, // Marked as synced
             beneficiaryID = BeneficiaryId,
             enterpriseImagePath = "",
@@ -594,7 +595,11 @@ class LoginActivity : AppCompatActivity() {
             NameofLocalProvider = NameofLocalProvider.toString(),
             Latitude = Latitude,
             Longitude = Longitude,
-            Location = Location
+            Location = Location,
+            ID = ID.toString(),
+            MonthlyAmountSaved = MonthlyAmountSaved,
+            UpdatedBy = UpdatedBy
+
         )
     }
 
