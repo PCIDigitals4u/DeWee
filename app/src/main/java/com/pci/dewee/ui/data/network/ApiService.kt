@@ -24,6 +24,15 @@ interface ApiService {
         @Field("JsonData") jsonData: String
     ): Call<ApiResponse>
 
+    @FormUrlEncoded
+    @POST("BeneficiaryJsonPostDataNew") // Replace with your actual endpoint
+    fun uploadBeneficiaryDataNew(
+        @Field("UserName") userName: String,
+        @Field("Password") password: String,
+        @Field("Version") version: String,
+        @Field("JsonData") jsonData: String
+    ): Call<ApiResponse>
+
     @POST("JsonPostEnterpiseImage")
     fun uploadEnterpriseImage(@Body request: ImageUploadModel): Call<ImageUploadResponse>
 

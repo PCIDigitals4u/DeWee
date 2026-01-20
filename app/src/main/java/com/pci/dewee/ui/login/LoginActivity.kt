@@ -137,17 +137,30 @@ class LoginActivity : AppCompatActivity() {
                                 repository.userLoginNewPhase2(
                                     loginRequestModel
                                 )
-                            if (authResponse != null) {
+                            if (!authResponse.Message.isNullOrEmpty()) {
 
-                                repository.saveDistrict(authResponse.District)
-                                repository.saveBlock(authResponse.Block)
-                                repository.saveState(authResponse.State)
-                                repository.saveUserMaster(authResponse.User)
-                                repository.saveGP(authResponse.GP)
-                                repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise)
-                                repository.saveLoanSourceCredtProfile(authResponse.LoanSource)
+                                if (authResponse.Message == "Invalid credentials.") {
+                                    // logout / session expire
+                                    toast("Invalid credentials, please login again")
+                                    DialogUtil.stopProgressDisplay()
+//                                    return@main
+                                }else{
+                                    toast("Server Error")
+                                    DialogUtil.stopProgressDisplay()
+                                }
+                            }
+                            else {
+
+
+                                repository.saveDistrict(authResponse.District!!)
+                                repository.saveBlock(authResponse.Block!!)
+                                repository.saveState(authResponse.State!!)
+                                repository.saveUserMaster(authResponse.User!!)
+                                repository.saveGP(authResponse.GP!!)
+                                repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
+                                repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
                                 authResponse.SuryaSakhi.let { list ->
-                                    val updatedList = list.map { it.copy(IsExported = 1) }
+                                    val updatedList = list!!.map { it.copy(IsExported = 1) }
                                     repository.saveSuryaSakhiLoginData(updatedList)
                                 }
 
@@ -158,7 +171,7 @@ class LoginActivity : AppCompatActivity() {
                                     }
                                     repository.saveBeneficaryMaster(authResponse.BFYD)
                                 }
-                                authResponse.CLFMeeting.forEach { item ->
+                                authResponse.CLFMeeting!!.forEach { item ->
                                     if (!item.uuid.isNullOrEmpty()) {
                                         item.isExported = 1
                                         repository.saveCLFInfo(item)
@@ -169,27 +182,28 @@ class LoginActivity : AppCompatActivity() {
                                         )
                                     }
                                 }
-                                authResponse.SolarShop.forEach { item ->
+                                authResponse.SolarShop!!.forEach { item ->
                                     item.isExported = 1
                                     repository.insertSolarData(item) // Save each item to the database
                                 }
-                                authResponse.Referral.forEach { item ->
+                                authResponse.Referral!!.forEach { item ->
                                     item.isExported = 1
                                     repository.saveReffralLocalData(item) // Save each item to the database
                                 }
 
-                                authResponse.CreditProfile.takeIf { it.isNotEmpty() }?.let { list ->
-                                    val creditEntities = list.map { it.toEntity() }
-                                    repository.insertLoanFormList(creditEntities) // Should accept List<CreditProfileEntity>
-                                }
+                                authResponse.CreditProfile.takeIf { it!!.isNotEmpty() }
+                                    ?.let { list ->
+                                        val creditEntities = list.map { it.toEntity() }
+                                        repository.insertLoanFormList(creditEntities) // Should accept List<CreditProfileEntity>
+                                    }
 
-                                authResponse.EnergyRequirement.takeIf { it.isNotEmpty() }
+                                authResponse.EnergyRequirement.takeIf { it!!.isNotEmpty() }
                                     ?.let { list ->
                                         val energyEntities = list.map { it.toEntity() }
                                         repository.insertEnergyRequirementsList(energyEntities) // Should accept List<EnergyRequirementEntity>
                                     }
 
-                                authResponse.InstallationCommission.takeIf { it.isNotEmpty() }
+                                authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
                                     ?.let { list ->
                                         val installEntities = list.map { it.toEntity() }
                                         repository.insertInstallmentsList(installEntities) // Should accept List<InstallationCommissionEntity>
@@ -207,9 +221,6 @@ class LoginActivity : AppCompatActivity() {
                                 Prefs.putString("userId", authResponse.User[0].Id)
                                 val intent = Intent(this, DashboardActivity::class.java)
                                 startActivity(intent)
-                            } else {
-                                DialogUtil.stopProgressDisplay()
-                                toast("Please try again")
                             }
                             /*} catch (e: Exception) {
                                 DialogUtil.stopProgressDisplay()

@@ -136,10 +136,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             binding.mainLayoutFull.visibility = View.GONE
             binding.layoutLoanSection.visibility = View.VISIBLE
         }
-        Coroutines.main {
 
-
-        }
 
         binding.radioLoanTaken.setOnCheckedChangeListener { _, checkedId ->
             if (checkedId == R.id.radioLoanYes) {
@@ -356,7 +353,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
                 binding.editLoanInitiationDate.setText(formattedDate)
             }, year, month, day)
-
+            datePicker.datePicker.maxDate = System.currentTimeMillis()
             datePicker.show()
         }
         binding.editDisbursementDate.setOnClickListener {
@@ -377,7 +374,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
                 binding.editDisbursementDate.setText(formattedDate)
             }, year, month, day)
-
+            datePicker.datePicker.maxDate = System.currentTimeMillis()
             datePicker.show()
         }
         binding.saveButton.setOnClickListener {
@@ -1243,7 +1240,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             binding.radioLoanTaken.check(
                 if (form.DidYouTakeAnyLoanForSolarInstallation == "Yes") R.id.radioLoanYes else R.id.radioLoanNo
             )
-            if (form.FromWhereDidYouTakeTheLoan != null && form.FromWhereDidYouTakeTheLoan!="")
+            if (form.FromWhereDidYouTakeTheLoan != null && form.FromWhereDidYouTakeTheLoan != "")
                 setSpinnerSelectionById(
                     binding.spinnerLoanSourceNoShg,
                     form.FromWhereDidYouTakeTheLoan.toInt()

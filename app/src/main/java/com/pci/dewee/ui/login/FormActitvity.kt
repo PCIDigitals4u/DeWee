@@ -38,6 +38,7 @@ import android.widget.RadioGroup
 import android.widget.RelativeLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.ActivityCompat
@@ -307,8 +308,39 @@ class FormActitvity : AppCompatActivity() {
                     SHGReceivedCIFFund = hasCifFund.toString(),
                     RepaymentHappening = isRepayment.toString(),
                     BankLinkageDone = isBankLinked.toString(),
-                    RegisterDate = binding!!.etRegisterDate.text.toString()
+                    RegisterDate = binding!!.etRegisterDate.text.toString(),
+                    YesNoEnterprisePwD =
+                        if (binding!!.rgDivyang.checkedRadioButtonId == R.id.rbYes) "Yes"
+                        else if (binding!!.rgDivyang.checkedRadioButtonId == R.id.rbNo) "No"
+                        else null,
 
+                    MonthlyBusinessRevenue =
+                        binding!!.monthlyincomeinput.text?.toString()?.takeIf { it.isNotBlank() },
+
+                    BusinessOperatingHistoryYear =
+                        binding!!.spinnerYearBusness.selectedItem
+                            ?.toString()
+                            ?.takeIf { it != "Select year" },
+
+                    BusinessOperatingHistoryTotalYear =
+                        binding!!.etTotalBusinessYears.text?.toString()?.takeIf { it.isNotBlank() },
+
+                    DailyOperatingDays =
+                        binding!!.etBusinessDays.text?.toString()?.takeIf { it.isNotBlank() },
+
+                    DailyOperatingHours =
+                        binding!!.etBusinessHours.text?.toString()?.takeIf { it.isNotBlank() },
+
+                    NoofEmployeesRegular =
+                        binding!!.etTotalPeople.text?.toString()?.takeIf { it.isNotBlank() },
+
+                    NoofPaidEmployees =
+                        binding!!.etPaidEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+
+                    NoofWomenEmployees =
+                        binding!!.etFemaleEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+                    EducationalAttainmentId = selectedEducationId,
+                    OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
                 )
 
 
@@ -425,7 +457,39 @@ class FormActitvity : AppCompatActivity() {
                         SHGReceivedCIFFund = hasCifFund.toString(),
                         RepaymentHappening = isRepayment.toString(),
                         BankLinkageDone = isBankLinked.toString(),
-                        RegisterDate = binding!!.etRegisterDate.text.toString()
+                        RegisterDate = binding!!.etRegisterDate.text.toString(),
+                        YesNoEnterprisePwD =
+                            if (binding!!.rgDivyang.checkedRadioButtonId == R.id.rbYes) "Yes"
+                            else if (binding!!.rgDivyang.checkedRadioButtonId == R.id.rbNo) "No"
+                            else null,
+
+                        MonthlyBusinessRevenue =
+                            binding!!.monthlyincomeinput.text?.toString()?.takeIf { it.isNotBlank() },
+
+                        BusinessOperatingHistoryYear =
+                            binding!!.spinnerYearBusness.selectedItem
+                                ?.toString()
+                                ?.takeIf { it != "Select year" },
+
+                        BusinessOperatingHistoryTotalYear =
+                            binding!!.etTotalBusinessYears.text?.toString()?.takeIf { it.isNotBlank() },
+
+                        DailyOperatingDays =
+                            binding!!.etBusinessDays.text?.toString()?.takeIf { it.isNotBlank() },
+
+                        DailyOperatingHours =
+                            binding!!.etBusinessHours.text?.toString()?.takeIf { it.isNotBlank() },
+
+                        NoofEmployeesRegular =
+                            binding!!.etTotalPeople.text?.toString()?.takeIf { it.isNotBlank() },
+
+                        NoofPaidEmployees =
+                            binding!!.etPaidEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+
+                        NoofWomenEmployees =
+                            binding!!.etFemaleEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+                        EducationalAttainmentId = selectedEducationId,
+                        OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
                     )
 
 
@@ -570,6 +634,44 @@ class FormActitvity : AppCompatActivity() {
             bindDistrictSpinner()
             reffralid = 0
         }
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+        val yearList = mutableListOf<String>()
+
+        yearList.add("Select Year")   // 👈 first item
+
+        for (year in 1900..(currentYear + 1)) {
+            yearList.add(year.toString())
+        }
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_list_item_1,
+            yearList
+        )
+
+        binding!!.spinnerYearBusness.setAdapter(adapter)
+        val educationList = listOf(
+            "शिक्षा स्तर चुनें",
+            "कोई औपचारिक शिक्षा नहीं / कभी स्कूल नहीं गए",
+            "प्राइमरी स्कूल (कक्षा 1-5) गए, लेकिन पूरा नहीं किया",
+            "प्राइमरी स्कूल (कक्षा 5) पूरा किया",
+            "मिडिल स्कूल (कक्षा 6-8) गए, लेकिन पूरा नहीं किया",
+            "मिडिल स्कूल (कक्षा 8) पूरा किया",
+            "सेकेंडरी स्कूल (कक्षा 9-10) गए, लेकिन पूरा नहीं किया",
+            "सेकेंडरी स्कूल (कक्षा 10 / SSC / मैट्रिकुलेशन) पूरा किया",
+            "हायर सेकेंडरी (कक्षा 11-12) गए, लेकिन पूरा नहीं किया",
+            "हायर सेकेंडरी (कक्षा 12 / HSC / इंटरमीडिएट) पूरा किया",
+            "यूनिवर्सिटी/कॉलेज गए, लेकिन डिग्री पूरी नहीं की",
+            "बैचलर डिग्री (BA, BSc, BCom, BTech, आदि) पूरी की",
+            "पोस्टग्रेजुएट डिग्री (MA, MSc, MBA, MTech, आदि) पूरी की",
+            "अन्य औपचारिक शिक्षा"
+        )
+        val adapterEducation = ArrayAdapter(
+            this,
+            android.R.layout.simple_list_item_1,
+            educationList
+        )
+        adapter.setDropDownViewResource(android.R.layout.simple_list_item_1)
+        binding!!.spinnerEducation.adapter = adapterEducation
         binding?.shgNetworkLayout?.visibility = View.GONE
         binding!!.radioSHGMember.setOnCheckedChangeListener { _, checkedId ->
             when (checkedId) {
@@ -610,6 +712,38 @@ class FormActitvity : AppCompatActivity() {
             binding!!.avragecapacityofdg.setText(editBenefisheryData!!.DGAverageExpense)
             binding!!.typeofMotor.setText(editBenefisheryData!!.IfYesTypeofMotor)
             binding!!.seconderymobileno.setText(editBenefisheryData!!.WhatsAppMobileNo)
+
+
+            // new feild
+            binding!!.monthlyincomeinput.setText(editBenefisheryData?.MonthlyBusinessRevenue ?: "")
+            binding!!.etTotalBusinessYears.setText(editBenefisheryData?.BusinessOperatingHistoryTotalYear ?: "")
+            binding!!.etBusinessDays.setText(editBenefisheryData?.DailyOperatingDays ?: "")
+            binding!!.etBusinessHours.setText(editBenefisheryData?.DailyOperatingHours ?: "")
+            binding!!.etTotalPeople.setText(editBenefisheryData?.NoofEmployeesRegular ?: "")
+            binding!!.etPaidEmployees.setText(editBenefisheryData?.NoofPaidEmployees ?: "")
+            binding!!.etFemaleEmployees.setText(editBenefisheryData?.NoofWomenEmployees ?: "")
+            binding!!.spinnerEducation.setSelection(editBenefisheryData?.EducationalAttainmentId ?: 0)
+
+            if (editBenefisheryData!!.EducationalAttainmentId == 13) {
+                binding!!.etOtherEducation.setText(editBenefisheryData!!.OtherEducationalAttainment)
+                binding!!.etOtherEducation.visibility = View.VISIBLE
+            }
+            when (editBenefisheryData?.YesNoEnterprisePwD) {
+                "Yes" -> binding!!.rgDivyang.check(R.id.rbYes)
+                "No" -> binding!!.rgDivyang.check(R.id.rbNo)
+                else -> binding!!.rgDivyang.clearCheck()
+            }
+
+
+// -------------------- BUSINESS START YEAR SPINNER --------------------
+            editBenefisheryData?.BusinessOperatingHistoryYear?.let { year ->
+                val position = yearList.indexOf(year)
+                if (position >= 0) {
+                    binding!!.spinnerYearBusness.setSelection(position)
+                }
+            }
+
+            // old one
 
             // Gender radio buttons
             if (editBenefisheryData!!.EnterpriseOwner_Gender == "Male") {
@@ -675,7 +809,8 @@ class FormActitvity : AppCompatActivity() {
                     binding!!.radioGroupBankLinkage.check(R.id.radioBankLinkageYes)
                 else
                     binding!!.radioGroupBankLinkage.check(R.id.radioBankLinkageNo)
-            } else
+            }
+            else
                 binding!!.radioSHGMember.check(R.id.shgmemberNo)
 
 //            // Dropdowns / Spinners (set selected values)
@@ -690,14 +825,82 @@ class FormActitvity : AppCompatActivity() {
                 binding!!.seconderymobileno.isEnabled = true
             }
             adarImageName = editBenefisheryData!!.EnterprisePhotoPath.toString()
+            reffralid = editBenefisheryData!!.ReferralId
             binding!!.imvGeoTagDisplay.setImageBitmap(fetchImageBase64(editBenefisheryData!!.EnterprisePhotoPath.toString()))
         } else {
             uploadUuid = UUID.randomUUID().toString()
         }
+        binding!!.imgInfoMonthlyIncome.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("मासिक बिक्री की जानकारी / Monthly Sales Info")
+                .setMessage(
+                    "• अगर आपको सही रूपए का पक्का पता नहीं है, तो कृपया एक अनुमान बताएं।\n" +
+                            "[फील्ड स्टाफ: सबसे हाल ही में पूरे हुए महीने के बारे में पूछें]\n" +
+                            "(जैसे, अगर नवंबर में इंटरव्यू ले रहे हैं, तो अक्टूबर के बारे में पूछें)\n\n" +
+                            "• अगर उत्तरदाता को उस महीने का याद नहीं है, तो पूछें:\n" +
+                            "\"एक आम महीने में, अनुमानित कितनी बिक्री होती है?\"\n\n" +
+                            "-----------------------------\n\n" +
+                            "• If you are unsure of the exact amount, please provide your best estimate.\n" +
+                            "[Field Staff: Ask for the most recently completed month]\n" +
+                            "(e.g., if interviewing in November, ask about October)\n\n" +
+                            "• If the respondent cannot recall the specific month, ask:\n" +
+                            "\"In a typical month, what is the approximate sale?\""
+                )
+                .setPositiveButton("OK", null)
+                .show()
+        }
 
 
+        binding!!.imgInfoBusinessYears.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("जानकारी")
+                .setMessage(
+                    "केवल कुल साल दर्ज करें।\n\n" +
+                            "वर्तमान वर्ष और इस वर्ष के महीनों को शामिल न करें।"
+                )
+                .setPositiveButton("ठीक है", null)
+                .show()
+        }
+        binding!!.imgEducationInfo.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("जानकारी")
+                .setMessage(
+                    "“पूरी की” का मतलब है कि आपने वह स्तर पूरा कर लिया है और " +
+                            "आपको सर्टिफिकेट मिला है या आप अगले स्तर पर चले गए हैं।"
+                )
+                .setPositiveButton("ठीक है", null)
+                .show()
+        }
+
+        binding!!.spinnerEducation.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>,
+                view: View?,
+                position: Int,
+                id: Long
+            ) {
+                if (position == 0) {
+                    selectedEducationId = null
+                    binding!!.layoutOtherEducation.visibility = View.GONE
+                    return
+                }
+
+                // ID = spinner position
+                selectedEducationId = position
+                if (educationList[position] == "अन्य औपचारिक शिक्षा") {
+                    binding!!.layoutOtherEducation.visibility = View.VISIBLE
+                } else {
+                    binding!!.layoutOtherEducation.visibility = View.GONE
+                    binding!!.etOtherEducation.setText("")
+                    otherEducationText = null
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
     }
-
+    var selectedEducationId: Int? = null
+    var otherEducationText: String? = null
     private fun loadImageFromPath(imagePath: String?) {
         if (!imagePath.isNullOrEmpty()) {
             val file = File(imagePath)
@@ -745,7 +948,7 @@ class FormActitvity : AppCompatActivity() {
         }
     }
 
-    var reffralid = 0
+    var reffralid: Int? = 0
     private fun getVersionReturn(): String {
         return try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -1993,7 +2196,11 @@ class FormActitvity : AppCompatActivity() {
                 scrollToView(binding!!.etshgyear)
                 return false
             } else binding!!.shgYearLayout.error = null
-
+            if (binding!!.pariwarmesadhya.text.isNullOrBlank()) {
+                binding!!.nameofshgmemberLayout.error = "Name of SHG Member in family is required"
+                scrollToView(binding!!.nameofshgmemberLayout)
+                return false
+            } else binding!!.nameofshgmemberLayout.error = null
             if (binding!!.etVOName.text.isNullOrBlank()) {
                 binding!!.voLayout.error = "VO Name is required"
                 scrollToView(binding!!.etVOName)
@@ -2024,11 +2231,7 @@ class FormActitvity : AppCompatActivity() {
             scrollToView(binding!!.typeofenterpriseother)
             return false
         }
-        if (binding!!.pariwarmesadhya.text.isNullOrBlank()) {
-            binding!!.nameofshgmemberLayout.error = "Please enter the type of enterprise"
-            scrollToView(binding!!.nameofshgmemberLayout)
-            return false
-        } else binding!!.nameofshgmemberLayout.error = null
+
         if (binding!!.nameofowner.text.isNullOrBlank()) {
             binding!!.nameofownerLayout.error = "Owner Name is required"
             scrollToView(binding!!.nameofownerLayout)
@@ -2188,6 +2391,93 @@ class FormActitvity : AppCompatActivity() {
             showToast("Please upload a photo")
             scrollToView(binding!!.saveButton) // or image container
             return false
+        }
+
+        if (binding!!.rgDivyang.checkedRadioButtonId == -1) {
+            Toast.makeText(this, "कृपया दिव्यांग से संबंधित विकल्प चुनें", Toast.LENGTH_SHORT).show()
+            return false
+        }
+
+        // 2️⃣ Monthly Income
+        if (binding!!.monthlyincomeinput.text.isNullOrBlank()) {
+            binding!!.layoutAMonthlyIncome.error = "यह फ़ील्ड अनिवार्य है"
+            binding!!.monthlyincomeinput.requestFocus()
+            return false
+        } else {
+            binding!!.layoutAMonthlyIncome.error = null
+        }
+
+        // 3️⃣ Business Start Year Spinner
+        if (binding!!.spinnerYearBusness.selectedItemPosition == 0) {
+            Toast.makeText(this, "कृपया बिज़नेस शुरू करने का वर्ष चुनें", Toast.LENGTH_SHORT).show()
+            binding!!.spinnerYearBusness.requestFocus()
+            return false
+        }
+
+        // 4️⃣ Total Business Years
+        if (binding!!.etTotalBusinessYears.text.isNullOrBlank()) {
+            binding!!.etTotalBusinessYears.error = "यह फ़ील्ड अनिवार्य है"
+            binding!!.etTotalBusinessYears.requestFocus()
+            return false
+        }
+
+        val days = binding!!.etBusinessDays.text.toString().toIntOrNull()
+        if (days == null || days !in 0..7) {
+            binding!!.etBusinessDays.error = "मान्य मान 0 से 7 के बीच दर्ज करें"
+            return false
+        }
+
+// Hours validation
+        val hours = binding!!.etBusinessHours.text.toString().toDoubleOrNull()
+        if (hours == null || hours <= 0 || hours > 24) {
+            binding!!.etBusinessHours.error = "कृपया 1 से 24 घंटे के बीच मान दर्ज करें"
+            return false
+        }
+        // 5️⃣ Total People
+        if (binding!!.etTotalPeople.text.isNullOrBlank()) {
+            binding!!.layoutTotalPeople.error = "यह फ़ील्ड अनिवार्य है"
+            binding!!.etTotalPeople.requestFocus()
+            return false
+        } else {
+            binding!!.layoutTotalPeople.error = null
+        }
+
+
+        // 6️⃣ Paid Employees
+        if (binding!!.etPaidEmployees.text.isNullOrBlank()) {
+            binding!!.layoutPaidEmployees.error = "यह फ़ील्ड अनिवार्य है"
+            binding!!.etPaidEmployees.requestFocus()
+            return false
+        } else {
+            binding!!.layoutPaidEmployees.error = null
+        }
+
+        // 7️⃣ Female Employees
+        if (binding!!.etFemaleEmployees.text.isNullOrBlank()) {
+            binding!!.layoutFemaleEmployees.error = "यह फ़ील्ड अनिवार्य है"
+            binding!!.etFemaleEmployees.requestFocus()
+            return false
+        } else {
+            binding!!.layoutFemaleEmployees.error = null
+        }
+
+        // 8️⃣ Education Spinner
+        if (binding!!.spinnerEducation.selectedItemPosition == 0) {
+            Toast.makeText(this, "कृपया शिक्षा स्तर चुनें", Toast.LENGTH_SHORT).show()
+            binding!!.spinnerEducation.requestFocus()
+            return false
+        }
+
+        // 9️⃣ Other Education (Conditional Mandatory)
+        val selectedEducation = binding!!.spinnerEducation.selectedItem.toString()
+        if (selectedEducation == "अन्य औपचारिक शिक्षा") {
+            if (binding!!.etOtherEducation.text.isNullOrBlank()) {
+                binding!!.layoutOtherEducation.error = "कृपया अन्य शिक्षा दर्ज करें"
+                binding!!.etOtherEducation.requestFocus()
+                return false
+            } else {
+                binding!!.layoutOtherEducation.error = null
+            }
         }
 
         return true

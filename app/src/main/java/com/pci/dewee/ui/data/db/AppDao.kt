@@ -243,10 +243,10 @@ ORDER BY
     @Query("SELECT * FROM TblBeneficiary WHERE uuid = :id")
     suspend fun getBeneficiaryById(id: String): TblBeneficiary?
 
-    @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryId and isExported = 1 LIMIT 1")
+    @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryId  LIMIT 1")
     suspend fun getByBeneficiaryIdChecckForInstl(beneficiaryId: String): EnergyRequirnmentRoom?
 
-    @Query("SELECT * FROM credit_profile WHERE beneficiaryID = :beneficiaryId and isExported = 1 LIMIT 1")
+    @Query("SELECT * FROM credit_profile WHERE beneficiaryID = :beneficiaryId  LIMIT 1")
     suspend fun getCreditProfileDataById(beneficiaryId: String): CreditProfileEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)  // ABORT to respect your unique constraint

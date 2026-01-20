@@ -163,12 +163,12 @@ class GPAddActivity : AppCompatActivity() {
                                                     )
                                                 if (authResponse != null) {
 
-                                                    repository.saveDistrict(authResponse.District)
-                                                    repository.saveBlock(authResponse.Block)
-                                                    repository.saveGP(authResponse.GP)
-                                                    repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise)
+                                                    repository.saveDistrict(authResponse.District!!)
+                                                    repository.saveBlock(authResponse.Block!!)
+                                                    repository.saveGP(authResponse.GP!!)
+                                                    repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
                                                     repository.saveLoanSourceCredtProfile(
-                                                        authResponse.LoanSource
+                                                        authResponse.LoanSource!!
                                                     )
                                                 }
                                                 DialogUtilNew.stopProgressDisplayNew(

@@ -32,14 +32,11 @@ import id.zelory.compressor.Compressor
 import id.zelory.compressor.constraint.quality
 import id.zelory.compressor.constraint.size
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+
 
 class TblBeneficiaryAdapter(
     private val repository: Repository,
@@ -107,7 +104,7 @@ class TblBeneficiaryAdapter(
                                         "beneficiary_data_${beneficiary.PrimaryMobileNo}.json"
                                     )
                                     val dataResponse = withContext(Dispatchers.IO) {
-                                        RetrofitClient.instance.uploadBeneficiaryData(
+                                        RetrofitClient.instance.uploadBeneficiaryDataNew(
                                             Prefs.getString("username"),
                                             Prefs.getString("password"),
                                             getVersionReturn(),

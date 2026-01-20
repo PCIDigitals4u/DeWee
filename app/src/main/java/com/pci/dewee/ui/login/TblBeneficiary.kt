@@ -140,7 +140,18 @@ data class TblBeneficiary(
     var SHGReceivedCIFFund: String? = null,
     var RepaymentHappening: String? = null,
     var BankLinkageDone: String? = null,
-    var RegisterDate: String? = null
+    var RegisterDate: String? = null,
+    val YesNoEnterprisePwD: String?,                 // Yes / No
+    val MonthlyBusinessRevenue: String?,             // Amount
+    val BusinessOperatingHistoryYear: String?,       // Start Year
+    val BusinessOperatingHistoryTotalYear: String?,  // Total Years
+    val DailyOperatingDays: String?,                 // 0–7
+    val DailyOperatingHours: String?,                // Hours per day
+    val NoofEmployeesRegular: String?,               // Total employees
+    val NoofPaidEmployees: String?,                  // Paid employees
+    val NoofWomenEmployees: String?,
+    var EducationalAttainmentId: Int? = null,
+    var OtherEducationalAttainment: String? = null
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0
