@@ -14,6 +14,7 @@ import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
+import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
@@ -293,5 +294,11 @@ ORDER BY
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMeeting(meeting: MeetingSessionHeldEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllEducationData(list: List<EducationalAttainmentEntity>)
+
+    @Query("SELECT * FROM EducationalAttainment ORDER BY EducationalAttainmentId ASC")
+    suspend fun getAllEducationData(): List<EducationalAttainmentEntity>
 
 }

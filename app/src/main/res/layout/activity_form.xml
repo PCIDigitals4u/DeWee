@@ -1204,42 +1204,82 @@
                         android:text="नहीं" />
                 </RadioGroup>
                 <!--monthly income question1-->
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="5dp">
+                    android:layout_margin="5dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layoutAMonthlyIncome"
-                        android:layout_width="0dp"
+                    <!-- Input Field -->
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:hint="पिछले पूरे महीने में (1-30 या 31 तक), इस बिज़नेस से कुल अनुमानित बिक्री कितनी थी?*"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@+id/imgInfoMonthlyIncome"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintBottom_toBottomOf="parent">
+                        android:layout_margin="5dp"
+                        android:layout_marginTop="8dp"
+                        android:text="मासिक कुल बिक्री(Monthly Business Revenue )"
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/monthlyincomeinput"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="numberDecimal"/>
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- INFO ICON -->
+                    <!-- Info Icon -->
                     <ImageView
                         android:id="@+id/imgInfoMonthlyIncome"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:layout_marginStart="5dp"
-                        android:src="@drawable/ic_info"
                         android:clickable="true"
                         android:focusable="true"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/layoutAMonthlyIncome"
-                        app:layout_constraintBottom_toBottomOf="@id/layoutAMonthlyIncome"/>
+                        android:src="@drawable/ic_info" />
+                </LinearLayout>
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutAMonthlyIncome"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:hint="पिछले पूरे महीने में (1-30 या 31 तक), इस बिज़नेस से कुल अनुमानित बिक्री कितनी थी?*">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/monthlyincomeinput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:maxLength="6" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- INFO ICON -->
+
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- Input Field -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp"
+                        android:layout_marginTop="8dp"
+                        android:text="बिज़नेस ऑपरेटिंग हिस्ट्री(Business Operating History)"
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
+
+                    <!-- Info Icon -->
+                    <ImageView
+                        android:id="@+id/imgInfoBusnessOpratingyear"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="8dp"
+                        android:clickable="true"
+                        android:contentDescription="Info"
+                        android:focusable="true"
+                        android:src="@drawable/ic_info" />
+                </LinearLayout>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -1256,27 +1296,37 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="4dp"
                     android:background="@drawable/spinner_bg" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:hint="पिछले कितने वर्षों से आप बिज़नेस चला रहे हैं? *">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etTotalBusinessYears"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="3" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <!-- Input Field -->
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="पिछले कितने वर्षों से आप बिज़नेस चला रहे हैं? *">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etTotalBusinessYears"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="number"
-                            android:maxLength="2" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_margin="5dp"
+                        android:layout_marginTop="8dp"
+                        android:text="रोज़ाना काम के घंटे(Daily Operating Hours)"
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
 
                     <!-- Info Icon -->
                     <ImageView
@@ -1284,11 +1334,12 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:layout_marginStart="8dp"
-                        android:src="@drawable/ic_info"
-                        android:contentDescription="Info"
                         android:clickable="true"
-                        android:focusable="true" />
+                        android:contentDescription="Info"
+                        android:focusable="true"
+                        android:src="@drawable/ic_info" />
                 </LinearLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutBusinessDays"
                     android:layout_width="match_parent"
@@ -1303,6 +1354,7 @@
                         android:inputType="number"
                         android:maxLength="1" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutBusinessHours"
                     android:layout_width="match_parent"
@@ -1316,6 +1368,35 @@
                         android:layout_height="wrap_content"
                         android:inputType="numberDecimal" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- Input Field -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp"
+                        android:layout_marginTop="8dp"
+                        android:text="कर्मचारियों की संख्या(Number of Employees)"
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
+
+                    <!-- Info Icon -->
+                    <ImageView
+                        android:id="@+id/imgInfoKarmchari"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="8dp"
+                        android:clickable="true"
+                        android:contentDescription="Info"
+                        android:focusable="true"
+                        android:src="@drawable/ic_info" />
+                </LinearLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutTotalPeople"
@@ -1331,6 +1412,7 @@
                         android:inputType="number"
                         android:maxLength="2" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutPaidEmployees"
                     android:layout_width="match_parent"
@@ -1345,6 +1427,7 @@
                         android:inputType="number"
                         android:maxLength="2" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutFemaleEmployees"
                     android:layout_width="match_parent"
@@ -1359,6 +1442,7 @@
                         android:inputType="number"
                         android:maxLength="2" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -1369,8 +1453,8 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:id="@+id/tvEducationQuestion"
@@ -1378,18 +1462,17 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="आपने किस स्तर तक की पढ़ाई पूरी की है?"
-                            android:textSize="16sp"
-                             />
+                            android:textSize="16sp" />
 
                         <!-- Info Icon -->
                         <ImageView
                             android:id="@+id/imgEducationInfo"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
-                            android:src="@drawable/ic_info"
-                            android:contentDescription="Info"
                             android:clickable="true"
-                            android:focusable="true" />
+                            android:contentDescription="Info"
+                            android:focusable="true"
+                            android:src="@drawable/ic_info" />
                     </LinearLayout>
 
                     <Spinner
@@ -1397,7 +1480,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_margin="5dp"
-                        android:background="@drawable/spinner_bg"/>
+                        android:background="@drawable/spinner_bg" />
 
                     <!-- Other Education Input -->
                     <com.google.android.material.textfield.TextInputLayout
@@ -1405,8 +1488,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:visibility="gone"
-                        android:hint="अन्य औपचारिक शिक्षा (पूरा लिखें)">
+                        android:hint="अन्य औपचारिक शिक्षा (पूरा लिखें)"
+                        android:visibility="gone">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOtherEducation"

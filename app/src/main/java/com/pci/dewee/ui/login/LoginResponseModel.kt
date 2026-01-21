@@ -26,5 +26,6 @@ data class LoginResponseModel(
     val InstallationCommission: List<InstallationCommissionResponse>?=null,
     val SuryaSakhi: List<SuryaSakhiRoomEntity>?=null,
     val LoanSource: List<LoanSourceRoomCredit>?=null,
+    val EducationalAttainment: List<EducationalAttainmentEntity>?=null,
     val Message: String? = null,
 )

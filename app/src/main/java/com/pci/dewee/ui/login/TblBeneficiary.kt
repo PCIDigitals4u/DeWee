@@ -141,15 +141,16 @@ data class TblBeneficiary(
     var RepaymentHappening: String? = null,
     var BankLinkageDone: String? = null,
     var RegisterDate: String? = null,
+
     val YesNoEnterprisePwD: String?,                 // Yes / No
-    val MonthlyBusinessRevenue: String?,             // Amount
-    val BusinessOperatingHistoryYear: String?,       // Start Year
-    val BusinessOperatingHistoryTotalYear: String?,  // Total Years
-    val DailyOperatingDays: String?,                 // 0–7
-    val DailyOperatingHours: String?,                // Hours per day
-    val NoofEmployeesRegular: String?,               // Total employees
-    val NoofPaidEmployees: String?,                  // Paid employees
-    val NoofWomenEmployees: String?,
+    val MonthlyBusinessRevenue: Float?,             // Amount
+    val BusinessOperatingHistoryYear: Int?,       // Start Year
+    val BusinessOperatingHistoryTotalYear: Float?,  // Total Years
+    val DailyOperatingDays: Int?,                 // 0–7
+    val DailyOperatingHours: Float?,                // Hours per day
+    val NoofEmployeesRegular: Int?,               // Total employees
+    val NoofPaidEmployees: Int?,                  // Paid employees
+    val NoofWomenEmployees: Int?,
     var EducationalAttainmentId: Int? = null,
     var OtherEducationalAttainment: String? = null
 ) : Serializable {

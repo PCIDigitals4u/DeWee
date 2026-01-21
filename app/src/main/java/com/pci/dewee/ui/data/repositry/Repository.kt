@@ -17,6 +17,7 @@ import com.pci.dewee.ui.data.network.SafeApiRequest
 import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.District
+import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
@@ -57,6 +58,9 @@ class Repository(
     suspend fun saveGP(user: List<GP>) = db.getDao().saveGP(user)
     suspend fun saveTypeOfEnterprise(user: List<TypeOfEnterPrise>) =
         db.getDao().saveTypeOfEnterprise(user)
+
+    suspend fun saveEducationData(user: List<EducationalAttainmentEntity>) =
+        db.getDao().insertAllEducationData(user)
 
     suspend fun saveLoanSourceCredtProfile(user: List<LoanSourceRoomCredit>) =
         db.getDao().saveLoanSourceCredtProfile(user)
@@ -399,4 +403,9 @@ class Repository(
 
     suspend fun insertMeeting(meeting: MeetingSessionHeldEntity) =
         db.getDao().insertMeeting(meeting)
+
+    suspend fun getEducationList(): List<EducationalAttainmentEntity> {
+        return db.getDao().getAllEducationData()
+    }
+
 }

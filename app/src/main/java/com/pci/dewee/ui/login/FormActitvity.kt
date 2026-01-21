@@ -315,30 +315,52 @@ class FormActitvity : AppCompatActivity() {
                         else null,
 
                     MonthlyBusinessRevenue =
-                        binding!!.monthlyincomeinput.text?.toString()?.takeIf { it.isNotBlank() },
+                        binding!!.monthlyincomeinput.text
+                            ?.toString()
+                            ?.trim()
+                            ?.toFloatOrNull(),        // Float?
 
                     BusinessOperatingHistoryYear =
                         binding!!.spinnerYearBusness.selectedItem
                             ?.toString()
-                            ?.takeIf { it != "Select year" },
+                            ?.takeIf { it != "Select year" }
+                            ?.toIntOrNull(),          // Int?
 
                     BusinessOperatingHistoryTotalYear =
-                        binding!!.etTotalBusinessYears.text?.toString()?.takeIf { it.isNotBlank() },
+                        binding!!.etTotalBusinessYears.text
+                            ?.toString()
+                            ?.trim()
+                            ?.toFloatOrNull(),        // Float?
 
                     DailyOperatingDays =
-                        binding!!.etBusinessDays.text?.toString()?.takeIf { it.isNotBlank() },
+                        binding!!.etBusinessDays.text
+                            ?.toString()
+                            ?.trim()
+                            ?.toIntOrNull(),          // Int? (0–7)
 
                     DailyOperatingHours =
-                        binding!!.etBusinessHours.text?.toString()?.takeIf { it.isNotBlank() },
+                        binding!!.etBusinessHours.text
+                            ?.toString()
+                            ?.trim()
+                            ?.toFloatOrNull(),        // Float?
 
                     NoofEmployeesRegular =
-                        binding!!.etTotalPeople.text?.toString()?.takeIf { it.isNotBlank() },
+                        binding!!.etTotalPeople.text
+                            ?.toString()
+                            ?.trim()
+                            ?.toIntOrNull(),          // Int?
 
                     NoofPaidEmployees =
-                        binding!!.etPaidEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+                        binding!!.etPaidEmployees.text
+                            ?.toString()
+                            ?.trim()
+                            ?.toIntOrNull(),          // Int?
 
                     NoofWomenEmployees =
-                        binding!!.etFemaleEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+                        binding!!.etFemaleEmployees.text
+                            ?.toString()
+                            ?.trim()
+                            ?.toIntOrNull()  ,
                     EducationalAttainmentId = selectedEducationId,
                     OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
                 )
@@ -464,30 +486,52 @@ class FormActitvity : AppCompatActivity() {
                             else null,
 
                         MonthlyBusinessRevenue =
-                            binding!!.monthlyincomeinput.text?.toString()?.takeIf { it.isNotBlank() },
+                            binding!!.monthlyincomeinput.text
+                                ?.toString()
+                                ?.trim()
+                                ?.toFloatOrNull(),        // Float?
 
                         BusinessOperatingHistoryYear =
                             binding!!.spinnerYearBusness.selectedItem
                                 ?.toString()
-                                ?.takeIf { it != "Select year" },
+                                ?.takeIf { it != "Select year" }
+                                ?.toIntOrNull(),          // Int?
 
                         BusinessOperatingHistoryTotalYear =
-                            binding!!.etTotalBusinessYears.text?.toString()?.takeIf { it.isNotBlank() },
+                            binding!!.etTotalBusinessYears.text
+                                ?.toString()
+                                ?.trim()
+                                ?.toFloatOrNull(),        // Float?
 
                         DailyOperatingDays =
-                            binding!!.etBusinessDays.text?.toString()?.takeIf { it.isNotBlank() },
+                            binding!!.etBusinessDays.text
+                                ?.toString()
+                                ?.trim()
+                                ?.toIntOrNull(),          // Int? (0–7)
 
                         DailyOperatingHours =
-                            binding!!.etBusinessHours.text?.toString()?.takeIf { it.isNotBlank() },
+                            binding!!.etBusinessHours.text
+                                ?.toString()
+                                ?.trim()
+                                ?.toFloatOrNull(),        // Float?
 
                         NoofEmployeesRegular =
-                            binding!!.etTotalPeople.text?.toString()?.takeIf { it.isNotBlank() },
+                            binding!!.etTotalPeople.text
+                                ?.toString()
+                                ?.trim()
+                                ?.toIntOrNull(),          // Int?
 
                         NoofPaidEmployees =
-                            binding!!.etPaidEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+                            binding!!.etPaidEmployees.text
+                                ?.toString()
+                                ?.trim()
+                                ?.toIntOrNull(),          // Int?
 
                         NoofWomenEmployees =
-                            binding!!.etFemaleEmployees.text?.toString()?.takeIf { it.isNotBlank() },
+                            binding!!.etFemaleEmployees.text
+                                ?.toString()
+                                ?.trim()
+                                ?.toIntOrNull()  ,
                         EducationalAttainmentId = selectedEducationId,
                         OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
                     )
@@ -649,29 +693,39 @@ class FormActitvity : AppCompatActivity() {
         )
 
         binding!!.spinnerYearBusness.setAdapter(adapter)
-        val educationList = listOf(
-            "शिक्षा स्तर चुनें",
-            "कोई औपचारिक शिक्षा नहीं / कभी स्कूल नहीं गए",
-            "प्राइमरी स्कूल (कक्षा 1-5) गए, लेकिन पूरा नहीं किया",
-            "प्राइमरी स्कूल (कक्षा 5) पूरा किया",
-            "मिडिल स्कूल (कक्षा 6-8) गए, लेकिन पूरा नहीं किया",
-            "मिडिल स्कूल (कक्षा 8) पूरा किया",
-            "सेकेंडरी स्कूल (कक्षा 9-10) गए, लेकिन पूरा नहीं किया",
-            "सेकेंडरी स्कूल (कक्षा 10 / SSC / मैट्रिकुलेशन) पूरा किया",
-            "हायर सेकेंडरी (कक्षा 11-12) गए, लेकिन पूरा नहीं किया",
-            "हायर सेकेंडरी (कक्षा 12 / HSC / इंटरमीडिएट) पूरा किया",
-            "यूनिवर्सिटी/कॉलेज गए, लेकिन डिग्री पूरी नहीं की",
-            "बैचलर डिग्री (BA, BSc, BCom, BTech, आदि) पूरी की",
-            "पोस्टग्रेजुएट डिग्री (MA, MSc, MBA, MTech, आदि) पूरी की",
-            "अन्य औपचारिक शिक्षा"
-        )
-        val adapterEducation = ArrayAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            educationList
-        )
-        adapter.setDropDownViewResource(android.R.layout.simple_list_item_1)
-        binding!!.spinnerEducation.adapter = adapterEducation
+        Coroutines.main {
+            educationEntityList =
+                repository.getEducationList() as ArrayList<EducationalAttainmentEntity>
+
+            educationEntityList!!.add(0,EducationalAttainmentEntity(0,"","शिक्षा स्तर चुनें"))
+
+
+// First default item
+
+
+// Add DB values
+//            spinnerList.addAll(
+//                educationEntityList!!.map { entity ->
+//                    entity.EducationalAttainmentHindi
+//                        ?: entity.EducationalAttainmentEng
+//                        ?: ""
+//                }
+//            )
+            val adapterEducation = ArrayAdapter(
+                this,
+                android.R.layout.simple_list_item_1,
+                educationEntityList as ArrayList
+            )
+            adapter.setDropDownViewResource(android.R.layout.simple_list_item_1)
+            binding!!.spinnerEducation.adapter = adapterEducation
+            if (editBenefisheryData != null) {
+                val position =
+                    educationEntityList!!.indexOfFirst { it.EducationalAttainmentId == editBenefisheryData!!.EducationalAttainmentId }
+                binding!!.spinnerEducation.setSelection(position)
+            }
+        }
+
+
         binding?.shgNetworkLayout?.visibility = View.GONE
         binding!!.radioSHGMember.setOnCheckedChangeListener { _, checkedId ->
             when (checkedId) {
@@ -715,14 +769,37 @@ class FormActitvity : AppCompatActivity() {
 
 
             // new feild
-            binding!!.monthlyincomeinput.setText(editBenefisheryData?.MonthlyBusinessRevenue ?: "")
-            binding!!.etTotalBusinessYears.setText(editBenefisheryData?.BusinessOperatingHistoryTotalYear ?: "")
-            binding!!.etBusinessDays.setText(editBenefisheryData?.DailyOperatingDays ?: "")
-            binding!!.etBusinessHours.setText(editBenefisheryData?.DailyOperatingHours ?: "")
-            binding!!.etTotalPeople.setText(editBenefisheryData?.NoofEmployeesRegular ?: "")
-            binding!!.etPaidEmployees.setText(editBenefisheryData?.NoofPaidEmployees ?: "")
-            binding!!.etFemaleEmployees.setText(editBenefisheryData?.NoofWomenEmployees ?: "")
-            binding!!.spinnerEducation.setSelection(editBenefisheryData?.EducationalAttainmentId ?: 0)
+            binding!!.monthlyincomeinput.setText(
+                editBenefisheryData?.MonthlyBusinessRevenue?.toString() ?: ""
+            )
+
+            binding!!.etTotalBusinessYears.setText(
+                editBenefisheryData?.BusinessOperatingHistoryTotalYear
+                    ?.toInt()
+                    ?.toString()
+                    ?: ""
+            )
+
+            binding!!.etBusinessDays.setText(
+                editBenefisheryData?.DailyOperatingDays?.toString() ?: ""
+            )
+
+            binding!!.etBusinessHours.setText(
+                editBenefisheryData?.DailyOperatingHours?.toString() ?: ""
+            )
+
+            binding!!.etTotalPeople.setText(
+                editBenefisheryData?.NoofEmployeesRegular?.toString() ?: ""
+            )
+
+            binding!!.etPaidEmployees.setText(
+                editBenefisheryData?.NoofPaidEmployees?.toString() ?: ""
+            )
+
+            binding!!.etFemaleEmployees.setText(
+                editBenefisheryData?.NoofWomenEmployees?.toString() ?: ""
+            )
+//            binding!!.spinnerEducation.setSelection((editBenefisheryData?.EducationalAttainmentId!!+1))
 
             if (editBenefisheryData!!.EducationalAttainmentId == 13) {
                 binding!!.etOtherEducation.setText(editBenefisheryData!!.OtherEducationalAttainment)
@@ -737,11 +814,12 @@ class FormActitvity : AppCompatActivity() {
 
 // -------------------- BUSINESS START YEAR SPINNER --------------------
             editBenefisheryData?.BusinessOperatingHistoryYear?.let { year ->
-                val position = yearList.indexOf(year)
+                val position = yearList.indexOf(year.toString())
                 if (position >= 0) {
                     binding!!.spinnerYearBusness.setSelection(position)
                 }
             }
+
 
             // old one
 
@@ -846,7 +924,7 @@ class FormActitvity : AppCompatActivity() {
                             "• If the respondent cannot recall the specific month, ask:\n" +
                             "\"In a typical month, what is the approximate sale?\""
                 )
-                .setPositiveButton("OK", null)
+                .setPositiveButton("ठीक है", null)
                 .show()
         }
 
@@ -856,7 +934,21 @@ class FormActitvity : AppCompatActivity() {
                 .setTitle("जानकारी")
                 .setMessage(
                     "केवल कुल साल दर्ज करें।\n\n" +
-                            "वर्तमान वर्ष और इस वर्ष के महीनों को शामिल न करें।"
+                            "वर्तमान वर्ष और इस वर्ष के महीनों को शामिल न करें।\n\n" +
+                            "[फील्ड स्टाफ़: अगर घंटे हर दिन अलग-अलग होते हैं, तो चालू दिनों का औसत पूछें]\n" +
+                            "[घंटे दशमलव में भी स्वीकार करें (जैसे, 8.5, 2.5, 4.5 घंटे)]\n\n" +
+                            "[Field Staff: If hours vary by day, ask for average across operating days]\n" +
+                            "[Accept fractional hours (e.g., 8.5, 2.5, 4.5 hours)]"
+                )
+                .setPositiveButton("ठीक है", null)
+                .show()
+        }
+        binding!!.imgInfoBusnessOpratingyear.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("जानकारी")
+                .setMessage(
+                    "वर्त्तमान साल एवं इस वर्ष के महीने हटा करकें।\n\n" +
+                            "Consider only complete years, not the present year or months"
                 )
                 .setPositiveButton("ठीक है", null)
                 .show()
@@ -871,34 +963,83 @@ class FormActitvity : AppCompatActivity() {
                 .setPositiveButton("ठीक है", null)
                 .show()
         }
+        binding!!.imgInfoKarmchari.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("जानकारी")
+                .setMessage(
+                    "कभी-कभी काम करने वालों को अपने ज़वाब में न मानें"
+                )
+                .setPositiveButton("ठीक है", null)
+                .show()
+        }
 
-        binding!!.spinnerEducation.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(
-                parent: AdapterView<*>,
-                view: View?,
-                position: Int,
-                id: Long
-            ) {
-                if (position == 0) {
-                    selectedEducationId = null
-                    binding!!.layoutOtherEducation.visibility = View.GONE
+        binding!!.spinnerEducation.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+
+                override fun onItemSelected(
+                    parent: AdapterView<*>,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+
+                    if (position == 0) {
+                        selectedEducationId = null
+                        binding!!.layoutOtherEducation.visibility = View.GONE
+                        binding!!.etOtherEducation.setText("")
+                        otherEducationText = null
+                        return
+                    }
+
+                    // Entity index = position - 1
+                    val entity = educationEntityList!![position]
+
+                    selectedEducationId = entity.EducationalAttainmentId
+                    val selectedText = parent.getItemAtPosition(position) as EducationalAttainmentEntity
+                    toast(selectedEducationId.toString())
+                    if (selectedText.EducationalAttainmentEng == "अन्य औपचारिक शिक्षा") {
+                        binding!!.layoutOtherEducation.visibility = View.VISIBLE
+                    } else {
+                        binding!!.layoutOtherEducation.visibility = View.GONE
+                        binding!!.etOtherEducation.setText("")
+                        otherEducationText = null
+                    }
+
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>) {}
+            }
+
+
+        binding!!.etBusinessHours.addTextChangedListener(object : TextWatcher {
+
+            override fun afterTextChanged(s: Editable?) {
+                s ?: return
+
+                val text = s.toString()
+
+                // Allow only one decimal point
+                if (text.count { it == '.' } > 1) {
+                    s.delete(text.length - 1, text.length)
                     return
                 }
 
-                // ID = spinner position
-                selectedEducationId = position
-                if (educationList[position] == "अन्य औपचारिक शिक्षा") {
-                    binding!!.layoutOtherEducation.visibility = View.VISIBLE
-                } else {
-                    binding!!.layoutOtherEducation.visibility = View.GONE
-                    binding!!.etOtherEducation.setText("")
-                    otherEducationText = null
+                // Allow only 1 digit after decimal
+                if (text.contains(".")) {
+                    val parts = text.split(".")
+                    if (parts.size == 2 && parts[1].length > 1) {
+                        s.delete(s.length - 1, s.length)
+                    }
                 }
             }
 
-            override fun onNothingSelected(parent: AdapterView<*>) {}
-        }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        })
+
     }
+    var educationEntityList:ArrayList<EducationalAttainmentEntity>?=null
+
     var selectedEducationId: Int? = null
     var otherEducationText: String? = null
     private fun loadImageFromPath(imagePath: String?) {
@@ -2420,6 +2561,12 @@ class FormActitvity : AppCompatActivity() {
             binding!!.etTotalBusinessYears.requestFocus()
             return false
         }
+        val years = binding!!.etTotalBusinessYears.text.toString().toIntOrNull()
+
+        if (years == null || years > 100) {
+            binding!!.etTotalBusinessYears.error = "कृपया 100 से कम वर्ष दर्ज करें"
+            return false
+        }
 
         val days = binding!!.etBusinessDays.text.toString().toIntOrNull()
         if (days == null || days !in 0..7) {
@@ -2428,8 +2575,21 @@ class FormActitvity : AppCompatActivity() {
         }
 
 // Hours validation
-        val hours = binding!!.etBusinessHours.text.toString().toDoubleOrNull()
-        if (hours == null || hours <= 0 || hours > 24) {
+        val hoursText = binding!!.etBusinessHours.text?.toString()?.trim()
+
+        val hours = hoursText?.toDoubleOrNull()
+
+        if (hoursText.isNullOrEmpty()) {
+            binding!!.etBusinessHours.error = "कृपया घंटे दर्ज करें"
+            return false
+        }
+
+        if (hours == null) {
+            binding!!.etBusinessHours.error = "कृपया सही संख्या दर्ज करें"
+            return false
+        }
+
+        if (hours <= 0 || hours > 24) {
             binding!!.etBusinessHours.error = "कृपया 1 से 24 घंटे के बीच मान दर्ज करें"
             return false
         }
