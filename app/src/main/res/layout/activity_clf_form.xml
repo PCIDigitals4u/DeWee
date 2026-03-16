@@ -85,7 +85,22 @@
                     android:textColor="#33691E"
                     android:textSize="14sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:text=" राज्य / STATE *"
+                    android:textColor="@color/black"
+                    android:textSize="18sp" />
 
+                <Spinner
+                    android:id="@+id/etState"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/spinner_bg"
+                    android:enabled="false"
+                    android:textColor="@android:color/black" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -140,6 +155,7 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etCLFAddress"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content" />
                 </com.google.android.material.textfield.TextInputLayout>
@@ -191,6 +207,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBMMName"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="wrap_content" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -221,6 +238,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBookkeeperName"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="wrap_content" />
                 </com.google.android.material.textfield.TextInputLayout>
 

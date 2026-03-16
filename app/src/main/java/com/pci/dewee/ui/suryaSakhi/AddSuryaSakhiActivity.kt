@@ -91,7 +91,7 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
         binding.backB.setOnClickListener {
             finish()
         }
-
+        bindStateSpinner()
         bindDistrictSpinner()
         setupListeners()
         binding.switchDeployed.setOnCheckedChangeListener { _, isChecked ->
@@ -162,6 +162,7 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
 
             // Validation passed — create entity
             val entity = SuryaSakhiRoomEntity(
+                StateId = selectedStateId,
                 DistrictId = districtId.toString(),
                 BlockId = blockId.toString(),
                 GPId = gpId.toString(),
@@ -211,7 +212,36 @@ class AddSuryaSakhiActivity : AppCompatActivity() {
 
 
     }
+    var selectedStateId = 0
 
+    private fun bindStateSpinner() {
+        Coroutines.main {
+            val stateList = repository.getAllStates()
+            val stateNames = stateList.map { it.StateName }
+
+            val adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stateNames)
+            binding!!.etState.adapter = adapter
+
+            binding!!.etState.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        val selectedState = stateList[position]
+                        selectedStateId = selectedState.StateId_pk
+                        println("Selected State ID: $selectedStateId")
+
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+
+        }
+    }
     private fun showDatePicker() {
         val cal = Calendar.getInstance()
         DatePickerDialog(

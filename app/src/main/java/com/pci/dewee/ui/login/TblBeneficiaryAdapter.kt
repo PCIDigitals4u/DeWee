@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -51,14 +52,19 @@ class TblBeneficiaryAdapter(
             binding.tvEnterpriseName.text = beneficiary.NameofEnterprise
             binding.tvOwnerName.text = "Owner: ${beneficiary.NameofEnterpriseOwner}"
             binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
-            binding.tvLocation.text = "Location: ${beneficiary.Location}"
+            binding.tvFullLocation.text = "Location: ${beneficiary.Location}"
             binding.tventrydate.text = "Entry Date: ${beneficiary.CreatedOn}"
+            binding.tvStateName.text = beneficiary.stateName
+            binding.tvDistrictName.text = beneficiary.districtName
+            binding.tvBlockName.text = beneficiary.blockName
+            binding.tvGPName.text = beneficiary.gpName
             if (beneficiary.ReferralId != null && beneficiary.ReferralId != 0) {
                 binding.referredTagTextView.visibility = View.VISIBLE
                 binding.referredTagTextView.text = "Beneficiary Added Through Referral"
             } else {
                 binding.referredTagTextView.visibility = View.GONE
             }
+
             binding.root.setOnClickListener { onItemClick(beneficiary) }
             binding.tvDataExported.text =
                 if (beneficiary.isExported == 1) "Data Exported: Yes" else "Data Exported: No"
@@ -116,7 +122,10 @@ class TblBeneficiaryAdapter(
                                         val responseBody = dataResponse.body()
                                         responseBody?.let {
                                             val tableResponse =
-                                                Gson().fromJson(it.message, TableResponse::class.java)
+                                                Gson().fromJson(
+                                                    it.message,
+                                                    TableResponse::class.java
+                                                )
                                             if (tableResponse.table.isNotEmpty() && tableResponse.table[0].retValue == "Success") {
 
                                                 Toast.makeText(
@@ -126,7 +135,10 @@ class TblBeneficiaryAdapter(
                                                 ).show()
                                                 binding.btnUploadImage.isEnabled = true
                                                 withContext(Dispatchers.IO) {
-                                                    repository.updateIsExported(beneficiary.uuid!!, 1)
+                                                    repository.updateIsExported(
+                                                        beneficiary.uuid!!,
+                                                        1
+                                                    )
                                                 }
                                                 // ✅ Mark data as exported
                                                 beneficiary.isExported = 1
@@ -361,7 +373,46 @@ class TblBeneficiaryAdapter(
                     }
                 }
             }
+            if (beneficiary.SHGMember == 1)
+                binding.tvShgdata.text = "Yes"
+            else
+                binding.tvShgdata.text = "No"
 
+            binding.tvShgdata.setTextColor(
+                Color.parseColor(if (beneficiary.SHGMember == 1) "#4CAF50" else "#009688")
+            )
+
+            Coroutines.main {
+                val counts = repository.getFinalStatus(beneficiary)
+
+                // ── Credit Profile ────────────────────────────────────
+                val creditUploaded = counts.creditCount > 0
+                binding.tvCreditProfile.text = if (creditUploaded) "Yes" else "No"
+                binding.tvCreditProfile.setTextColor(
+                    Color.parseColor(if (creditUploaded) "#4CAF50" else "#FF9800")
+                )
+
+                // ── Energy Data ───────────────────────────────────────
+                val energyUploaded = counts.energyCount > 0
+                binding.tvEnergyData.text = if (energyUploaded) "Yes" else "No"
+                binding.tvEnergyData.setTextColor(
+                    Color.parseColor(if (energyUploaded) "#4CAF50" else "#3F51B5")
+                )
+
+                // ── Solar Data ────────────────────────────────────────
+                val solarUploaded = counts.installCount > 0
+                binding.tvSolarData.text = if (solarUploaded) "Yes" else "No"
+                binding.tvSolarData.setTextColor(
+                    Color.parseColor(if (solarUploaded) "#4CAF50" else "#009688")
+                )
+
+                // ── Solar Image ───────────────────────────────────────
+                val solarImageUploaded = counts.installImageCount > 0
+                binding.tvSolarDataImage.text = if (solarImageUploaded) "Yes" else "No"
+                binding.tvSolarDataImage.setTextColor(
+                    Color.parseColor(if (solarImageUploaded) "#4CAF50" else "#009688")
+                )
+            }
 
         }
     }

@@ -20,6 +20,7 @@ import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.utill.toast
 import kotlinx.coroutines.launch
 
@@ -58,7 +59,9 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
             insets
         }
         getVersion()
-
+        binding.backB?.setOnClickListener {
+            finish()
+        }
         binding.cardAddBeneficiary.setOnClickListener {
             lifecycleScope.launch {
                 val beneficiary = repository.getBeneficiaryById(uuid.toString())
@@ -213,6 +216,9 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
             val beneficiary = repository.getBeneficiaryById(beneficiaryId)
 
             if (beneficiary != null) {
+
+                AppConstant.imageUploadedOrNot = beneficiary.IsICImage ?: 99
+                AppConstant.dataUploadedOrNotInst = beneficiary.IsIC ?: 99
                 val energyData = repository.getByBeneficiaryIdChecckForInstl(beneficiaryId)
                 val creditProfileData = repository.getCreditProfileDataById(beneficiaryId)
 
@@ -296,5 +302,10 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
         val intent = Intent(this, EnergyRequirnmentForm::class.java)
         intent.putExtra("beneficiaryId", beneficiaryId)
         startActivity(intent)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        AppConstant.imageUploadedOrNot==99
     }
 }

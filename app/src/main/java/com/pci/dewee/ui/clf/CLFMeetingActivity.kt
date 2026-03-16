@@ -66,7 +66,8 @@ class CLFMeetingActivity : AppCompatActivity() {
 
         // Fully transparent status bar to see content behind it
         window.statusBarColor = Color.TRANSPARENT
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
 
 
         // Adjust top UI element to avoid overlap with status bar
@@ -92,8 +93,10 @@ class CLFMeetingActivity : AppCompatActivity() {
                 stringLatitude = formatter.format(latitude).toString()
                 stringLongituide = formatter.format(longitude).toString()
                 lifecycleScope.launch {
-                    val addressString = getFormattedAddress(this@CLFMeetingActivity, stringLatitude.toDouble(),
-                        stringLongituide.toDouble())
+                    val addressString = getFormattedAddress(
+                        this@CLFMeetingActivity, stringLatitude.toDouble(),
+                        stringLongituide.toDouble()
+                    )
                     binding.tvLocation.text = addressString
                 }
             } else {
@@ -103,6 +106,7 @@ class CLFMeetingActivity : AppCompatActivity() {
             gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
         }
         uuid = UUID.randomUUID().toString()
+        bindStateSpinner()
         bindDistrictSpinner()
         setupListeners()
         setupDatePickers()
@@ -112,6 +116,7 @@ class CLFMeetingActivity : AppCompatActivity() {
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
                 val currentDateTime = dateFormat.format(Date())
                 val clfInfo = CLFInfo(
+                    StateId = selectedStateId,
                     CLF_Id = 0,
                     DistrictId = selectedDistrictId,
                     BlockId = selectedBlockId,
@@ -151,6 +156,7 @@ class CLFMeetingActivity : AppCompatActivity() {
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
                 val currentDateTime = dateFormat.format(Date())
                 val clfInfo = CLFInfo(
+                    StateId = selectedStateId,
                     CLF_Id = 0,
                     DistrictId = selectedDistrictId,
                     BlockId = selectedBlockId,
@@ -203,7 +209,7 @@ class CLFMeetingActivity : AppCompatActivity() {
                                                 GlobalScope.launch(Dispatchers.IO) {
                                                     repository.updateIsExportedCLF(
                                                         clfInfo.uuid,
-                                                        1,0
+                                                        1, 0
                                                     )
                                                 }
                                                 DialogUtilNew.stopProgressDisplayNew(
@@ -272,6 +278,37 @@ class CLFMeetingActivity : AppCompatActivity() {
 
     }
 
+    var selectedStateId = 0
+
+    private fun bindStateSpinner() {
+        Coroutines.main {
+            val stateList = repository.getAllStates()
+            val stateNames = stateList.map { it.StateName }
+
+            val adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stateNames)
+            binding!!.etState.adapter = adapter
+
+            binding!!.etState.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        val selectedState = stateList[position]
+                        selectedStateId = selectedState.StateId_pk
+                        println("Selected State ID: $selectedStateId")
+
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+
+        }
+    }
+
     var clfData: CLFInfo? = null
     private fun loadCLFInfo() {
         lifecycleScope.launch(Dispatchers.IO) {
@@ -310,7 +347,11 @@ class CLFMeetingActivity : AppCompatActivity() {
     }
 
 
-    private suspend fun getFormattedAddress(context: Context, latitude: Double, longitude: Double): String {
+    private suspend fun getFormattedAddress(
+        context: Context,
+        latitude: Double,
+        longitude: Double
+    ): String {
         return withContext(Dispatchers.IO) {
             try {
                 val geocoder = Geocoder(context, Locale.getDefault())
@@ -550,6 +591,7 @@ class CLFMeetingActivity : AppCompatActivity() {
     private fun showToast(msg: String) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
+
     private val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private fun setupDatePickers() {
         binding.etFirstMeetingDate.setOnClickListener {
@@ -626,6 +668,7 @@ class CLFMeetingActivity : AppCompatActivity() {
 
         datePicker.show()
     }
+
     private fun showDatePickerFirst(onDateSelected: (Date) -> Unit) {
         val calendar = Calendar.getInstance()
         val year = calendar.get(Calendar.YEAR)
@@ -638,7 +681,11 @@ class CLFMeetingActivity : AppCompatActivity() {
                 selectedCalendar.set(y, m, d)
                 onDateSelected(selectedCalendar.time)
             } else {
-                Toast.makeText(this, "Please select a date between 1st and 15th", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Please select a date between 1st and 15th",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }, year, month, day)
 

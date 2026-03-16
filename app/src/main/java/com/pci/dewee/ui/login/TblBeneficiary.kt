@@ -3,6 +3,7 @@ package com.pci.dewee.ui.login
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.google.gson.annotations.SerializedName
 import java.io.Serializable
 
 /*
@@ -152,7 +153,16 @@ data class TblBeneficiary(
     val NoofPaidEmployees: Int?,                  // Paid employees
     val NoofWomenEmployees: Int?,
     var EducationalAttainmentId: Int? = null,
-    var OtherEducationalAttainment: String? = null
+    var OtherEducationalAttainment: String? = null,
+    var RowNo: Int? = null,
+    var IsCRD: Int? = null,
+    var IsER: Int? = null,
+    var IsIC: Int? = null,
+    var IsICImage: Int? = null,
+    @SerializedName("StateName")    val stateName: String = "",
+    @SerializedName("DistrictName") val districtName: String = "",
+    @SerializedName("BlockName")    val blockName: String = "",
+    @SerializedName("GPName")       val gpName: String = ""
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0

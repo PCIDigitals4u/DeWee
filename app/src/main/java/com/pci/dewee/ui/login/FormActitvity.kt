@@ -68,6 +68,7 @@ import com.pci.dewee.utill.DialogUtil
 import com.pci.dewee.utill.GPSTracker
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.PermissionUtils
+import com.pci.dewee.utill.SearchableSpinner
 import com.pci.dewee.utill.toast
 import com.pixplicity.easyprefs.library.Prefs
 import id.zelory.compressor.Compressor
@@ -360,7 +361,7 @@ class FormActitvity : AppCompatActivity() {
                         binding!!.etFemaleEmployees.text
                             ?.toString()
                             ?.trim()
-                            ?.toIntOrNull()  ,
+                            ?.toIntOrNull(),
                     EducationalAttainmentId = selectedEducationId,
                     OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
                 )
@@ -531,7 +532,7 @@ class FormActitvity : AppCompatActivity() {
                             binding!!.etFemaleEmployees.text
                                 ?.toString()
                                 ?.trim()
-                                ?.toIntOrNull()  ,
+                                ?.toIntOrNull(),
                         EducationalAttainmentId = selectedEducationId,
                         OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
                     )
@@ -697,7 +698,7 @@ class FormActitvity : AppCompatActivity() {
             educationEntityList =
                 repository.getEducationList() as ArrayList<EducationalAttainmentEntity>
 
-            educationEntityList!!.add(0,EducationalAttainmentEntity(0,"","शिक्षा स्तर चुनें"))
+            educationEntityList!!.add(0, EducationalAttainmentEntity(0, "", "शिक्षा स्तर चुनें"))
 
 
 // First default item
@@ -887,8 +888,7 @@ class FormActitvity : AppCompatActivity() {
                     binding!!.radioGroupBankLinkage.check(R.id.radioBankLinkageYes)
                 else
                     binding!!.radioGroupBankLinkage.check(R.id.radioBankLinkageNo)
-            }
-            else
+            } else
                 binding!!.radioSHGMember.check(R.id.shgmemberNo)
 
 //            // Dropdowns / Spinners (set selected values)
@@ -910,7 +910,7 @@ class FormActitvity : AppCompatActivity() {
         }
         binding!!.imgInfoMonthlyIncome.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("मासिक बिक्री की जानकारी / Monthly Sales Info")
+                .setTitle("मासिक कुल बिक्री / Monthly Business Revenue ")
                 .setMessage(
                     "• अगर आपको सही रूपए का पक्का पता नहीं है, तो कृपया एक अनुमान बताएं।\n" +
                             "[फील्ड स्टाफ: सबसे हाल ही में पूरे हुए महीने के बारे में पूछें]\n" +
@@ -931,43 +931,90 @@ class FormActitvity : AppCompatActivity() {
 
         binding!!.imgInfoBusinessYears.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("जानकारी")
+                .setTitle("रोज़ाना काम के घंटे / Daily Operating Hours")
                 .setMessage(
-                    "केवल कुल साल दर्ज करें।\n\n" +
-                            "वर्तमान वर्ष और इस वर्ष के महीनों को शामिल न करें।\n\n" +
-                            "[फील्ड स्टाफ़: अगर घंटे हर दिन अलग-अलग होते हैं, तो चालू दिनों का औसत पूछें]\n" +
-                            "[घंटे दशमलव में भी स्वीकार करें (जैसे, 8.5, 2.5, 4.5 घंटे)]\n\n" +
-                            "[Field Staff: If hours vary by day, ask for average across operating days]\n" +
-                            "[Accept fractional hours (e.g., 8.5, 2.5, 4.5 hours)]"
+
+                    "a) पिछले 7 दिनों में आपका यह बिज़नेस कितने दिन खुला या संचालित रहा है?\n" +
+                            "जवाब: दिन (0–7) _______\n\n" +
+
+                            "b) जिन दिनों यह बिज़नेस चालू या संचालित रहता है, उन दिनों यह आम तौर पर रोज़ कितने घंटे खुला रहता है? \n" +
+                            "जवाब: घंटे प्रति दिन _______\n\n" +
+
+                            "[ फील्ड स्टाफ़: अगर घंटे हर दिन अलग-अलग होते हैं, तो चालू दिनों का औसत पूछें ]\n" +
+                            "[ घंटे दशमलव में भी स्वीकार करें (जैसे 8.5, 2.5, 4.5 घंटे) ]\n\n" +
+
+
+                            "a) During the last 7 days, for how many days was this business operational?\n" +
+                            "Response: Days (0–7) _______\n\n" +
+
+                            "b) On the days when this business operates, how many hours per day is it typically open?\n" +
+                            "Response: Hours per day _______\n\n" +
+
+                            "[ Field Staff: If hours vary by day, ask for average across operating days ]\n" +
+                            "[ Accept fractional hours (e.g., 8.5, 2.5, 4.5 hours) ]"
                 )
                 .setPositiveButton("ठीक है", null)
                 .show()
         }
         binding!!.imgInfoBusnessOpratingyear.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("जानकारी")
+                .setTitle("बिज़नेस ऑपरेटिंग हिस्ट्री / Business Operating History")
                 .setMessage(
-                    "वर्त्तमान साल एवं इस वर्ष के महीने हटा करकें।\n\n" +
-                            "Consider only complete years, not the present year or months"
+                    "a)आपने यह बिज़नेस किस साल में शुरू किया था?\n" +
+                            "जवाब: साल (YYYY फॉर्मेट) _______\n\n" +
+
+                            "b) पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ?\n" +
+                            "जवाब: केवल कुल साल _______\n" +
+                            "(वर्तमान साल और इस साल के महीनों को शामिल न करें)\n\n" +
+
+
+                            "a) In which year did you start operating this business?\n" +
+                            "Response: Year (YYYY format) _______\n\n" +
+
+                            "b) How many complete years has this business been operating?\n" +
+                            "Response: ______ years\n" +
+                            "(Consider only complete years, not the present year or months)"
                 )
                 .setPositiveButton("ठीक है", null)
                 .show()
         }
         binding!!.imgEducationInfo.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("जानकारी")
+                .setTitle("शैक्षिक योग्यता/Educational Attainment")
                 .setMessage(
-                    "“पूरी की” का मतलब है कि आपने वह स्तर पूरा कर लिया है और " +
-                            "आपको सर्टिफिकेट मिला है या आप अगले स्तर पर चले गए हैं।"
+                    "“पूरी की” का मतलब है कि आपने वह स्तर पूरा कर लिया है और आपको सर्टिफिकेट मिला है या आप अगले स्तर पर चले गए हैं।\n\n" +
+
+                            "What is the highest level of education you have completed?\n" +
+                            "By \"completed,\" we mean you finished that level and received a certificate or moved to the next level."
                 )
                 .setPositiveButton("ठीक है", null)
                 .show()
         }
         binding!!.imgInfoKarmchari.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("जानकारी")
+                .setTitle("कर्मचारियों की संख्या / Number of Employees")
                 .setMessage(
-                    "कभी-कभी काम करने वालों को अपने ज़वाब में न मानें"
+
+                    "a) अभी इस बिज़नेस में आपको मिला कर और कितने लोग काम करते हैं?\n" +
+                            "जवाब: कुल नियमित कर्मचारी _______\n\n" +
+
+                            "b) इन कर्मचारियों में से कितने लोगों को सैलरी मिलती है (आपको छोड़कर)?  \n" +
+                            "जवाब: सैलरी पाने वाले कुल कर्मचारी _______\n\n" +
+
+                            "c) सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं?\n" +
+                            "जवाब: कुल महिला कर्मचारी _______\n\n" +
+
+                            "(कभी-कभी काम करने वालों को अपने जवाब में शामिल न करें)\n\n" +
+
+
+                            "a) How many people are currently working in this business, including yourself?\n" +
+                            "Response: Total regular employees _______\n\n" +
+
+                            "b) Of these workers, how many are paid employees (excluding yourself)?\n" +
+                            "Response: Total paid employees _______\n\n" +
+
+                            "c) Of the paid employees, how many are women?\n" +
+                            "Response: Total women employees _______"
                 )
                 .setPositiveButton("ठीक है", null)
                 .show()
@@ -995,7 +1042,8 @@ class FormActitvity : AppCompatActivity() {
                     val entity = educationEntityList!![position]
 
                     selectedEducationId = entity.EducationalAttainmentId
-                    val selectedText = parent.getItemAtPosition(position) as EducationalAttainmentEntity
+                    val selectedText =
+                        parent.getItemAtPosition(position) as EducationalAttainmentEntity
                     toast(selectedEducationId.toString())
                     if (selectedText.EducationalAttainmentEng == "अन्य औपचारिक शिक्षा") {
                         binding!!.layoutOtherEducation.visibility = View.VISIBLE
@@ -1038,7 +1086,8 @@ class FormActitvity : AppCompatActivity() {
         })
 
     }
-    var educationEntityList:ArrayList<EducationalAttainmentEntity>?=null
+
+    var educationEntityList: ArrayList<EducationalAttainmentEntity>? = null
 
     var selectedEducationId: Int? = null
     var otherEducationText: String? = null
@@ -1185,21 +1234,67 @@ class FormActitvity : AppCompatActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == CAMERA_REQUEST_CODE1 && resultCode == Activity.RESULT_OK) {
-            val bitmap: Bitmap = BitmapFactory.decodeFile(mCurrentPhotoPath)
-            val rotatedBitmap = getRotateImage(mCurrentPhotoPath, bitmap)
 
-            rotatedBitmap?.let {
-                binding?.imvGeoTagDisplay?.setImageBitmap(it)
-                adarImageName = fileName
-                saveCompressImageToSDCardNew(it)
-                dialogPreviewImage(it, CAMERA_REQUEST_CODE1)
-            } ?: run {
-                Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show()
+        if (requestCode == CAMERA_REQUEST_CODE1 && resultCode == Activity.RESULT_OK) {
+
+            if (mCurrentPhotoPath.isNullOrEmpty()) {
+                Toast.makeText(this, "Image path is empty", Toast.LENGTH_SHORT).show()
+                return
             }
+
+            val bitmap = decodeSampledBitmap(mCurrentPhotoPath!!, 1024, 1024)
+
+            if (bitmap == null) {
+                Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            // Fix rotation (VERY IMPORTANT for Realme)
+//            val rotatedBitmap = getRotatedBitmap(mCurrentPhotoPath!!, bitmap)
+
+            binding?.imvGeoTagDisplay?.setImageBitmap(bitmap)
+
+            adarImageName = fileName
+
+            saveCompressImageToSDCardNew(bitmap)
+
+            dialogPreviewImage(bitmap, CAMERA_REQUEST_CODE1)
         }
     }
 
+    fun decodeSampledBitmap(path: String, reqWidth: Int, reqHeight: Int): Bitmap? {
+
+        val options = BitmapFactory.Options()
+        options.inJustDecodeBounds = true
+        BitmapFactory.decodeFile(path, options)
+
+        options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
+        options.inJustDecodeBounds = false
+        options.inPreferredConfig = Bitmap.Config.RGB_565
+
+        return BitmapFactory.decodeFile(path, options)
+    }
+
+    fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
+
+        val height = options.outHeight
+        val width = options.outWidth
+        var inSampleSize = 1
+
+        if (height > reqHeight || width > reqWidth) {
+
+            val halfHeight = height / 2
+            val halfWidth = width / 2
+
+            while (halfHeight / inSampleSize >= reqHeight &&
+                halfWidth / inSampleSize >= reqWidth
+            ) {
+                inSampleSize *= 2
+            }
+        }
+
+        return inSampleSize
+    }
 
     private suspend fun fetchImageFromSDCard(imageName: String): String {
         var WorkPhotoBase64 = ""
@@ -1318,7 +1413,7 @@ class FormActitvity : AppCompatActivity() {
         }
         // Handle selection
 
-        binding?.spinnerOptions?.onItemSelectedListener =
+        /*binding?.spinnerOptions?.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(
                     parent: AdapterView<*>,
@@ -1335,7 +1430,7 @@ class FormActitvity : AppCompatActivity() {
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
-            }
+            }*/
 
         binding?.spinnerNatureOfSpace?.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
@@ -1373,61 +1468,153 @@ class FormActitvity : AppCompatActivity() {
     }
 
     var selectedBusinessId = 0
-    private fun loadBusinessTypeData() {
+    /* private fun loadBusinessTypeData() {
 
+         Coroutines.main {
+             val stateList = repository.getAllTypeOfEnterPrise()
+             val districtNames =
+                 listOf("Select Type Of Enterprise") + stateList.map { it.BusinessTypeInEng }
+             val adapter = ArrayAdapter(
+                 this@FormActitvity,
+                 android.R.layout.simple_spinner_dropdown_item,
+                 districtNames
+             )
+             binding?.spinnerOptions?.adapter = adapter
+
+             binding?.spinnerOptions?.onItemSelectedListener =
+                 object : AdapterView.OnItemSelectedListener {
+                     override fun onItemSelected(
+                         parent: AdapterView<*>,
+                         view: View?,
+                         position: Int,
+                         id: Long
+                     ) {
+                         if (position == 0) {
+                             // "Select Item" selected, hide the additional field
+                             binding?.layoutenterprseother?.visibility = View.GONE
+                             selectedBusinessId = 0
+                         } else {
+                             val selectedNatureSpace = stateList[position - 1]
+                             selectedBusinessId = selectedNatureSpace.BusinessType_Id
+
+                             if (selectedNatureSpace.BusinessTypeInEng.equals(
+                                     "Other",
+                                     ignoreCase = true
+                                 )
+                             ) {
+                                 // Show the additional input field if "Other" is selected
+                                 binding?.layoutenterprseother?.visibility = View.VISIBLE
+                                 binding?.typeofenterpriseother?.requestFocus()
+                             } else {
+                                 // Hide the additional input field for other selections
+                                 binding?.layoutenterprseother?.visibility = View.GONE
+                             }
+                         }
+                     }
+
+                     override fun onNothingSelected(parent: AdapterView<*>) {}
+                 }
+             if (addRefferalSaveModel != null) {
+                 val position =
+                     stateList.indexOfFirst { it.BusinessType_Id - 1 == addRefferalSaveModel!!.TypeofEnterprise }
+                 binding!!.spinnerOptions.setSelection(position)
+             }
+             if (editBenefisheryData != null) {
+                 val position =
+                     stateList.indexOfFirst { it.BusinessType_Id == editBenefisheryData!!.TypeofEnterpriseBusinId }
+                 binding!!.spinnerOptions.setSelection(position + 1)
+             }
+         }
+     }*/
+
+    private fun loadBusinessTypeData() {
         Coroutines.main {
             val stateList = repository.getAllTypeOfEnterPrise()
             val districtNames =
                 listOf("Select Type Of Enterprise") + stateList.map { it.BusinessTypeInEng }
-            val adapter = ArrayAdapter(
-                this@FormActitvity,
-                android.R.layout.simple_spinner_dropdown_item,
-                districtNames
-            )
-            binding?.spinnerOptions?.adapter = adapter
 
-            binding?.spinnerOptions?.onItemSelectedListener =
-                object : AdapterView.OnItemSelectedListener {
-                    override fun onItemSelected(
-                        parent: AdapterView<*>,
-                        view: View?,
-                        position: Int,
-                        id: Long
-                    ) {
-                        if (position == 0) {
-                            // "Select Item" selected, hide the additional field
-                            binding?.layoutenterprseother?.visibility = View.GONE
-                            selectedBusinessId = 0
+            // ── Show current selection as text on a Button/TextView ──────────
+            var currentSelectedName = "Select Type Of Enterprise"
+
+            // Set initial display text
+            binding?.spinnerOptions?.text = currentSelectedName
+
+            // ── Open SearchableSpinner on click ──────────────────────────────
+            binding?.spinnerOptions?.setOnClickListener {
+                SearchableSpinner.show(
+                    context = this@FormActitvity,
+                    title = "Select Type Of Enterprise",
+                    items = districtNames,
+                    selectedItem = currentSelectedName
+                ) { index, item ->
+
+                    currentSelectedName = item
+                    binding?.spinnerOptions?.text = item
+
+                    if (index == 0) {
+                        // "Select Type Of Enterprise" selected
+                        binding?.layoutenterprseother?.visibility = View.GONE
+                        selectedBusinessId = 0
+                    } else {
+                        val selectedNatureSpace = stateList[index - 1]
+                        selectedBusinessId = selectedNatureSpace.BusinessType_Id
+
+                        if (selectedNatureSpace.BusinessTypeInEng.equals(
+                                "Other",
+                                ignoreCase = true
+                            )
+                        ) {
+                            // Show the additional input field if "Other" is selected
+                            binding?.layoutenterprseother?.visibility = View.VISIBLE
+                            binding?.typeofenterpriseother?.requestFocus()
                         } else {
-                            val selectedNatureSpace = stateList[position - 1]
-                            selectedBusinessId = selectedNatureSpace.BusinessType_Id
-
-                            if (selectedNatureSpace.BusinessTypeInEng.equals(
-                                    "Other",
-                                    ignoreCase = true
-                                )
-                            ) {
-                                // Show the additional input field if "Other" is selected
-                                binding?.layoutenterprseother?.visibility = View.VISIBLE
-                                binding?.typeofenterpriseother?.requestFocus()
-                            } else {
-                                // Hide the additional input field for other selections
-                                binding?.layoutenterprseother?.visibility = View.GONE
-                            }
+                            // Hide the additional input field for other selections
+                            binding?.layoutenterprseother?.visibility = View.GONE
                         }
                     }
-
-                    override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
-            if (addRefferalSaveModel != null) {
-                val position =
-                    stateList.indexOfFirst { it.BusinessType_Id - 1 == addRefferalSaveModel!!.TypeofEnterprise }
-                binding!!.spinnerOptions.setSelection(position)
             }
+
+            // ── Pre-select for addRefferalSaveModel ───────────────────────────
+            if (addRefferalSaveModel != null) {
+                val position = stateList.indexOfFirst {
+                    it.BusinessType_Id - 1 == addRefferalSaveModel!!.TypeofEnterprise
+                }
+                if (position >= 0) {
+                    val item = districtNames[position]
+                    currentSelectedName = item
+                    binding?.spinnerOptions?.text = item
+
+                    val selectedNatureSpace = stateList[position]
+                    selectedBusinessId = selectedNatureSpace.BusinessType_Id
+
+                    if (selectedNatureSpace.BusinessTypeInEng.equals("Other", ignoreCase = true)) {
+                        binding?.layoutenterprseother?.visibility = View.VISIBLE
+                    } else {
+                        binding?.layoutenterprseother?.visibility = View.GONE
+                    }
+                }
+            }
+
+            // ── Pre-select for editBenefisheryData ────────────────────────────
             if (editBenefisheryData != null) {
-                val position =
-                    stateList.indexOfFirst { it.BusinessType_Id == editBenefisheryData!!.TypeofEnterpriseBusinId }
-                binding!!.spinnerOptions.setSelection(position + 1)
+                val position = stateList.indexOfFirst {
+                    it.BusinessType_Id == editBenefisheryData!!.TypeofEnterpriseBusinId
+                }
+                if (position >= 0) {
+                    val item = districtNames[position + 1]
+                    currentSelectedName = item
+                    binding?.spinnerOptions?.text = item
+
+                    val selectedNatureSpace = stateList[position]
+                    selectedBusinessId = selectedNatureSpace.BusinessType_Id
+
+                    if (selectedNatureSpace.BusinessTypeInEng.equals("Other", ignoreCase = true)) {
+                        binding?.layoutenterprseother?.visibility = View.VISIBLE
+                    } else {
+                        binding?.layoutenterprseother?.visibility = View.GONE
+                    }
+                }
             }
         }
     }
@@ -1697,7 +1884,8 @@ class FormActitvity : AppCompatActivity() {
     }
 
     var blockList: List<Block>? = null
-    private fun bindBlockSpinner(districtId: Int) {
+
+    /*private fun bindBlockSpinner(districtId: Int) {
         Coroutines.main {
             blockList = repository.getBlocksByDistrict(districtId)
             val blockNames = listOf("Select Block") + blockList!!.map { it.BlockName }
@@ -1718,7 +1906,7 @@ class FormActitvity : AppCompatActivity() {
                             val selectedBlock = blockList!![position - 1]
                             selectedBlockId = selectedBlock.BlockId_pk
                             println("Selected Block ID: $selectedBlockId")
-                            bindGPSpinner(selectedBlockId)
+//                            bindGPSpinner(selectedBlockId)
                         }
                     }
 
@@ -1735,12 +1923,12 @@ class FormActitvity : AppCompatActivity() {
                 binding!!.etBlock.setSelection(position + 1)
             }
         }
-    }
-
-    private fun bindGPSpinner(blockId: Int) {
+    }*/
+    var gpList: List<GP>? = null
+    /*private fun bindGPSpinner(blockId: Int) {
         Coroutines.main {
-            val gpList = repository.getGPsByBlock(blockId)
-            val gpNames = listOf("Select GP") + gpList.map { it.GPName }
+            gpList = repository.getGPsByBlock(blockId)
+            val gpNames = listOf("Select GP") + gpList?.map { it.GPName }
 
             val adapter =
                 ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, gpNames)
@@ -1770,7 +1958,7 @@ class FormActitvity : AppCompatActivity() {
             }
 
         }
-    }
+    }*/
 
     private fun setUpLocationListener() {
         val fusedLocationProviderClient = LocationServices.getFusedLocationProviderClient(this)
@@ -1901,19 +2089,64 @@ class FormActitvity : AppCompatActivity() {
     private val LOCATION_PERMISSION_REQUEST_CODE = 999
 
 
+    //    private fun takePicture1(imageNumber: Int) {
+//        val file = createFile()
+//
+//        if (file == null || file.absolutePath.isNullOrEmpty()) {
+//            Log.e("Camera", "File creation failed.")
+//            Toast.makeText(this, "Unable to create file for image.", Toast.LENGTH_SHORT).show()
+//            return
+//        }
+//
+//        fileNameOld = file.name
+//        fileName = file.name
+//
+//        Log.d("Camera", "File path: ${file.absolutePath}")
+//
+//        val uri = FileProvider.getUriForFile(
+//            this,
+//            "${applicationContext.packageName}.fileprovider",
+//            file
+//        )
+//
+//        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+//            putExtra(MediaStore.EXTRA_OUTPUT, uri)
+//            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+//        }
+//
+//        // Grant URI permissions to all camera apps
+//        val resInfoList =
+//            packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+//        for (resolveInfo in resInfoList) {
+//            val packageName = resolveInfo.activityInfo.packageName
+//            grantUriPermission(
+//                packageName,
+//                uri,
+//                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+//            )
+//        }
+//
+//        when (imageNumber) {
+//            CAMERA_REQUEST_CODE1 -> startActivityForResult(intent, CAMERA_REQUEST_CODE1)
+//        }
+//    }
     private fun takePicture1(imageNumber: Int) {
+
         val file = createFile()
 
-        if (file == null || file.absolutePath.isNullOrEmpty()) {
+        if (file == null || file.absolutePath.isEmpty()) {
             Log.e("Camera", "File creation failed.")
             Toast.makeText(this, "Unable to create file for image.", Toast.LENGTH_SHORT).show()
             return
         }
 
+        // 🔥 VERY IMPORTANT FIX
+        mCurrentPhotoPath = file.absolutePath
+
         fileNameOld = file.name
         fileName = file.name
 
-        Log.d("Camera", "File path: ${file.absolutePath}")
+        Log.d("Camera", "File path: $mCurrentPhotoPath")
 
         val uri = FileProvider.getUriForFile(
             this,
@@ -1926,9 +2159,10 @@ class FormActitvity : AppCompatActivity() {
             addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
-        // Grant URI permissions to all camera apps
+        // Grant URI permissions to all camera apps (important for Realme, Xiaomi, etc.)
         val resInfoList =
             packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+
         for (resolveInfo in resInfoList) {
             val packageName = resolveInfo.activityInfo.packageName
             grantUriPermission(
@@ -1949,32 +2183,63 @@ class FormActitvity : AppCompatActivity() {
     private var mCurrentPhotoPath: String? = null
 
 
+    //    private fun createFile(): File? {
+//        val isExternalStorageAvailable =
+//            Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+//
+//        if (!isExternalStorageAvailable) {
+//            Log.e("Vsvsv", "External storage not available.")
+//            return null
+//        }
+//
+//        val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+//        val fileName = "IMG_FE_${timeStamp}.JPG"
+//        val storageDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+//
+//        if (storageDir == null) {
+//            Log.e("fgga", "Storage directory is null.")
+//            return null
+//        }
+//
+//        if (!storageDir.exists()) {
+//            storageDir.mkdirs()
+//        }
+//
+//        return File(storageDir, fileName).apply {
+//            mCurrentPhotoPath = absolutePath
+//        }
+//    }
     private fun createFile(): File? {
-        val isExternalStorageAvailable =
-            Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
 
-        if (!isExternalStorageAvailable) {
-            Log.e("Vsvsv", "External storage not available.")
-            return null
-        }
+        return try {
 
-        val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-        val fileName = "IMG_FE_${timeStamp}.JPG"
-        val storageDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
 
-        if (storageDir == null) {
-            Log.e("fgga", "Storage directory is null.")
-            return null
-        }
+            val storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
 
-        if (!storageDir.exists()) {
-            storageDir.mkdirs()
-        }
+            if (storageDir == null) {
+                toast("Storage directory is null")
+                return null
+            }
 
-        return File(storageDir, fileName).apply {
-            mCurrentPhotoPath = absolutePath
+            val imageFile = File.createTempFile(
+                "JPEG_${timeStamp}_",
+                ".jpg",
+                storageDir
+            )
+
+            mCurrentPhotoPath = imageFile.absolutePath
+
+            toast("Created file path: $mCurrentPhotoPath")
+
+            imageFile
+
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
         }
     }
+
 
     private val CAMERA_REQUEST_CODE1 = 1
     private fun setupDGVisibility() {
@@ -2291,13 +2556,13 @@ class FormActitvity : AppCompatActivity() {
             return false
         }
 
-        if (binding!!.etBlock.selectedItemPosition == 0) {
+        if (selectedBlockId == 0) {
             showToast("Please select a Block")
             scrollToView(binding!!.etBlock)
             return false
         }
 
-        if (binding!!.etGrampanchyat.selectedItemPosition == 0) {
+        if (selectedGPId == 0) {
             showToast("Please select a Gram Panchayat")
             scrollToView(binding!!.etGrampanchyat)
             return false
@@ -2360,14 +2625,18 @@ class FormActitvity : AppCompatActivity() {
             return false
         } else binding!!.nameofenterpriseLayout.error = null
 
-        if (binding!!.spinnerOptions.selectedItemPosition == 0) {
+        if (selectedBusinessId == 0) {
             showToast("Select Type of Enterprise")
             scrollToView(binding!!.spinnerOptions)
             return false
         }
 
-        val selectedItem = binding!!.spinnerOptions.selectedItem.toString()
-        if (selectedItem == "Other" && binding!!.typeofenterpriseother.text.isNullOrEmpty()) {
+        val selectedItem = binding!!.spinnerOptions.text.toString()
+        if (selectedItem.equals(
+                "Other",
+                ignoreCase = true
+            ) && binding!!.typeofenterpriseother.text.isNullOrEmpty()
+        ) {
             binding!!.typeofenterpriseother.error = "Please enter the type of enterprise"
             scrollToView(binding!!.typeofenterpriseother)
             return false
@@ -2535,7 +2804,8 @@ class FormActitvity : AppCompatActivity() {
         }
 
         if (binding!!.rgDivyang.checkedRadioButtonId == -1) {
-            Toast.makeText(this, "कृपया दिव्यांग से संबंधित विकल्प चुनें", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "कृपया दिव्यांग से संबंधित विकल्प चुनें", Toast.LENGTH_SHORT)
+                .show()
             return false
         }
 
@@ -2761,5 +3031,140 @@ class FormActitvity : AppCompatActivity() {
         }
 
         return bitmapm!!
+    }
+
+    private fun bindBlockSpinner(districtId: Int) {
+
+        Coroutines.main {
+
+            blockList = repository.getBlocksByDistrict(districtId)
+            val blockNames = blockList!!.map { it.BlockName }
+
+            // Reset selection
+            selectedBlockId = 0
+            binding!!.etBlock.text = "Select Block ▾"
+            binding!!.etBlock.setTextColor(Color.parseColor("#999999"))
+
+            // Click pe searchable dialog open
+            binding!!.etBlock.setOnClickListener {
+
+                if (blockNames.isEmpty()) {
+                    Toast.makeText(this, "No blocks available", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+
+                SearchableSpinner.show(
+                    context = this,
+                    title = "Select Block",
+                    items = blockNames,
+                    selectedItem = binding!!.etBlock.text.toString()
+                        .takeIf { it != "Select Block ▾" }
+
+                ) { index, item ->
+
+                    val selected = blockList!![index]
+
+                    selectedBlockId = selected.BlockId_pk
+                    binding!!.etBlock.text = item
+                    binding!!.etBlock.setTextColor(Color.parseColor("#111111"))
+
+                    println("Selected Block ID: $selectedBlockId")
+
+                    // Load GP
+                    bindGPSpinner(selectedBlockId)
+                }
+            }
+
+            // ── Default value for Add model ─────────────────
+            addRefferalSaveModel?.let { model ->
+
+                val position = blockList!!.indexOfFirst {
+                    it.BlockId_pk == model.BlockId
+                }
+
+                if (position >= 0) {
+                    val block = blockList!![position]
+                    selectedBlockId = block.BlockId_pk
+                    binding!!.etBlock.text = block.BlockName
+                    binding!!.etBlock.setTextColor(Color.parseColor("#111111"))
+
+                    bindGPSpinner(selectedBlockId)
+                }
+            }
+
+            // ── Default value for Edit model ────────────────
+            editBenefisheryData?.let { model ->
+
+                val position = blockList!!.indexOfFirst {
+                    it.BlockId_pk == model.BlockId
+                }
+
+                if (position >= 0) {
+                    val block = blockList!![position]
+                    selectedBlockId = block.BlockId_pk
+                    binding!!.etBlock.text = block.BlockName
+                    binding!!.etBlock.setTextColor(Color.parseColor("#111111"))
+
+                    bindGPSpinner(selectedBlockId)
+                }
+            }
+        }
+    }
+
+
+    private fun bindGPSpinner(blockId: Int) {
+
+        Coroutines.main {
+
+            gpList = repository.getGPsByBlock(blockId)
+            val gpNames = gpList!!.map { it.GPName }
+
+            // Reset GP selection
+            selectedGPId = 0
+            binding!!.etGrampanchyat.text = "Select GP ▾"
+            binding!!.etGrampanchyat.setTextColor(Color.parseColor("#999999"))
+
+            binding!!.etGrampanchyat.setOnClickListener {
+
+                if (gpNames.isEmpty()) {
+                    Toast.makeText(this, "No GP available", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+
+                SearchableSpinner.show(
+                    context = this,
+                    title = "Select GP",
+                    items = gpNames,
+                    selectedItem = binding!!.etGrampanchyat.text.toString()
+                        .takeIf { it != "Select GP ▾" }
+
+                ) { index, item ->
+
+                    val selectedGP = gpList!![index]
+
+                    selectedGPId = selectedGP.GPId_pk
+                    binding!!.etGrampanchyat.text = item
+                    binding!!.etGrampanchyat.setTextColor(Color.parseColor("#111111"))
+
+                    println("Selected GP ID: $selectedGPId")
+                }
+            }
+
+            // ── Edit case me GP auto select ─────────────────
+            editBenefisheryData?.let {
+
+                val position = gpList!!.indexOfFirst { gp ->
+                    gp.GPId_pk == it.GPId
+                }
+
+                if (position >= 0) {
+                    val gp = gpList!![position]
+
+                    selectedGPId = gp.GPId_pk
+                    binding!!.etGrampanchyat.text = gp.GPName
+                    binding!!.etGrampanchyat.setTextColor(Color.parseColor("#111111"))
+                }
+            }
+        }
     }
 }

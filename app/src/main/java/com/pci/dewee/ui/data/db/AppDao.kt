@@ -13,6 +13,7 @@ import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.Block
+import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.GP
@@ -82,17 +83,33 @@ interface AppDao {
     @Query("SELECT * FROM District")
     suspend fun getDistrictsByState(): List<District>
 
-    @Query("SELECT * FROM Block WHERE DistrictId_fk = :districtId")
+    @Query("SELECT * \n" +
+            "FROM Block \n" +
+            "WHERE DistrictId_fk = :districtId\n" +
+            "ORDER BY LOWER(BlockName) ASC")
     suspend fun getBlocksByDistrict(districtId: Int): List<Block>
 
-    @Query("SELECT * FROM GP WHERE BlockId_fk = :blockId")
+    @Query("SELECT * FROM GP WHERE BlockId_fk = :blockId ORDER BY GPName ASC")
     suspend fun getGPsByBlock(blockId: Int): List<GP>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBeneficiary(beneficiary: TblBeneficiary)
 
-    @Query("SELECT * FROM TblBeneficiary ORDER BY marterListidDisfrfesrg DESC")
+    @Query("SELECT * FROM TblBeneficiary ORDER BY RowNo asc")
     suspend fun getAllBeneficiaries(): List<TblBeneficiary>
+
+    @Query(
+        """
+SELECT * FROM TblBeneficiary
+WHERE BlockId = :block
+AND GPId = :gp
+ORDER BY RowNo DESC
+"""
+    )
+    suspend fun getFilteredBeneficiaries(
+        block: String,
+        gp: String
+    ): List<TblBeneficiary>
 
     @Query("SELECT * FROM AddRefferalSaveModel ORDER BY marterListidDisfrfesrgads DESC")
     suspend fun getAllReffralData(): List<AddRefferalSaveModel>
@@ -181,10 +198,9 @@ interface AppDao {
 
     @Query(
         """
-        SELECT clf_info.*, district.DistrictName, block.BlockName 
+        SELECT clf_info.*
         FROM clf_info
-        LEFT JOIN district ON clf_info.DistrictId = district.DistrictId_pk
-        LEFT JOIN block ON clf_info.BlockId = block.BlockId_pk ORDER BY 
+        ORDER BY 
         CASE WHEN clf_info.SynDate IS NULL THEN 1 ELSE 0 END,
         clf_info.SynDate DESC
     """
@@ -244,10 +260,10 @@ ORDER BY
     @Query("SELECT * FROM TblBeneficiary WHERE uuid = :id")
     suspend fun getBeneficiaryById(id: String): TblBeneficiary?
 
-    @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryId  LIMIT 1")
+    @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryId and isExported = 1  LIMIT 1")
     suspend fun getByBeneficiaryIdChecckForInstl(beneficiaryId: String): EnergyRequirnmentRoom?
 
-    @Query("SELECT * FROM credit_profile WHERE beneficiaryID = :beneficiaryId  LIMIT 1")
+    @Query("SELECT * FROM credit_profile WHERE beneficiaryID = :beneficiaryId and isExported = 1  LIMIT 1")
     suspend fun getCreditProfileDataById(beneficiaryId: String): CreditProfileEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)  // ABORT to respect your unique constraint
@@ -300,5 +316,17 @@ ORDER BY
 
     @Query("SELECT * FROM EducationalAttainment ORDER BY EducationalAttainmentId ASC")
     suspend fun getAllEducationData(): List<EducationalAttainmentEntity>
+
+    // new
+    @Query(
+        """
+SELECT 
+    (SELECT COUNT(*) FROM credit_profile WHERE beneficiaryId = :uuid) AS creditCount,
+    (SELECT COUNT(*) FROM installtionentity WHERE beneficiaryId = :uuid) AS installCount,
+    (SELECT COUNT(*) FROM energyrequirnmentroom WHERE beneficiaryId = :uuid) AS energyCount,
+     (SELECT COUNT(*) FROM installtionentity WHERE beneficiaryId = :uuid AND isExportedImage = 1) AS installImageCount
+"""
+    )
+    suspend fun getAllCounts(uuid: String): CountsModel
 
 }

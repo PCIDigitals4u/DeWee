@@ -123,6 +123,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editLocalInstallerName"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="50dp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -215,6 +216,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editInverterName"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="50dp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -244,6 +246,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editBatteryName"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="50dp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -273,6 +276,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editSolarName"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="50dp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -300,6 +304,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editvfgmotorName"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="50dp" />
                 </com.google.android.material.textfield.TextInputLayout>
 

@@ -1,6 +1,7 @@
 package com.pci.dewee.ui
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,6 +16,7 @@ import android.view.WindowManager
 import android.widget.Toast
 
 import androidx.annotation.RequiresApi
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -28,13 +30,17 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.gp.GPAddActivity
+import com.pci.dewee.ui.login.LoginActivity
 import com.pci.dewee.ui.login.TblBeneficiaryActivity
 import com.pci.dewee.ui.refral.ReffralListActivity
 import com.pci.dewee.ui.solar.SolarListActivity
 import com.pci.dewee.ui.suryaSakhi.AddSuryaSakhiActivity
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 
@@ -103,6 +109,25 @@ class DashboardActivity : AppCompatActivity() {
             startActivity(intent)
 
         }
+        binding.logout.setOnClickListener {
+
+            AlertDialog.Builder(this)
+                .setTitle("Logout")
+                .setMessage("क्या आप सच में लॉगआउट करना चाहते हैं?\n\nलॉगआउट करने के बाद आपका सारा लोकल डेटा और सेव जानकारी डिलीट हो जाएगी।")
+                .setPositiveButton("हाँ") { _, _ ->
+
+                    try {
+                        // clearing app data
+                        (getSystemService(ACTIVITY_SERVICE) as ActivityManager).clearApplicationUserData() // note: it has a return value!
+                    } catch (e: java.lang.Exception) {
+                        e.printStackTrace()
+                    }
+
+                }
+                .setNegativeButton("नहीं", null)
+                .show()
+        }
+
 
 
 //        createFileInDownloads()

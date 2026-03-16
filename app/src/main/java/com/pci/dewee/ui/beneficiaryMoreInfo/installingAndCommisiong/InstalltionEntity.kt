@@ -35,7 +35,7 @@ data class InstalltionEntity(
     val Latitude: String?,
     val Longitude: String?,
     val Location: String?,
-    val ID: String?,
+    val ID: Int,
     val MonthlyAmountSaved: String?,
     val UpdatedBy: String?,
 

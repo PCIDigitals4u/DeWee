@@ -108,6 +108,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editOtherPurchaseModee"
                         android:layout_width="match_parent"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:layout_height="wrap_content"
                         android:inputType="text" />
                 </com.google.android.material.textfield.TextInputLayout>
@@ -143,6 +144,7 @@
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/editLoanSourceOther"
                             android:layout_width="match_parent"
+                            android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                             android:layout_height="wrap_content"
                             android:inputType="text" />
                     </com.google.android.material.textfield.TextInputLayout>
@@ -459,6 +461,7 @@
                                 android:id="@+id/editOtherRejectedReason"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                                 android:hint="Specify Other Reason" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>

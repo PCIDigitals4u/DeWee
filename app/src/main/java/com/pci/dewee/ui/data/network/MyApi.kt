@@ -36,6 +36,10 @@ interface MyApi {
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
 
+    @POST("LoginPostDataNew")
+    suspend fun userLoginPhase3New(
+        @Body loginRequestModel: LoginRequestModel
+    ): Response<LoginResponseModel>
     @POST("AddSolarShop")
     suspend fun uploadMethodReFifth(
         @Body arrayList: AddSolarDataSaveRoom

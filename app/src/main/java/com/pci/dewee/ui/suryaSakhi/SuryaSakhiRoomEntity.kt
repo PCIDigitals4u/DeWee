@@ -13,6 +13,7 @@ import java.util.UUID
             value = ["DistrictId", "BlockId", "GPId", "PhoneNumber","uuid"],
             unique = true)])
 data class SuryaSakhiRoomEntity(
+    val StateId: Int? = null,
     val DistrictId: String,
     val BlockId: String,
     val GPId: String,

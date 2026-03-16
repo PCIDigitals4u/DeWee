@@ -81,11 +81,13 @@ class GPAddActivity : AppCompatActivity() {
             finish()
         }
 //        uuid = UUID.randomUUID().toString()
+        bindStateSpinner()
         bindDistrictSpinner()
         getVersion()
         binding.saveButton.setOnClickListener {
             if (validateInputs()) {
                 val addGpRoomTable = AddGpRoomTable(
+                    StateId = selectedStateId,
                     BlockId_fk = selectedBlockId,
                     CreatedBy = Prefs.getString("userId"),
                     DistrictId_fk = selectedDistrictId,
@@ -110,6 +112,7 @@ class GPAddActivity : AppCompatActivity() {
         binding.saveandsyncButton.setOnClickListener {
             if (validateInputs()) {
                 val addGpRoomTable = AddGpRoomTable(
+                    StateId = selectedStateId,
                     BlockId_fk = selectedBlockId,
                     CreatedBy = Prefs.getString("userId"),
                     DistrictId_fk = selectedDistrictId,
@@ -158,7 +161,7 @@ class GPAddActivity : AppCompatActivity() {
                                                     true, Prefs.getString("username")
                                                 )
                                                 val authResponse =
-                                                    repository.userLoginNewPhase2(
+                                                    repository.userLoginNewPhase3(
                                                         loginRequestModel
                                                     )
                                                 if (authResponse != null) {
@@ -233,7 +236,35 @@ class GPAddActivity : AppCompatActivity() {
         loadGPInfo()
 
     }
+    var selectedStateId = 0
+    private fun bindStateSpinner() {
+        Coroutines.main {
+            val stateList = repository.getAllStates()
+            val stateNames = stateList.map { it.StateName }
 
+            val adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stateNames)
+            binding!!.etState.adapter = adapter
+
+            binding!!.etState.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        val selectedState = stateList[position]
+                        selectedStateId = selectedState.StateId_pk
+                        println("Selected State ID: $selectedStateId")
+
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+
+        }
+    }
     var clfData: AddGpRoomTable? = null
     private fun loadGPInfo() {
         lifecycleScope.launch(Dispatchers.IO) {

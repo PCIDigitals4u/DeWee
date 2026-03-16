@@ -160,12 +160,21 @@
                     android:textColor="@color/black"
                     android:textSize="18sp" />
 
-                <Spinner
+                <TextView
                     android:id="@+id/etBlock"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_margin="5dp"
-                    android:background="@drawable/spinner_bg" />
+                    android:background="@drawable/rounded_corner"
+                    android:clickable="true"
+                    android:padding="5dp"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:singleLine="true"
+                    android:text="Select Block ▾"
+                    android:textColor="#333333"
+                    android:textSize="13sp" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -175,12 +184,27 @@
                     android:textColor="@color/black"
                     android:textSize="18sp" />
 
-                <Spinner
+              <!--  <Spinner
                     android:id="@+id/etGrampanchyat"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_margin="5dp"
-                    android:background="@drawable/spinner_bg" />
+                    android:background="@drawable/spinner_bg" />-->
+                <TextView
+                    android:id="@+id/etGrampanchyat"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/rounded_corner"
+                    android:clickable="true"
+                    android:padding="5dp"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:singleLine="true"
+                    android:text="Select GP ▾"
+                    android:textColor="#333333"
+                    android:textSize="13sp" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/villageLayout"
@@ -195,7 +219,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etVillage"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
 
@@ -327,7 +352,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/pariwarmesadhya"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -344,7 +370,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etVOName"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
@@ -526,7 +553,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/nameofenterprise"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Type of Enterprise (Dropdown) -->
@@ -537,13 +565,29 @@
                     android:text=" उद्यम का प्रकार / Type of Enterprise *"
                     android:textSize="18sp" />
 
-                <Spinner
+                <!-- <Spinner
+                     android:id="@+id/spinnerOptions"
+                     android:layout_width="match_parent"
+                     android:layout_height="50dp"
+                     android:layout_margin="5dp"
+                     android:background="@drawable/spinner_bg"
+                     android:spinnerMode="dropdown" />-->
+
+                <TextView
                     android:id="@+id/spinnerOptions"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_margin="5dp"
-                    android:background="@drawable/spinner_bg"
-                    android:spinnerMode="dropdown" />
+                    android:background="@drawable/rounded_corner"
+                    android:clickable="true"
+                    android:padding="5dp"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:singleLine="true"
+                    android:text="Select Type Of Enterprise *"
+                    android:textColor="#333333"
+                    android:textSize="13sp" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutenterprseother"
@@ -556,7 +600,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/typeofenterpriseother"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -572,7 +617,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/nameofowner"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Gender Selection -->
@@ -657,7 +703,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/nameofgardiuan"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView
@@ -767,7 +814,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/site1address"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Address Line 2 -->
@@ -785,7 +833,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/site2address"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -891,7 +940,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/natureofspaceother"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView
@@ -1050,6 +1100,7 @@
                         android:id="@+id/typeofMotor"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
                         android:inputType="textCapWords" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- Awareness about Solar Energy Schemes -->
@@ -1219,14 +1270,15 @@
                         android:layout_marginTop="8dp"
                         android:text="मासिक कुल बिक्री(Monthly Business Revenue )"
                         android:textColor="@color/black"
-                        android:textSize="16sp" />
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <!-- Info Icon -->
                     <ImageView
                         android:id="@+id/imgInfoMonthlyIncome"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:layout_marginStart="5dp"
+
                         android:clickable="true"
                         android:focusable="true"
                         android:src="@drawable/ic_info" />
@@ -1266,14 +1318,15 @@
                         android:layout_marginTop="8dp"
                         android:text="बिज़नेस ऑपरेटिंग हिस्ट्री(Business Operating History)"
                         android:textColor="@color/black"
-                        android:textSize="16sp" />
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <!-- Info Icon -->
                     <ImageView
                         android:id="@+id/imgInfoBusnessOpratingyear"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:layout_marginStart="8dp"
+
                         android:clickable="true"
                         android:contentDescription="Info"
                         android:focusable="true"
@@ -1301,7 +1354,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="पिछले कितने वर्षों से आप बिज़नेस चला रहे हैं? *">
+                    android:hint="पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ? *">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etTotalBusinessYears"
@@ -1326,7 +1379,8 @@
                         android:layout_marginTop="8dp"
                         android:text="रोज़ाना काम के घंटे(Daily Operating Hours)"
                         android:textColor="@color/black"
-                        android:textSize="16sp" />
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <!-- Info Icon -->
                     <ImageView
@@ -1345,7 +1399,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="पिछले 7 दिनों में बिज़नेस कितने दिन संचालित रहा? (0–7) *">
+                    android:hint="पिछले 7 दिनों में आपका यह बिज़नेस कितने दिन खुला या संचालित रहा है?(दिन (0-7) ) *">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBusinessDays"
@@ -1360,7 +1414,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="जब बिज़नेस चालू रहता है, तब रोज़ कितने घंटे खुला रहता है? *">
+                    android:hint="जिन दिनों यह बिज़नेस चालू या संचालित रहता है, उन दिनों यह आम तौर पर रोज़ कितने घंटे खुला रहता है? *">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBusinessHours"
@@ -1384,7 +1438,8 @@
                         android:layout_marginTop="8dp"
                         android:text="कर्मचारियों की संख्या(Number of Employees)"
                         android:textColor="@color/black"
-                        android:textSize="16sp" />
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
 
                     <!-- Info Icon -->
                     <ImageView
@@ -1403,7 +1458,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="अभी इस बिज़नेस में आपको मिलाकर कितने लोग काम करते हैं? *">
+                    android:hint="अभी इस बिज़नेस में आपको मिला कर और कितने लोग काम करते हैं?*">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etTotalPeople"
@@ -1418,7 +1473,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="इन कर्मचारियों में से कितनों को सैलरी मिलती है? (आपको छोड़कर) *">
+                    android:hint="इन कर्मचारियों में से कितने लोगों को सैलरी मिलती है (आपको छोड़कर)?  *">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPaidEmployees"
@@ -1433,7 +1488,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
-                    android:hint="सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं? *">
+                    android:hint="सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं *">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etFemaleEmployees"
@@ -1457,12 +1512,14 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            android:id="@+id/tvEducationQuestion"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="आपने किस स्तर तक की पढ़ाई पूरी की है?"
-                            android:textSize="16sp" />
+                            android:layout_margin="5dp"
+                            android:layout_marginTop="8dp"
+                            android:text="शैक्षिक योग्यता"
+                            android:textColor="@color/black"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
 
                         <!-- Info Icon -->
                         <ImageView
@@ -1474,6 +1531,16 @@
                             android:focusable="true"
                             android:src="@drawable/ic_info" />
                     </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp"
+                        android:layout_marginTop="8dp"
+                        android:text="आपने किस स्तर तक की पढ़ाई पूरी की है?*"
+                        android:textColor="@color/black"
+                        android:textSize="16sp" />
+
 
                     <Spinner
                         android:id="@+id/spinnerEducation"
@@ -1494,7 +1561,8 @@
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOtherEducation"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
+                            android:layout_height="wrap_content"
+                            android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 

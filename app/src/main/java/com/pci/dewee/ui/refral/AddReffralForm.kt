@@ -76,6 +76,7 @@ class AddReffralForm : AppCompatActivity() {
             finish()
         }
         // Setup Spinners
+        bindStateSpinner()
         bindDistrictSpinner()
         setupSpinners()
         setupValidation()
@@ -91,6 +92,36 @@ class AddReffralForm : AppCompatActivity() {
 
         } else {
             uuid = UUID.randomUUID().toString()
+        }
+    }
+    var selectedStateId = 0
+
+    private fun bindStateSpinner() {
+        Coroutines.main {
+            val stateList = repository.getAllStates()
+            val stateNames = stateList.map { it.StateName }
+
+            val adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, stateNames)
+            binding!!.etState.adapter = adapter
+
+            binding!!.etState.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+                        val selectedState = stateList[position]
+                        selectedStateId = selectedState.StateId_pk
+                        println("Selected State ID: $selectedStateId")
+
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>) {}
+                }
+
         }
     }
 
@@ -121,6 +152,7 @@ class AddReffralForm : AppCompatActivity() {
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
                 val currentDateTime = dateFormat.format(Date())
                 val referralData = AddRefferalSaveModel(
+                    StateId = selectedStateId,
                     Address = binding.etVillage.text.toString(),
                     BlockId = selectedBlockId,
                     CreatedBy = Prefs.getString("userId"),
@@ -156,6 +188,7 @@ class AddReffralForm : AppCompatActivity() {
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
                 val currentDateTime = dateFormat.format(Date())
                 val referralData = AddRefferalSaveModel(
+                    StateId = selectedStateId,
                     Address = binding.etVillage.text.toString(),
                     BlockId = selectedBlockId,
                     CreatedBy = Prefs.getString("userId"),

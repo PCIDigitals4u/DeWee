@@ -4,6 +4,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
@@ -19,6 +22,7 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.Coroutines
+import com.pci.dewee.utill.SearchableSpinner
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +52,8 @@ class TblBeneficiaryActivity : AppCompatActivity() {
 
         // Fully transparent status bar to see content behind it
         window.statusBarColor = Color.TRANSPARENT
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
 
 
         // Adjust top UI element to avoid overlap with status bar
@@ -58,23 +63,68 @@ class TblBeneficiaryActivity : AppCompatActivity() {
             insets
         }
         setupRecyclerView()
+        var filterVisible = false
+
+        binding.btnFilter.setOnClickListener {
+
+            if (filterVisible) {
+
+                binding.filterRow.visibility = View.GONE
+                binding.buttonRow.visibility = View.GONE
+
+            } else {
+
+                binding.filterRow.visibility = View.VISIBLE
+                binding.buttonRow.visibility = View.VISIBLE
+
+            }
+
+            filterVisible = !filterVisible
+        }
         binding.fabAdd.setOnClickListener {
             startActivity(Intent(this, FormActitvity::class.java))
         }
-        binding.btnUpload.setOnClickListener {
-            uploadData()
-        }
+
         binding.backB.setOnClickListener {
-           finish()
+            finish()
         }
         getVersion()
+        Coroutines.main {
+            val districtList = repository.getDistrictsByState()
+            if (districtList.isNotEmpty())
+                bindBlockSpinner(districtList[0].DistrictId_pk)
+
+        }
+        binding.btnApply.setOnClickListener {
+            CoroutineScope(Dispatchers.IO).launch {
+                val data = repository.getAllBeneficiariesByFilter(
+                    blockId = selectedBlockId.toString(),
+                    gp = selectedGPId.toString()
+                )
+                withContext(Dispatchers.Main) {
+                    beneficiaryList.clear()
+                    beneficiaryList.addAll(data)
+                    adapter.notifyDataSetChanged()
+                }
+            }
+        }
+        binding.btnReset.setOnClickListener {
+            CoroutineScope(Dispatchers.IO).launch {
+                val data = repository.getAllBeneficiaries()
+                withContext(Dispatchers.Main) {
+                    beneficiaryList.clear()
+                    beneficiaryList.addAll(data)
+                    adapter.notifyDataSetChanged()
+                }
+            }
+        }
     }
 
     private fun getVersion() {
         try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
             val versionString = pInfo.versionName
-            binding.imageView5.text = "v$versionString"
+            binding.versionTxt.text = "v$versionString"
         } catch (e: PackageManager.NameNotFoundException) {
             e.printStackTrace()
         }
@@ -101,9 +151,7 @@ class TblBeneficiaryActivity : AppCompatActivity() {
         }
     }
 
-    private fun uploadData() {
-        Toast.makeText(this, "Uploading data...", Toast.LENGTH_SHORT).show()
-    }
+
 
     override fun onResume() {
         super.onResume()
@@ -137,9 +185,81 @@ class TblBeneficiaryActivity : AppCompatActivity() {
             }
         }
         if (filteredlist.isNotEmpty()) {
-            adapter?.filterList(filteredlist)
+            adapter.filterList(filteredlist)
         } else {
-            adapter?.filterList(filteredlist)
+            adapter.filterList(filteredlist)
         }
     }
+
+    var blockList: List<Block>? = null
+    private fun bindBlockSpinner(districtId: Int) {
+        Coroutines.main {
+            blockList = repository.getBlocksByDistrict(districtId)
+            val blockNames = blockList!!.map { it.BlockName }
+
+            // ── Pehle wala selection reset ────────────────────────────────────────
+            selectedBlockId = 0
+            binding.spBlock.text = "Select Block ▾"
+            binding.spBlock.setTextColor(Color.parseColor("#999999"))
+
+            // ── Click pe searchable dialog ────────────────────────────────────────
+            binding.spBlock.setOnClickListener {
+                if (blockNames.isEmpty()) {
+                    Toast.makeText(this, "No blocks available", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                SearchableSpinner.show(
+                    context      = this,
+                    title        = "Select Block",
+                    items        = blockNames,
+                    selectedItem = binding!!.spBlock.text.toString()
+                        .takeIf { it != "Select Block ▾" }
+                ) { index, item ->
+                    val selected    = blockList!![index]
+                    selectedBlockId = selected.BlockId_pk
+                    binding!!.spBlock.text = item
+                    binding!!.spBlock.setTextColor(Color.parseColor("#111111"))
+                    println("Selected Block ID: $selectedBlockId")
+
+                    // Gram spinner populate karo
+                    bindGPSpinner(selectedBlockId)
+                }
+            }
+        }
+    }
+
+    var selectedBlockId = 0
+    var selectedGPId = 0
+
+   private fun bindGPSpinner(blockId: Int) {
+       Coroutines.main {
+           val gpList  = repository.getGPsByBlock(blockId)
+           val gpNames = gpList.map { it.GPName }
+
+           // Reset GP selection
+           selectedGPId = 0
+           binding.spGram.text = "Select GP ▾"
+           binding.spGram.setTextColor(Color.parseColor("#999999"))
+
+           binding.spGram.setOnClickListener {
+               if (gpNames.isEmpty()) {
+                   Toast.makeText(this, "No GP available", Toast.LENGTH_SHORT).show()
+                   return@setOnClickListener
+               }
+               SearchableSpinner.show(
+                   context      = this,
+                   title        = "Select GP",
+                   items        = gpNames,
+                   selectedItem = binding.spGram.text.toString()
+                       .takeIf { it != "Select GP ▾" }
+               ) { index, item ->
+                   val selected = gpList[index]          // ← gpList use karo, blockList nahi ✅
+                   selectedGPId = selected.GPId_pk       // ← GP ka ID
+                   binding.spGram.text = item
+                   binding.spGram.setTextColor(Color.parseColor("#111111"))
+                   println("Selected GP ID: $selectedGPId")
+               }
+           }
+       }
+   }
 }

@@ -5,6 +5,6 @@ import androidx.room.Embedded
 
 data class CLFWithLocation(
     @Embedded val clfInfo: CLFInfo,
-    @ColumnInfo(name = "DistrictName") val districtName: String,
-    @ColumnInfo(name = "BlockName") val blockName: String
+//    @ColumnInfo(name = "DistrictName") val districtName: String,
+//    @ColumnInfo(name = "BlockName") val blockName: String
 )

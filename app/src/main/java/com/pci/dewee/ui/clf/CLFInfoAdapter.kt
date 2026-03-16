@@ -53,8 +53,8 @@ class CLFInfoAdapter(
     override fun onBindViewHolder(holder: CLFViewHolder, position: Int) {
         val item = items[position]
         with(holder.binding) {
-            tvDistrictName.text = "District: ${item.districtName}"
-            tvBlockName.text = "Block: ${item.blockName}"
+//            tvDistrictName.text = "District: ${item.districtName}"
+//            tvBlockName.text = "Block: ${item.blockName}"
             tvCLFName.text = "CLF Name: ${item.clfInfo.NameofCLF}"
             tvCLFAddress.text = "Address: ${item.clfInfo.CLFAddress}"
             tvFirstMeetingDate.text = "First Meeting Date: ${item.clfInfo.FirstMeetingDate}"

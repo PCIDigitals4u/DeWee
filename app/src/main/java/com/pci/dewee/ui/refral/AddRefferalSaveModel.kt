@@ -7,6 +7,7 @@ import java.io.Serializable
 
 @Entity(indices = [Index(value = ["uuid"], unique = true)])
 data class AddRefferalSaveModel(
+    val StateId: Int? = null,
     val Address: String,
     val BlockId: Int,
     val CreatedBy: String?,

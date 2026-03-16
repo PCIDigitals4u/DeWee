@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "solar_data", indices = [Index(value = ["uuid"], unique = true)])
 data class AddSolarDataSaveRoom(
+    val StateId: Int? = null,
     val BlockId: Int?,
     val CreatedBy: String?,             // Nullable in case it's not provided
     val DistrictId: Int?,

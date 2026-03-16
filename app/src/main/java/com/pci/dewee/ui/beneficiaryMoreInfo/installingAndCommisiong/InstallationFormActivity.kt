@@ -51,9 +51,11 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
-import com.pci.dewee.ui.login.FormActitvity
 import com.pci.dewee.ui.login.ImageUploadModel
+import com.pci.dewee.ui.login.ImageUploadModelInstall
+import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.utill.ApiException
+import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.DialogUtilNew
 import com.pci.dewee.utill.GPSTracker
@@ -203,7 +205,7 @@ class InstallationFormActivity : AppCompatActivity() {
                             Latitude = stringLatitude,
                             Longitude = stringLatitude,
                             Location = binding.tvLocation.text.toString(),
-                            ID = "",
+                            ID = 0,
                             MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                             UpdatedBy = Prefs.getString("userId")
                         )
@@ -223,14 +225,40 @@ class InstallationFormActivity : AppCompatActivity() {
 
                                     if (response.data != null && response.data.success) {
                                         withContext(Dispatchers.IO) {
-                                            repository.updateIsExportedInstallmentData(
+                                            /*repository.updateIsExportedInstallmentData(
                                                 form.uuid,
                                                 1
                                             )
                                             repository.updateIsExportedIdInstallmentData(
                                                 form.uuid,
                                                 response.Id.toString()
+                                            )*/
+                                            val loginRequestModel = LoginRequestModel(
+                                                Prefs.getString("password"),
+                                                true, Prefs.getString("username")
                                             )
+                                            val authResponse =
+                                                repository.userLoginNewPhase3(
+                                                    loginRequestModel
+                                                )
+                                            if (authResponse != null) {
+                                                if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
+                                                    for (i in authResponse.BFYD) {
+                                                        i.isExported = 1
+                                                        i.isExportedImage = 1
+                                                    }
+                                                    repository.saveBeneficaryMaster(authResponse.BFYD)
+                                                }
+                                                authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
+                                                    ?.let { list ->
+                                                        val installEntities =
+                                                            list.map { it.toEntity() }
+                                                        repository.insertInstallmentsList(
+                                                            installEntities
+                                                        ) // Should accept List<InstallationCommissionEntity>
+                                                    }
+
+                                            }
 
                                         }
                                         DialogUtilNew.stopProgressDisplayNew(
@@ -279,14 +307,134 @@ class InstallationFormActivity : AppCompatActivity() {
                 if (it.isExported == 0) {
                     Toast.makeText(this, "Please upload data first", Toast.LENGTH_SHORT)
                         .show()
-                } else if (it.enterpriseImagePath == "") {
+                } else if (it.enterpriseImagePath == "" && adarImageName=="") {
                     Toast.makeText(
                         this,
                         "Please clear data re insert data first",
                         Toast.LENGTH_SHORT
                     )
                         .show()
-                } else {
+                }else if (it.enterpriseImagePath == "" && adarImageName!="") {
+                    if (NetworkUtils.isNetworkAvailable(this)) {
+
+                        val progressDialog = ProgressDialog(this)
+                        progressDialog.setMessage("Uploading image, please wait...")
+                        progressDialog.setCancelable(false)
+                        progressDialog.show()
+                        Coroutines.main {
+                            try {
+                                if (adarImageName.isEmpty()) {
+                                    Toast.makeText(
+                                        this,
+                                        "No image available!",
+                                        Toast.LENGTH_SHORT
+                                    )
+                                        .show()
+                                    progressDialog.dismiss()
+                                    return@main
+                                }
+
+                                val imageBase64 =
+                                    fetchImageFromSDCard(adarImageName)
+                                if (imageBase64.isEmpty()) {
+                                    Toast.makeText(
+                                        this,
+                                        "Failed to encode image!",
+                                        Toast.LENGTH_SHORT
+                                    )
+                                        .show()
+                                    progressDialog.dismiss()
+                                    return@main
+                                }
+                                toast(formData!!.ID.toString())
+                                val imageResponse = withContext(Dispatchers.IO) {
+                                    RetrofitClient.instance.JsonPostInstallationImage(
+                                        ImageUploadModelInstall(
+                                            getVersionReturn(),
+                                            imageBase64,
+                                            formData!!.beneficiaryID,
+                                            "png",
+                                            formData!!.ID.toString()
+                                        )
+                                    ).execute()
+                                }
+                                saveTextLocally(
+                                    imageBase64,
+                                    "beneficiary_data_image_${formData!!.vendorName}_${formData!!.uuid}.json"
+                                )
+                                if (imageResponse.isSuccessful) {
+                                    val responseBody = imageResponse.body()
+                                    if (responseBody != null && responseBody.Table.isNotEmpty() && responseBody.Table[0].statuscode == "200") {
+                                        withContext(Dispatchers.IO) {
+                                            val loginRequestModel = LoginRequestModel(
+                                                Prefs.getString("password"),
+                                                true, Prefs.getString("username")
+                                            )
+                                            val authResponse =
+                                                repository.userLoginNewPhase3(
+                                                    loginRequestModel
+                                                )
+                                            if (authResponse != null) {
+                                                if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
+                                                    for (i in authResponse.BFYD) {
+                                                        i.isExported = 1
+                                                        i.isExportedImage = 1
+                                                    }
+                                                    repository.saveBeneficaryMaster(authResponse.BFYD)
+                                                }
+                                                authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
+                                                    ?.let { list ->
+                                                        val installEntities =
+                                                            list.map { it.toEntityy() }
+                                                        repository.insertInstallmentsList(
+                                                            installEntities
+                                                        ) // Should accept List<InstallationCommissionEntity>
+                                                    }
+
+                                            }
+                                        }
+                                        AppConstant.imageUploadedOrNot = 1
+
+                                        Toast.makeText(
+                                            this,
+                                            "Image uploaded successfully!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        finish()
+                                    } else {
+                                        Toast.makeText(
+                                            this,
+                                            responseBody!!.Table[0].msg,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                } else {
+                                    Toast.makeText(
+                                        this,
+                                        "Image upload failed!",
+                                        Toast.LENGTH_SHORT
+                                    )
+                                        .show()
+                                }
+                            } catch (e: Exception) {
+                                Toast.makeText(
+                                    this,
+                                    "Error: ${e.message}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } finally {
+                                progressDialog.dismiss()
+                            }
+                        }
+                    } else {
+                        Toast.makeText(
+                            this,
+                            "You don't have internet connection",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                else {
                     // Upload image code
                     if (NetworkUtils.isNetworkAvailable(this)) {
 
@@ -319,30 +467,54 @@ class InstallationFormActivity : AppCompatActivity() {
                                     progressDialog.dismiss()
                                     return@main
                                 }
-
+                                toast(formData!!.ID.toString())
                                 val imageResponse = withContext(Dispatchers.IO) {
                                     RetrofitClient.instance.JsonPostInstallationImage(
-                                        ImageUploadModel(
+                                        ImageUploadModelInstall(
                                             getVersionReturn(),
                                             imageBase64,
                                             formData!!.beneficiaryID,
-                                            "png"
+                                            "png",
+                                            formData!!.ID.toString()
                                         )
                                     ).execute()
                                 }
                                 saveTextLocally(
                                     imageBase64,
-                                    "beneficiary_data_image_${formData!!.vendorName}_${formData!!.beneficiaryID}.json"
+                                    "beneficiary_data_image_${formData!!.vendorName}_${formData!!.uuid}.json"
                                 )
                                 if (imageResponse.isSuccessful) {
                                     val responseBody = imageResponse.body()
                                     if (responseBody != null && responseBody.Table.isNotEmpty() && responseBody.Table[0].statuscode == "200") {
                                         withContext(Dispatchers.IO) {
-                                            repository.updateIsExportedImageInstalltion(
-                                                formData!!.uuid,
-                                                1
+                                            val loginRequestModel = LoginRequestModel(
+                                                Prefs.getString("password"),
+                                                true, Prefs.getString("username")
                                             )
+                                            val authResponse =
+                                                repository.userLoginNewPhase3(
+                                                    loginRequestModel
+                                                )
+                                            if (authResponse != null) {
+                                                if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
+                                                    for (i in authResponse.BFYD) {
+                                                        i.isExported = 1
+                                                        i.isExportedImage = 1
+                                                    }
+                                                    repository.saveBeneficaryMaster(authResponse.BFYD)
+                                                }
+                                                authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
+                                                    ?.let { list ->
+                                                        val installEntities =
+                                                            list.map { it.toEntityy() }
+                                                        repository.insertInstallmentsList(
+                                                            installEntities
+                                                        ) // Should accept List<InstallationCommissionEntity>
+                                                    }
+
+                                            }
                                         }
+                                        AppConstant.imageUploadedOrNot = 1
                                         Toast.makeText(
                                             this,
                                             "Image uploaded successfully!",
@@ -386,7 +558,10 @@ class InstallationFormActivity : AppCompatActivity() {
         }
         binding.updateData.setOnClickListener {
             if (binding.editMonthlySavedAmount.text.toString() == "" || binding.editMonthlySavedAmount.text.toString() == null) {
-                showErrorUpdate(binding.layoutMonthlySavedAmount,"Please enter monthly saved amount")
+                showErrorUpdate(
+                    binding.layoutMonthlySavedAmount,
+                    "Please enter monthly saved amount"
+                )
 //                toast("Please enter monthly saved amount")
             } else {
                 val dynamicNames = getDynamicFieldValues()
@@ -505,7 +680,7 @@ class InstallationFormActivity : AppCompatActivity() {
 
 
                 if (formData!!.isExported == 1) {
-                    if (formData!!.enterpriseImagePath != "") {
+                    if (formData!!.enterpriseImagePath != "" && formData!!.enterpriseImagePath != null) {
                         adarImageName = formData!!.enterpriseImagePath
                         binding.imvGeoTagDisplay.setImageBitmap(fetchImageBase64(formData!!.enterpriseImagePath))
                     }
@@ -718,7 +893,7 @@ class InstallationFormActivity : AppCompatActivity() {
         }, year, month, day)
 
         // 🚨 Ensure commissioning date cannot be before installation date
-        datePickerDialog.datePicker.minDate = installationCalendar.timeInMillis
+        datePickerDialog.datePicker.maxDate = installationCalendar.timeInMillis
         datePickerDialog.show()
     }
 
@@ -730,7 +905,7 @@ class InstallationFormActivity : AppCompatActivity() {
 
     }
 
-//    private fun validateForm(): Boolean {
+    //    private fun validateForm(): Boolean {
 //        if (binding.editInstallationDate.text.isNullOrBlank()) {
 //            toast("Please select Date of Installation")
 //            return false
@@ -831,12 +1006,13 @@ class InstallationFormActivity : AppCompatActivity() {
 //
 //        return true
 //    }
-fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
-    inputLayout.error = message
-    inputLayout.isErrorEnabled = true
-    inputLayout.requestFocus()
+    fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
+        inputLayout.error = message
+        inputLayout.isErrorEnabled = true
+        inputLayout.requestFocus()
 
-}
+    }
+
     private fun validateForm(): Boolean {
 
         var isValid = true
@@ -929,13 +1105,16 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
         }
 
         if (expectedCount > 0 && actualCount != expectedCount) {
-            Toast.makeText(this, "Please enter exactly $expectedCount names of SHG women", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Please enter exactly $expectedCount names of SHG women",
+                Toast.LENGTH_SHORT
+            ).show()
             isValid = false
         }
 
         return isValid
     }
-
 
 
     private fun toast(message: String) {
@@ -1023,7 +1202,7 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
                     Latitude = stringLatitude,
                     Longitude = stringLatitude,
                     Location = binding.tvLocation.text.toString(),
-                    ID = "",
+                    ID = 0,
                     MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                     UpdatedBy = Prefs.getString("userId")
 
@@ -1069,7 +1248,7 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
                 Latitude = stringLatitude,
                 Longitude = stringLatitude,
                 Location = binding.tvLocation.text.toString(),
-                ID = "",
+                ID = 0,
                 MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                 UpdatedBy = Prefs.getString("userId")
 
@@ -1105,7 +1284,7 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
         binding.editMaintenanceDue.setText(data.maintenanceDue)
         binding.editCustomerContact.setText(data.customerContact)
         binding.editHandoverDate.setText(data.handoverDate)
-        if (data.NoofWomenEntrepreneurs != "nu") {
+        if (data.NoofWomenEntrepreneurs != "null") {
             binding.numberInput.setText(data.NoofWomenEntrepreneurs.toString())
             populateDynamicFieldsFromData(data.NameofWomenEntrepreneurs)
 
@@ -1136,18 +1315,30 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
         formData?.let { data ->
             if (data.isExportedImage == 1) {
                 // ✅ If image is uploaded, hide everything
-                binding.saveButton.visibility = View.GONE
-                binding.uploadData.visibility = View.GONE
-                binding.uploadImage.visibility = View.GONE
-                binding.updateData.visibility = View.VISIBLE
+
+                if (AppConstant.imageUploadedOrNot == 0) {
+                    binding.uploadImage.visibility = View.VISIBLE
+                    binding.saveButton.visibility = View.GONE
+                    binding.uploadData.visibility = View.GONE
+                    binding.updateData.visibility = View.VISIBLE
+                    binding.imvGeoTagDisplay.isClickable = true
+                    binding.imvGeoTagDisplay.isEnabled = true
+                } else if (AppConstant.imageUploadedOrNot == 1) {
+                    binding.uploadImage.visibility = View.GONE
+                    binding.saveButton.visibility = View.GONE
+                    binding.uploadData.visibility = View.GONE
+                    binding.updateData.visibility = View.VISIBLE
+                    binding.imvGeoTagDisplay.isClickable = false
+                    binding.imvGeoTagDisplay.isEnabled = false
+                }
             } else if (data.isExported == 1) {
                 // ✅ If data is uploaded, hide only the image upload button
                 binding.uploadImage.visibility = View.VISIBLE
                 binding.saveButton.visibility = View.GONE
                 binding.uploadData.visibility = View.GONE
                 binding.updateData.visibility = View.GONE
-//                binding.imvGeoTagDisplay.isClickable = true
-//                binding.imvGeoTagDisplay.isEnabled = true
+                binding.imvGeoTagDisplay.isClickable = true
+                binding.imvGeoTagDisplay.isEnabled = true
             } else if (data.isExported == 1 && data.isExportedImage == 1) {
                 // ✅ If data is uploaded, hide only the image upload button
                 binding.uploadImage.visibility = View.GONE
@@ -1156,6 +1347,18 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
                 binding.updateData.visibility = View.VISIBLE
 //                binding.imvGeoTagDisplay.isClickable = true
 //                binding.imvGeoTagDisplay.isEnabled = true
+                binding.imvGeoTagDisplay.isClickable = true
+                binding.imvGeoTagDisplay.isEnabled = true
+            } else if (data.isExported == 1 && AppConstant.imageUploadedOrNot == 0) {
+                binding.uploadImage.visibility = View.VISIBLE
+                binding.saveButton.visibility = View.GONE
+                binding.uploadData.visibility = View.GONE
+                binding.updateData.visibility = View.GONE
+            } else if (data.isExported == 1 && AppConstant.imageUploadedOrNot == 1) {
+                binding.uploadImage.visibility = View.GONE
+                binding.saveButton.visibility = View.GONE
+                binding.uploadData.visibility = View.GONE
+                binding.updateData.visibility = View.GONE
             }
         }
 
@@ -1234,7 +1437,7 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
             put("Latitude", form.Latitude)
             put("Longitude", form.Longitude)
             put("Location ", form.Location)
-            put("MonthlyAmountSaved ", form.MonthlyAmountSaved)
+            put("MonthlyAmountSaved", form.MonthlyAmountSaved)
             put("UpdatedBy ", form.UpdatedBy)
             put("ID ", form.ID)
 
@@ -1555,6 +1758,85 @@ fun showErrorUpdate(inputLayout: TextInputLayout, message: String) {
             Log.e("TXT_SAVE_ERROR", "Error saving TXT: ${e.message}")
         }
     }
+
+    fun InstallationCommissionResponse.toEntity(): InstalltionEntity {
+        return InstalltionEntity(
+            uuid = uuid ?: UUID.randomUUID().toString(),
+            installationDate = DateofInstallation,
+            vendorName = NameofVendor,
+            commissioningDate = DateofCommissioning,
+            trainingDate = DateofTraining,
+            ghgEmission = GHGEmissionYearlyKgs.toString(),
+            womenCount = Numberofwomenemployed.toString(),
+            inverterName = InverterName,
+            inverterWarranty = InverterWarranty,
+            batteryName = BatteryName,
+            batteryWarranty = BatteryWarranty,
+            solarName = SolarName,
+            solarWarranty = SolarWarranty,
+            vfbMotorName = VfbMotorName,
+            vfbWarranty = VfbWarranty,
+            maintenanceDue = AnnualMaintenanceDue ?: "",
+            customerContact = ServiceContact,
+            handoverDate = CompletionDate,
+            recordDate = SynDate ?: dateString,
+            isExported = 1, // Marked as synced
+            beneficiaryID = BeneficiaryId,
+            enterpriseImagePath = adarImageName,
+            NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
+            NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
+            isExportedImage = 0,
+            NameofLocalProvider = NameofLocalProvider.toString(),
+            Latitude = Latitude,
+            Longitude = Longitude,
+            Location = Location,
+            ID = ID,
+            MonthlyAmountSaved = MonthlyAmountSaved,
+            UpdatedBy = UpdatedBy
+
+        )
+    }
+    fun InstallationCommissionResponse.toEntityy(): InstalltionEntity {
+        return InstalltionEntity(
+            uuid = uuid ?: UUID.randomUUID().toString(),
+            installationDate = DateofInstallation,
+            vendorName = NameofVendor,
+            commissioningDate = DateofCommissioning,
+            trainingDate = DateofTraining,
+            ghgEmission = GHGEmissionYearlyKgs.toString(),
+            womenCount = Numberofwomenemployed.toString(),
+            inverterName = InverterName,
+            inverterWarranty = InverterWarranty,
+            batteryName = BatteryName,
+            batteryWarranty = BatteryWarranty,
+            solarName = SolarName,
+            solarWarranty = SolarWarranty,
+            vfbMotorName = VfbMotorName,
+            vfbWarranty = VfbWarranty,
+            maintenanceDue = AnnualMaintenanceDue ?: "",
+            customerContact = ServiceContact,
+            handoverDate = CompletionDate,
+            recordDate = SynDate ?: dateString,
+            isExported = 1, // Marked as synced
+            beneficiaryID = BeneficiaryId,
+            enterpriseImagePath = adarImageName,
+            NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
+            NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
+            isExportedImage = 1,
+            NameofLocalProvider = NameofLocalProvider.toString(),
+            Latitude = Latitude,
+            Longitude = Longitude,
+            Location = Location,
+            ID = ID,
+            MonthlyAmountSaved = MonthlyAmountSaved,
+            UpdatedBy = UpdatedBy
+
+        )
+    }
+
+    val date = Date() // or from DB
+    val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+    val dateString = formatter.format(date)
 }
 
 

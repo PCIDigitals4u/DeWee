@@ -2,6 +2,7 @@ package com.pci.dewee.ui.data.network
 
 import com.pci.dewee.ui.login.ApiResponse
 import com.pci.dewee.ui.login.ImageUploadModel
+import com.pci.dewee.ui.login.ImageUploadModelInstall
 import com.pci.dewee.ui.login.ImageUploadResponse
 import com.pci.dewee.ui.login.UploadResponse
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
@@ -45,7 +46,7 @@ interface ApiService {
     fun uploadSolarData(@Body addRefferalSaveModel: AddSolarDataSaveRoom): Call<SolarResponseObject>
 
     @POST("JsonPostInstallationImage")
-    fun JsonPostInstallationImage(@Body request: ImageUploadModel): Call<ImageUploadResponse>
+    fun JsonPostInstallationImage(@Body request: ImageUploadModelInstall): Call<ImageUploadResponse>
 
 
 }

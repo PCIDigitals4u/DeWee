@@ -16,6 +16,7 @@ import com.pci.dewee.ui.data.network.Resource
 import com.pci.dewee.ui.data.network.SafeApiRequest
 import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.Block
+import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.GP
@@ -49,6 +50,12 @@ class Repository(
         loginRequestModel: LoginRequestModel
     ): LoginResponseModel {
         return apiRequest { api.userLoginPhase2New(loginRequestModel) }
+    }
+
+    suspend fun userLoginNewPhase3(
+        loginRequestModel: LoginRequestModel
+    ): LoginResponseModel {
+        return apiRequest { api.userLoginPhase3New(loginRequestModel) }
     }
 
     suspend fun saveUser1(user: User) = db.getDao().addUser(user)
@@ -105,6 +112,10 @@ class Repository(
 
     suspend fun getAllBeneficiaries(): List<TblBeneficiary> = withContext(Dispatchers.IO) {
         db.getDao().getAllBeneficiaries()
+    }
+
+    suspend fun getAllBeneficiariesByFilter(blockId: String,gp: String): List<TblBeneficiary> = withContext(Dispatchers.IO) {
+        db.getDao().getFilteredBeneficiaries(block =blockId,gp )
     }
 
     suspend fun getAllReffralData(): List<AddRefferalSaveModel> = withContext(Dispatchers.IO) {
@@ -229,6 +240,7 @@ class Repository(
     suspend fun getCLF(): CLFInfo? {
         return db.getDao().getCLFInfo()
     }
+
     suspend fun getGPData(): AddGpRoomTable? {
         return db.getDao().getGPData()
     }
@@ -406,6 +418,22 @@ class Repository(
 
     suspend fun getEducationList(): List<EducationalAttainmentEntity> {
         return db.getDao().getAllEducationData()
+    }
+
+    suspend fun getCountsByUuid(uuid: String): CountsModel {
+        return db.getDao().getAllCounts(uuid)
+    }
+
+    suspend fun getFinalStatus(item: TblBeneficiary): CountsModel {
+
+        val localCounts = db.getDao().getAllCounts(item.uuid.toString())
+
+        return CountsModel(
+            creditCount = if (item.IsCRD == 1) 1 else localCounts.creditCount,
+            energyCount = if (item.IsER == 1) 1 else localCounts.energyCount,
+            installCount = if (item.IsIC == 1) 1 else localCounts.installCount,
+            installImageCount = if (item.IsICImage == 1) 1 else localCounts.installImageCount
+        )
     }
 
 }

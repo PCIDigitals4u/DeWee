@@ -12,8 +12,8 @@ android {
         applicationId = "com.pci.dewee"
         minSdk = 24
         targetSdk = 35
-        versionCode = 37
-        versionName = "7.0"
+        versionCode = 38
+        versionName = "7.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -64,5 +64,6 @@ dependencies {
     implementation (libs.play.services.location)
     implementation (libs.compressor)
     implementation (libs.app.update)
+    implementation(libs.imagepicker)
 
 }
