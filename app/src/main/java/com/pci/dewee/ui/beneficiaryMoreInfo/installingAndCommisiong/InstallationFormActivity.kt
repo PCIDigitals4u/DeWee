@@ -813,11 +813,12 @@ class InstallationFormActivity : AppCompatActivity() {
 
     private fun setupDatePickers() {
         binding.editInstallationDate.setOnClickListener {
-            showDatePicker { date ->
+            showDatePickerInstalling(maxDate = System.currentTimeMillis()) { date ->
                 binding.editInstallationDate.setText(date)
                 binding.layoutVendorName.visibility = View.VISIBLE
                 binding.editCommissioningDate.setText("")
-                // Calculate maintenance due date
+
+                // Calculate maintenance due date (1 year later)
                 val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
                 val installDate = sdf.parse(date)
 
@@ -827,7 +828,6 @@ class InstallationFormActivity : AppCompatActivity() {
                 }
 
                 val maintenanceDueDate = sdf.format(oneYearLater.time)
-
                 binding.editMaintenanceDue.setText(maintenanceDueDate)
                 binding.editMaintenanceDue.isEnabled = false
                 binding.editMaintenanceDue.isFocusable = false
@@ -850,7 +850,36 @@ class InstallationFormActivity : AppCompatActivity() {
             showDatePicker { date -> binding.editHandoverDate.setText(date) }
         }
     }
+    private fun showDatePickerInstalling(
+        maxDate: Long? = null,  // ✅ Optional max date
+        onDateSelected: (String) -> Unit
+    ) {
+        val today = Calendar.getInstance()
+        val year = today.get(Calendar.YEAR)
+        val month = today.get(Calendar.MONTH)
+        val day = today.get(Calendar.DAY_OF_MONTH)
 
+        val datePickerDialog = DatePickerDialog(
+            this,
+            { _, y, m, d ->
+                val selectedDate = Calendar.getInstance().apply {
+                    set(y, m, d)
+                }
+                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                onDateSelected(sdf.format(selectedDate.time))
+            },
+            year,
+            month,
+            day
+        )
+
+        // ✅ DISABLE FUTURE DATES
+        maxDate?.let {
+            datePickerDialog.datePicker.maxDate = it  // Today only
+        }
+
+        datePickerDialog.show()
+    }
     private fun showDatePicker(onDateSelected: (String) -> Unit) {
         val year = calendar.get(Calendar.YEAR)
         val month = calendar.get(Calendar.MONTH)

@@ -1,3 +1,4 @@
+/*
 package com.pci.dewee.ui.login
 
 import android.Manifest
@@ -1129,7 +1130,8 @@ class FormActitvityNewCamera : AppCompatActivity() {
         }
         // Handle selection
 
-       /* binding?.spinnerOptions?.onItemSelectedListener =
+       */
+/* binding?.spinnerOptions?.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(
                     parent: AdapterView<*>,
@@ -1146,7 +1148,8 @@ class FormActitvityNewCamera : AppCompatActivity() {
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
-            }*/
+            }*//*
+
 
         binding?.spinnerNatureOfSpace?.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
@@ -1615,12 +1618,14 @@ class FormActitvityNewCamera : AppCompatActivity() {
                     for (location in locationResult.locations) {
                         stringLatitude = location.latitude.toString()
                         stringLongituide = location.longitude.toString()
-                        /*  val formattedAddress = getFormattedAddress(
+                        */
+/*  val formattedAddress = getFormattedAddress(
                               this@FormActitvity,
                               stringLatitude.toDouble(),
                               stringLongituide.toDouble()
                           )
-                          binding!!.tvLocation.text = formattedAddress*/
+                          binding!!.tvLocation.text = formattedAddress*//*
+
                         DialogUtil.stopProgressDisplay()
                     }
                     // Few more things we can do here:
@@ -2651,4 +2656,4 @@ class FormActitvityNewCamera : AppCompatActivity() {
 
         return bitmapm!!
     }
-}
+}*/

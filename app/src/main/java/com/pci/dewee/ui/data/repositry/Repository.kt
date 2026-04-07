@@ -19,6 +19,7 @@ import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
+import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
@@ -94,8 +95,15 @@ class Repository(
         db.getDao().getBlocksByDistrict(districtId)
     }
 
+    suspend fun getBlocksById(BlockId: Int): List<Block> = withContext(Dispatchers.IO) {
+        db.getDao().getBlocksById(BlockId)
+    }
+
     suspend fun getGPsByBlock(blockId: Int): List<GP> = withContext(Dispatchers.IO) {
         db.getDao().getGPsByBlock(blockId)
+    }
+    suspend fun getGPsById(blockId: Int): List<GP> = withContext(Dispatchers.IO) {
+        db.getDao().getGPsById(blockId)
     }
 
     suspend fun getAllStates(): List<State> = withContext(Dispatchers.IO) {
@@ -114,9 +122,10 @@ class Repository(
         db.getDao().getAllBeneficiaries()
     }
 
-    suspend fun getAllBeneficiariesByFilter(blockId: String,gp: String): List<TblBeneficiary> = withContext(Dispatchers.IO) {
-        db.getDao().getFilteredBeneficiaries(block =blockId,gp )
-    }
+    suspend fun getAllBeneficiariesByFilter(blockId: String, gp: String): List<TblBeneficiary> =
+        withContext(Dispatchers.IO) {
+            db.getDao().getFilteredBeneficiaries(block = blockId, gp)
+        }
 
     suspend fun getAllReffralData(): List<AddRefferalSaveModel> = withContext(Dispatchers.IO) {
         db.getDao().getAllReffralData()
@@ -436,4 +445,10 @@ class Repository(
         )
     }
 
+    suspend fun insertAllEnterpriseCategoryData(user: List<EnterpriseCategoryEntity>) =
+        db.getDao().insertAllEnterpriseCategoryData(user)
+
+    suspend fun getAllEnterpriseCategory(): List<EnterpriseCategoryEntity> {
+        return db.getDao().getAllEnterpriseCategory()
+    }
 }

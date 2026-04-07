@@ -16,6 +16,7 @@ import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
+import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
@@ -89,8 +90,17 @@ interface AppDao {
             "ORDER BY LOWER(BlockName) ASC")
     suspend fun getBlocksByDistrict(districtId: Int): List<Block>
 
+    @Query("SELECT * \n" +
+            "FROM Block \n" +
+            "WHERE BlockId_pk = :districtId\n" +
+            "ORDER BY LOWER(BlockName) ASC")
+    suspend fun getBlocksById(districtId: Int): List<Block>
+
     @Query("SELECT * FROM GP WHERE BlockId_fk = :blockId ORDER BY GPName ASC")
     suspend fun getGPsByBlock(blockId: Int): List<GP>
+
+    @Query("SELECT * FROM GP WHERE GPId_pk = :blockId ORDER BY GPName ASC")
+    suspend fun getGPsById(blockId: Int): List<GP>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBeneficiary(beneficiary: TblBeneficiary)
@@ -328,5 +338,11 @@ SELECT
 """
     )
     suspend fun getAllCounts(uuid: String): CountsModel
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllEnterpriseCategoryData(list: List<EnterpriseCategoryEntity>)
+
+    @Query("SELECT * FROM EnterpriseCategoryEntity ORDER BY EnterpriseCategoryEng ASC")
+    suspend fun getAllEnterpriseCategory(): List<EnterpriseCategoryEntity>
 
 }

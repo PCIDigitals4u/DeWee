@@ -382,11 +382,12 @@
                     android:orientation="vertical">
 
                     <!-- SHG MIS Code (Text Field) -->
-                    <com.google.android.material.textfield.TextInputLayout
+                    <!--<com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/inputLayoutShgMisCode"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+
                         android:hint="SHG MIS Code">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -394,7 +395,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="text" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                    </com.google.android.material.textfield.TextInputLayout>-->
 
                     <!-- Has the SHG Received RF Fund (Y/N) -->
                     <TextView
@@ -425,60 +426,60 @@
                     </RadioGroup>
 
                     <!-- Has the SHG Received CIF Fund (Y/N) -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:text="Has SHG Received CIF Fund?"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+<!--                    <TextView-->
+<!--                        android:layout_width="wrap_content"-->
+<!--                        android:layout_height="wrap_content"-->
+<!--                        android:layout_marginTop="16dp"-->
+<!--                        android:text="Has SHG Received CIF Fund?"-->
+<!--                        android:textAppearance="?attr/textAppearanceBodyLarge" />-->
 
-                    <RadioGroup
-                        android:id="@+id/radioGroupCifFund"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+<!--                    <RadioGroup-->
+<!--                        android:id="@+id/radioGroupCifFund"-->
+<!--                        android:layout_width="match_parent"-->
+<!--                        android:layout_height="wrap_content"-->
+<!--                        android:orientation="horizontal">-->
 
-                        <RadioButton
-                            android:id="@+id/radioCifYes"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Yes" />
+<!--                        <RadioButton-->
+<!--                            android:id="@+id/radioCifYes"-->
+<!--                            android:layout_width="wrap_content"-->
+<!--                            android:layout_height="wrap_content"-->
+<!--                            android:text="Yes" />-->
 
-                        <RadioButton
-                            android:id="@+id/radioCifNo"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="No" />
-                    </RadioGroup>
+<!--                        <RadioButton-->
+<!--                            android:id="@+id/radioCifNo"-->
+<!--                            android:layout_width="wrap_content"-->
+<!--                            android:layout_height="wrap_content"-->
+<!--                            android:layout_marginStart="16dp"-->
+<!--                            android:text="No" />-->
+<!--                    </RadioGroup>-->
 
                     <!-- Is repayment happening? (Y/N) -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:text="Is repayment happening?"
-                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+<!--                    <TextView-->
+<!--                        android:layout_width="wrap_content"-->
+<!--                        android:layout_height="wrap_content"-->
+<!--                        android:layout_marginTop="16dp"-->
+<!--                        android:text="Is repayment happening?"-->
+<!--                        android:textAppearance="?attr/textAppearanceBodyLarge" />-->
 
-                    <RadioGroup
-                        android:id="@+id/radioGroupRepayment"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+<!--                    <RadioGroup-->
+<!--                        android:id="@+id/radioGroupRepayment"-->
+<!--                        android:layout_width="match_parent"-->
+<!--                        android:layout_height="wrap_content"-->
+<!--                        android:orientation="horizontal">-->
 
-                        <RadioButton
-                            android:id="@+id/radioRepaymentYes"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Yes" />
+<!--                        <RadioButton-->
+<!--                            android:id="@+id/radioRepaymentYes"-->
+<!--                            android:layout_width="wrap_content"-->
+<!--                            android:layout_height="wrap_content"-->
+<!--                            android:text="Yes" />-->
 
-                        <RadioButton
-                            android:id="@+id/radioRepaymentNo"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:text="No" />
-                    </RadioGroup>
+<!--                        <RadioButton-->
+<!--                            android:id="@+id/radioRepaymentNo"-->
+<!--                            android:layout_width="wrap_content"-->
+<!--                            android:layout_height="wrap_content"-->
+<!--                            android:layout_marginStart="16dp"-->
+<!--                            android:text="No" />-->
+<!--                    </RadioGroup>-->
 
                     <!-- Is bank linkage done? (Y/N) -->
                     <TextView
@@ -588,7 +589,6 @@
                     android:text="Select Type Of Enterprise *"
                     android:textColor="#333333"
                     android:textSize="13sp" />
-
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutenterprseother"
                     android:layout_width="match_parent"
@@ -599,6 +599,51 @@
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/typeofenterpriseother"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
+                </com.google.android.material.textfield.TextInputLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:text="Type of Enterprise Category *"
+                    android:textSize="18sp" />
+
+                <!-- <Spinner
+                     android:id="@+id/spinnerOptions"
+                     android:layout_width="match_parent"
+                     android:layout_height="50dp"
+                     android:layout_margin="5dp"
+                     android:background="@drawable/spinner_bg"
+                     android:spinnerMode="dropdown" />-->
+
+                <TextView
+                    android:id="@+id/sppinerEnterpriseCategory"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/rounded_corner"
+                    android:clickable="true"
+                    android:padding="5dp"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:singleLine="true"
+                    android:text="Select Type of Enterprise Category *"
+                    android:textColor="#333333"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutEnterpriseCategoryOther"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:hint="Type of Enterprise Category (Other) *"
+                    android:visibility="gone">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputEnterpriseCategoryOther"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
@@ -671,23 +716,23 @@
                         android:editable="false" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="5dp"
-                    android:text="संबंध के प्रकार / Type Of Relation *"
-                    android:textSize="18sp" />
+<!--                <TextView-->
+<!--                    android:layout_width="match_parent"-->
+<!--                    android:layout_height="wrap_content"-->
+<!--                    android:layout_margin="5dp"-->
+<!--                    android:text="संबंध के प्रकार / Type Of Relation *"-->
+<!--                    android:textSize="18sp" />-->
 
-                <Spinner
-                    android:id="@+id/typeOfRelation"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:layout_margin="5dp"
-                    android:layout_marginTop="5dp"
+<!--                <Spinner-->
+<!--                    android:id="@+id/typeOfRelation"-->
+<!--                    android:layout_width="match_parent"-->
+<!--                    android:layout_height="50dp"-->
+<!--                    android:layout_margin="5dp"-->
+<!--                    android:layout_marginTop="5dp"-->
 
-                    android:layout_marginBottom="10dp"
-                    android:background="@drawable/spinner_bg"
-                    android:spinnerMode="dropdown" />
+<!--                    android:layout_marginBottom="10dp"-->
+<!--                    android:background="@drawable/spinner_bg"-->
+<!--                    android:spinnerMode="dropdown" />-->
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/nameofgardiyanLayout"
@@ -800,42 +845,42 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Address Line 1 -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/site1addressLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="5dp"
-                    android:layout_marginTop="8dp"
-                    android:hint=" साइट का पता लाइन 1 / Site Address (Line 1) *"
-                    app:boxStrokeColor="#6A1B9A"
-                    app:boxStrokeErrorColor="#F00"
-                    app:errorEnabled="true">
+<!--                <com.google.android.material.textfield.TextInputLayout-->
+<!--                    android:id="@+id/site1addressLayout"-->
+<!--                    android:layout_width="match_parent"-->
+<!--                    android:layout_height="wrap_content"-->
+<!--                    android:layout_margin="5dp"-->
+<!--                    android:layout_marginTop="8dp"-->
+<!--                    android:hint=" साइट का पता लाइन 1 / Site Address (Line 1) *"-->
+<!--                    app:boxStrokeColor="#6A1B9A"-->
+<!--                    app:boxStrokeErrorColor="#F00"-->
+<!--                    app:errorEnabled="true">-->
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/site1address"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
-                </com.google.android.material.textfield.TextInputLayout>
+<!--                    <com.google.android.material.textfield.TextInputEditText-->
+<!--                        android:id="@+id/site1address"-->
+<!--                        android:layout_width="match_parent"-->
+<!--                        android:layout_height="wrap_content"-->
+<!--                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />-->
+<!--                </com.google.android.material.textfield.TextInputLayout>-->
 
-                <!-- Address Line 2 -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/site2addressLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="5dp"
-                    android:layout_marginTop="8dp"
-                    android:hint=" साइट का पता लाइन 2 / Site Address (Line 2) *"
-                    app:boxStrokeColor="#6A1B9A"
-                    app:boxStrokeErrorColor="#F00"
-                    app:errorEnabled="true">
+<!--                &lt;!&ndash; Address Line 2 &ndash;&gt;-->
+<!--                <com.google.android.material.textfield.TextInputLayout-->
+<!--                    android:id="@+id/site2addressLayout"-->
+<!--                    android:layout_width="match_parent"-->
+<!--                    android:layout_height="wrap_content"-->
+<!--                    android:layout_margin="5dp"-->
+<!--                    android:layout_marginTop="8dp"-->
+<!--                    android:hint=" साइट का पता लाइन 2 / Site Address (Line 2) *"-->
+<!--                    app:boxStrokeColor="#6A1B9A"-->
+<!--                    app:boxStrokeErrorColor="#F00"-->
+<!--                    app:errorEnabled="true">-->
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/site2address"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
-                </com.google.android.material.textfield.TextInputLayout>
+<!--                    <com.google.android.material.textfield.TextInputEditText-->
+<!--                        android:id="@+id/site2address"-->
+<!--                        android:layout_width="match_parent"-->
+<!--                        android:layout_height="wrap_content"-->
+<!--                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />-->
+<!--                </com.google.android.material.textfield.TextInputLayout>-->
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/pincodeLayout"
@@ -1029,7 +1074,7 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint="डीजी सेट क्षमता (kW) / Capacity of DG set *"
+                    android:hint="डीजी सेट क्षमता (hp) / Capacity of DG set *"
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -1134,7 +1179,19 @@
                         android:layout_marginStart="16dp"
                         android:text="No" />
                 </RadioGroup>
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilSchemeName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    android:layout_marginTop="8dp"
+                    android:hint="Enter Scheme Name">
 
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSchemeName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"/>
+                </com.google.android.material.textfield.TextInputLayout>
                 <!-- Solar Installation Preference -->
                 <TextView
                     android:layout_width="wrap_content"
@@ -1565,6 +1622,8 @@
                             android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
+
+
 
             </LinearLayout>
             <!-- Submit Button -->

@@ -12,8 +12,8 @@ android {
         applicationId = "com.pci.dewee"
         minSdk = 24
         targetSdk = 35
-        versionCode = 38
-        versionName = "7.3"
+        versionCode = 39
+        versionName = "7.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {

@@ -163,6 +163,7 @@ class LoginActivity : AppCompatActivity() {
                                     repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
                                     repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
                                     repository.saveEducationData(authResponse.EducationalAttainment!!)
+                                    repository.insertAllEnterpriseCategoryData(authResponse.mstEnterpriseCategory!!)
                                     authResponse.SuryaSakhi.let { list ->
                                         val updatedList = list!!.map { it.copy(IsExported = 1) }
                                         repository.saveSuryaSakhiLoginData(updatedList)

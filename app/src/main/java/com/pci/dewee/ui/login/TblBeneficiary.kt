@@ -159,10 +159,22 @@ data class TblBeneficiary(
     var IsER: Int? = null,
     var IsIC: Int? = null,
     var IsICImage: Int? = null,
-    @SerializedName("StateName")    val stateName: String = "",
+    @SerializedName("StateName") val stateName: String = "",
     @SerializedName("DistrictName") val districtName: String = "",
-    @SerializedName("BlockName")    val blockName: String = "",
-    @SerializedName("GPName")       val gpName: String = ""
+    @SerializedName("BlockName") val blockName: String = "",
+    @SerializedName("GPName") val gpName: String = "",
+    var YesNameofscheme: String? = null,
+    var EnterpriseCategory : Int? = null,
+    var EnterpriseCategoryOther : String? = null,
+    var IsAppovedEnterpriseCategoryText: String? = null,
+    var IsAppovedEnterpriseCategory: Int? = null,
+    var ECApprovedOn: String? = null,
+    var ApprovedByName: String? = null,
+    var ERApproveddt: String? = null,
+    var ECApprovedDate: String? = null,
+    var EnterpriseCategoryId: Int? = null,
+    var EnterpriseCategoryInEng: String? = null,
+    var EnterpriseCategoryOtherData: String? = null,
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0

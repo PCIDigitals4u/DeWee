@@ -169,6 +169,7 @@ class FormActitvity : AppCompatActivity() {
         }
         bindSppiner()
         loadBusinessTypeData()
+        loadEnterpriseCategoryTypeData()
         loadNatureSpaceData()
         loadTypeOfRelativeData()
         loadSolarInstallationData()
@@ -218,7 +219,7 @@ class FormActitvity : AppCompatActivity() {
         }
         binding!!.saveButton.setOnClickListener {
             if (validateFields()) {
-                val shgMisCode = binding!!.editShgMisCode.text.toString().trim()
+//                val shgMisCode = binding!!.editShgMisCode.text.toString().trim()
 
                 val hasRfFund = getRadioGroupValue(
                     binding!!.radioGroupRfFund,
@@ -226,17 +227,17 @@ class FormActitvity : AppCompatActivity() {
                     R.id.radioRfNo
                 )
 
-                val hasCifFund = getRadioGroupValue(
-                    binding!!.radioGroupCifFund,
-                    R.id.radioCifYes,
-                    R.id.radioCifNo
-                )
+//                val hasCifFund = getRadioGroupValue(
+//                    binding!!.radioGroupCifFund,
+//                    R.id.radioCifYes,
+//                    R.id.radioCifNo
+//                )
 
-                val isRepayment = getRadioGroupValue(
-                    binding!!.radioGroupRepayment,
-                    R.id.radioRepaymentYes,
-                    R.id.radioRepaymentNo
-                )
+//                val isRepayment = getRadioGroupValue(
+//                    binding!!.radioGroupRepayment,
+//                    R.id.radioRepaymentYes,
+//                    R.id.radioRepaymentNo
+//                )
 
                 val isBankLinked = getRadioGroupValue(
                     binding!!.radioGroupBankLinkage,
@@ -278,8 +279,8 @@ class FormActitvity : AppCompatActivity() {
                     Pincode = binding!!.pincode.text.toString().toInt(),
                     PrimaryMobileNo = binding!!.primarymobileno.text.toString(),
                     Selection_RegCode = "",
-                    SiteAddress1st = binding!!.site1address.text.toString(),
-                    SiteAddress2nd = binding!!.site2address.text.toString(),
+                    SiteAddress1st = "",
+                    SiteAddress2nd = "",
                     SolarInstallationId = selectedSolarInstallationId,
                     SpaceAvailableId = selectedSpaceAvailableId,
                     SpaceAvailable_Area = binding!!.spaceAvalibleArea.text.toString(),
@@ -304,10 +305,10 @@ class FormActitvity : AppCompatActivity() {
                     isExportedImage = 0,
                     ReferralId = reffralid,
                     SHGMember = if (binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes) 1 else 0,
-                    IfYesSHGMISCode = shgMisCode,
+                    IfYesSHGMISCode = "",
                     SHGReceivedRFFund = hasRfFund.toString(),
-                    SHGReceivedCIFFund = hasCifFund.toString(),
-                    RepaymentHappening = isRepayment.toString(),
+                    SHGReceivedCIFFund = "",
+                    RepaymentHappening = "",
                     BankLinkageDone = isBankLinked.toString(),
                     RegisterDate = binding!!.etRegisterDate.text.toString(),
                     YesNoEnterprisePwD =
@@ -363,7 +364,10 @@ class FormActitvity : AppCompatActivity() {
                             ?.trim()
                             ?.toIntOrNull(),
                     EducationalAttainmentId = selectedEducationId,
-                    OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
+                    OtherEducationalAttainment = binding!!.etOtherEducation.text.toString(),
+                    YesNameofscheme = binding!!.etSchemeName.text.toString(),
+                    EnterpriseCategory = selectedEnterpriseCategoryId,
+                    EnterpriseCategoryOther = binding!!.inputEnterpriseCategoryOther.text.toString()
                 )
 
 
@@ -383,10 +387,9 @@ class FormActitvity : AppCompatActivity() {
             }
         }
         binding!!.saveandsyncButton.setOnClickListener {
-
             Coroutines.main {
                 if (validateFields()) {
-                    val shgMisCode = binding!!.editShgMisCode.text.toString().trim()
+//                    val shgMisCode = binding!!.editShgMisCode.text.toString().trim()
 
                     val hasRfFund = getRadioGroupValue(
                         binding!!.radioGroupRfFund,
@@ -394,17 +397,17 @@ class FormActitvity : AppCompatActivity() {
                         R.id.radioRfNo
                     )
 
-                    val hasCifFund = getRadioGroupValue(
-                        binding!!.radioGroupCifFund,
-                        R.id.radioCifYes,
-                        R.id.radioCifNo
-                    )
+//                    val hasCifFund = getRadioGroupValue(
+//                        binding!!.radioGroupCifFund,
+//                        R.id.radioCifYes,
+//                        R.id.radioCifNo
+//                    )
 
-                    val isRepayment = getRadioGroupValue(
-                        binding!!.radioGroupRepayment,
-                        R.id.radioRepaymentYes,
-                        R.id.radioRepaymentNo
-                    )
+//                    val isRepayment = getRadioGroupValue(
+//                        binding!!.radioGroupRepayment,
+//                        R.id.radioRepaymentYes,
+//                        R.id.radioRepaymentNo
+//                    )
 
                     val isBankLinked = getRadioGroupValue(
                         binding!!.radioGroupBankLinkage,
@@ -450,8 +453,8 @@ class FormActitvity : AppCompatActivity() {
                         Pincode = binding!!.pincode.text.toString().toInt(),
                         PrimaryMobileNo = binding!!.primarymobileno.text.toString(),
                         Selection_RegCode = "",
-                        SiteAddress1st = binding!!.site1address.text.toString(),
-                        SiteAddress2nd = binding!!.site2address.text.toString(),
+                        SiteAddress1st = "",
+                        SiteAddress2nd = "",
                         SolarInstallationId = selectedSolarInstallationId,
                         SpaceAvailableId = selectedSpaceAvailableId,
                         SpaceAvailable_Area = binding!!.spaceAvalibleArea.text.toString(),
@@ -475,10 +478,10 @@ class FormActitvity : AppCompatActivity() {
                         isExportedImage = 0,
                         ReferralId = reffralid,
                         SHGMember = if (binding!!.radioSHGMember.checkedRadioButtonId == R.id.shgmemberYes) 1 else 0,
-                        IfYesSHGMISCode = shgMisCode,
+                        IfYesSHGMISCode = "",
                         SHGReceivedRFFund = hasRfFund.toString(),
-                        SHGReceivedCIFFund = hasCifFund.toString(),
-                        RepaymentHappening = isRepayment.toString(),
+                        SHGReceivedCIFFund = "",
+                        RepaymentHappening = "",
                         BankLinkageDone = isBankLinked.toString(),
                         RegisterDate = binding!!.etRegisterDate.text.toString(),
                         YesNoEnterprisePwD =
@@ -534,7 +537,10 @@ class FormActitvity : AppCompatActivity() {
                                 ?.trim()
                                 ?.toIntOrNull(),
                         EducationalAttainmentId = selectedEducationId,
-                        OtherEducationalAttainment = binding!!.etOtherEducation.text.toString()
+                        OtherEducationalAttainment = binding!!.etOtherEducation.text.toString(),
+                        YesNameofscheme = binding!!.etSchemeName.text.toString(),
+                        EnterpriseCategory = selectedEnterpriseCategoryId,
+                        EnterpriseCategoryOther = binding!!.inputEnterpriseCategoryOther.text.toString()
                     )
 
 
@@ -761,8 +767,8 @@ class FormActitvity : AppCompatActivity() {
             binding!!.etDieselSet.setText(editBenefisheryData!!.DGYesAverageDailyHours)
             binding!!.etDOB.setText(editBenefisheryData!!.DOB)
             binding!!.tvLocation.text = editBenefisheryData!!.Location
-            binding!!.site1address.setText(editBenefisheryData!!.SiteAddress1st)
-            binding!!.site2address.setText(editBenefisheryData!!.SiteAddress2nd)
+//            binding!!.site1address.setText(editBenefisheryData!!.SiteAddress1st)
+//            binding!!.site2address.setText(editBenefisheryData!!.SiteAddress2nd)
             binding!!.spaceAvalibleArea.setText(editBenefisheryData!!.SpaceAvailable_Area)
             binding!!.avragecapacityofdg.setText(editBenefisheryData!!.DGAverageExpense)
             binding!!.typeofMotor.setText(editBenefisheryData!!.IfYesTypeofMotor)
@@ -871,19 +877,19 @@ class FormActitvity : AppCompatActivity() {
                 binding!!.etSHGName.setText(editBenefisheryData!!.NameofSHG.toString())
                 binding!!.etVOName.setText(editBenefisheryData!!.VO.toString())
                 binding!!.etshgyear.setText(editBenefisheryData!!.YearOfSHG.toString())
-                binding!!.editShgMisCode.setText(editBenefisheryData!!.IfYesSHGMISCode)
+//                binding!!.editShgMisCode.setText(editBenefisheryData!!.IfYesSHGMISCode)
                 if (editBenefisheryData!!.SHGReceivedRFFund == "Yes")
                     binding!!.radioGroupRfFund.check(R.id.radioRfYes)
                 else
                     binding!!.radioGroupRfFund.check(R.id.radioRfNo)
-                if (editBenefisheryData!!.SHGReceivedCIFFund == "Yes")
-                    binding!!.radioGroupCifFund.check(R.id.radioCifYes)
-                else
-                    binding!!.radioGroupCifFund.check(R.id.radioCifNo)
-                if (editBenefisheryData!!.RepaymentHappening == "Yes")
-                    binding!!.radioGroupRepayment.check(R.id.radioRepaymentYes)
-                else
-                    binding!!.radioGroupRepayment.check(R.id.radioRepaymentNo)
+//                if (editBenefisheryData!!.SHGReceivedCIFFund == "Yes")
+//                    binding!!.radioGroupCifFund.check(R.id.radioCifYes)
+//                else
+//                    binding!!.radioGroupCifFund.check(R.id.radioCifNo)
+//                if (editBenefisheryData!!.RepaymentHappening == "Yes")
+//                    binding!!.radioGroupRepayment.check(R.id.radioRepaymentYes)
+//                else
+//                    binding!!.radioGroupRepayment.check(R.id.radioRepaymentNo)
                 if (editBenefisheryData!!.BankLinkageDone == "Yes")
                     binding!!.radioGroupBankLinkage.check(R.id.radioBankLinkageYes)
                 else
@@ -1085,6 +1091,21 @@ class FormActitvity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
+        binding!!.rgSolarSchemes.setOnCheckedChangeListener { _, checkedId ->
+
+            when (checkedId) {
+
+                R.id.rgSolarschemeyes -> {
+                    binding!!.tilSchemeName.visibility = View.VISIBLE
+                }
+
+                R.id.rgSolarschemeno -> {
+                    binding!!.tilSchemeName.visibility = View.GONE
+                    binding!!.etSchemeName.text?.clear()
+                }
+            }
+        }
+
     }
 
     var educationEntityList: ArrayList<EducationalAttainmentEntity>? = null
@@ -1121,12 +1142,12 @@ class FormActitvity : AppCompatActivity() {
         binding!!.etSHGName.text?.clear()
         binding!!.etshgyear.text?.clear()
         binding!!.etVOName.text?.clear()
-        binding!!.editShgMisCode.text?.clear()
+//        binding!!.editShgMisCode.text?.clear()
 
         // Clear RadioGroups
         binding!!.radioGroupRfFund.clearCheck()
-        binding!!.radioGroupCifFund.clearCheck()
-        binding!!.radioGroupRepayment.clearCheck()
+//        binding!!.radioGroupCifFund.clearCheck()
+//        binding!!.radioGroupRepayment.clearCheck()
         binding!!.radioGroupBankLinkage.clearCheck()
     }
 
@@ -1468,6 +1489,7 @@ class FormActitvity : AppCompatActivity() {
     }
 
     var selectedBusinessId = 0
+    var selectedEnterpriseCategoryId = 0
     /* private fun loadBusinessTypeData() {
 
          Coroutines.main {
@@ -1619,6 +1641,106 @@ class FormActitvity : AppCompatActivity() {
         }
     }
 
+    private fun loadEnterpriseCategoryTypeData() {
+        Coroutines.main {
+            val stateList = repository.getAllEnterpriseCategory()
+            val districtNames =
+                listOf("Select Type Of Enterprise Category") + stateList.map { it.EnterpriseCategoryEng }
+
+            // ── Show current selection as text on a Button/TextView ──────────
+            var currentSelectedName: String? = "Select Type Of Enterprise Category"
+
+            // Set initial display text
+            binding?.sppinerEnterpriseCategory?.text = currentSelectedName
+
+            // ── Open SearchableSpinner on click ──────────────────────────────
+            binding?.sppinerEnterpriseCategory?.setOnClickListener {
+                SearchableSpinner.show(
+                    context = this@FormActitvity,
+                    title = "Select Type Of Enterprise Category",
+                    items = districtNames as List<String>,
+                    selectedItem = currentSelectedName
+                ) { index, item ->
+
+                    currentSelectedName = item
+                    binding?.sppinerEnterpriseCategory?.text = item
+
+                    if (index == 0) {
+                        // "Select Type Of Enterprise" selected
+                        binding?.layoutEnterpriseCategoryOther?.visibility = View.GONE
+                        selectedEnterpriseCategoryId = 0
+                    } else {
+                        val selectedNatureSpace = stateList[index - 1]
+                        selectedEnterpriseCategoryId = selectedNatureSpace.EnterpriseCategoryId
+                        binding?.inputEnterpriseCategoryOther?.setText("")
+                        if (selectedNatureSpace.EnterpriseCategoryEng.equals(
+                                "Others",
+                                ignoreCase = true
+                            )
+                        ) {
+                            // Show the additional input field if "Other" is selected
+                            binding?.layoutEnterpriseCategoryOther?.visibility = View.VISIBLE
+                            binding?.layoutEnterpriseCategoryOther?.requestFocus()
+                        } else {
+                            // Hide the additional input field for other selections
+                            binding?.layoutEnterpriseCategoryOther?.visibility = View.GONE
+                        }
+                    }
+                }
+            }
+
+            // ── Pre-select for addRefferalSaveModel ───────────────────────────
+            if (addRefferalSaveModel != null) {
+                val position = stateList.indexOfFirst {
+                    it.EnterpriseCategoryId - 1 == addRefferalSaveModel!!.TypeofEnterprise
+                }
+                if (position >= 0) {
+                    val item = districtNames[position]
+                    currentSelectedName = item
+                    binding?.sppinerEnterpriseCategory?.text = item
+
+                    val selectedNatureSpace = stateList[position]
+                    selectedEnterpriseCategoryId = selectedNatureSpace.EnterpriseCategoryId
+
+                    if (selectedNatureSpace.EnterpriseCategoryEng.equals(
+                            "Other",
+                            ignoreCase = true
+                        )
+                    ) {
+                        binding?.layoutenterprseother?.visibility = View.VISIBLE
+                    } else {
+                        binding?.layoutenterprseother?.visibility = View.GONE
+                    }
+                }
+            }
+
+            // ── Pre-select for editBenefisheryData ────────────────────────────
+            if (editBenefisheryData != null) {
+                val position = stateList.indexOfFirst {
+                    it.EnterpriseCategoryId == editBenefisheryData!!.TypeofEnterpriseBusinId
+                }
+                if (position >= 0) {
+                    val item = districtNames[position + 1]
+                    currentSelectedName = item
+                    binding?.sppinerEnterpriseCategory?.text = item
+
+                    val selectedNatureSpace = stateList[position]
+                    selectedBusinessId = selectedNatureSpace.EnterpriseCategoryId
+
+                    if (selectedNatureSpace.EnterpriseCategoryEng.equals(
+                            "Others",
+                            ignoreCase = true
+                        )
+                    ) {
+                        binding?.layoutEnterpriseCategoryOther?.visibility = View.VISIBLE
+                    } else {
+                        binding?.layoutEnterpriseCategoryOther?.visibility = View.GONE
+                    }
+                }
+            }
+        }
+    }
+
     private fun loadNatureSpaceData() {
         val inputStream = resources.openRawResource(R.raw.nature_space)
         val reader = InputStreamReader(inputStream)
@@ -1689,36 +1811,36 @@ class FormActitvity : AppCompatActivity() {
         val typeOfRelativeNames =
             listOf("Select Item") + typeOfRelativeList.map { it.TypeOfRelative }
 
-        val adapter =
-            ArrayAdapter(
-                this,
-                android.R.layout.simple_spinner_dropdown_item,
-                typeOfRelativeNames
-            )
-        binding?.typeOfRelation?.adapter = adapter
+//        val adapter =
+//            ArrayAdapter(
+//                this,
+//                android.R.layout.simple_spinner_dropdown_item,
+//                typeOfRelativeNames
+//            )
+//        binding?.typeOfRelation?.adapter = adapter
 
-        binding?.typeOfRelation?.onItemSelectedListener =
-            object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(
-                    parent: AdapterView<*>,
-                    view: View?,
-                    position: Int,
-                    id: Long
-                ) {
-                    if (position > 0) {
-                        val selectedTypeOfRelative = typeOfRelativeList[position - 1]
-                        selectedTypeOfRelativeId = selectedTypeOfRelative.TypeOfRelativeId_pk
-                        println("Selected Type of Relative ID: $selectedTypeOfRelativeId")
-                    }
-                }
-
-                override fun onNothingSelected(parent: AdapterView<*>) {}
-            }
-        if (editBenefisheryData != null) {
-            val position =
-                typeOfRelativeList.indexOfFirst { it.TypeOfRelativeId_pk == editBenefisheryData!!.TypeofRelative }
-            binding!!.typeOfRelation.setSelection(position + 1)
-        }
+//        binding?.typeOfRelation?.onItemSelectedListener =
+//            object : AdapterView.OnItemSelectedListener {
+//                override fun onItemSelected(
+//                    parent: AdapterView<*>,
+//                    view: View?,
+//                    position: Int,
+//                    id: Long
+//                ) {
+//                    if (position > 0) {
+//                        val selectedTypeOfRelative = typeOfRelativeList[position - 1]
+//                        selectedTypeOfRelativeId = selectedTypeOfRelative.TypeOfRelativeId_pk
+//                        println("Selected Type of Relative ID: $selectedTypeOfRelativeId")
+//                    }
+//                }
+//
+//                override fun onNothingSelected(parent: AdapterView<*>) {}
+//            }
+//        if (editBenefisheryData != null) {
+//            val position =
+//                typeOfRelativeList.indexOfFirst { it.TypeOfRelativeId_pk == editBenefisheryData!!.TypeofRelative }
+//            binding!!.typeOfRelation.setSelection(position + 1)
+//        }
     }
 
     private fun loadSolarInstallationData() {
@@ -2642,6 +2764,24 @@ class FormActitvity : AppCompatActivity() {
             return false
         }
 
+        if (selectedEnterpriseCategoryId == 0) {
+            showToast("Select Type of Enterprise Category")
+            scrollToView(binding!!.sppinerEnterpriseCategory)
+            return false
+        }
+
+        val selectedItemCat = binding!!.sppinerEnterpriseCategory.text.toString()
+        if (selectedItemCat.equals(
+                "Others",
+                ignoreCase = true
+            ) && binding!!.inputEnterpriseCategoryOther.text.isNullOrEmpty()
+        ) {
+            binding!!.inputEnterpriseCategoryOther.error =
+                "Please enter the type of enterprise category others"
+            scrollToView(binding!!.layoutEnterpriseCategoryOther)
+            return false
+        }
+
         if (binding!!.nameofowner.text.isNullOrBlank()) {
             binding!!.nameofownerLayout.error = "Owner Name is required"
             scrollToView(binding!!.nameofownerLayout)
@@ -2672,11 +2812,11 @@ class FormActitvity : AppCompatActivity() {
             return false
         }
 
-        if (binding!!.typeOfRelation.selectedItemPosition == 0) {
-            showToast("Select Type of Relation")
-            scrollToView(binding!!.typeOfRelation)
-            return false
-        }
+//        if (binding!!.typeOfRelation.selectedItemPosition == 0) {
+//            showToast("Select Type of Relation")
+//            scrollToView(binding!!.typeOfRelation)
+//            return false
+//        }
 
         if (binding!!.primarymobileno.text.isNullOrBlank()) {
             binding!!.primarymobilenoLayout.error = "Primary Mobile Number is required"
@@ -2688,17 +2828,17 @@ class FormActitvity : AppCompatActivity() {
             return false
         } else binding!!.primarymobilenoLayout.error = null
 
-        if (binding!!.site1address.text.isNullOrBlank()) {
-            binding!!.site1addressLayout.error = "Site Address (Line 1) is required"
-            scrollToView(binding!!.site1addressLayout)
-            return false
-        } else binding!!.site1addressLayout.error = null
+//        if (binding!!.site1address.text.isNullOrBlank()) {
+//            binding!!.site1addressLayout.error = "Site Address (Line 1) is required"
+//            scrollToView(binding!!.site1addressLayout)
+//            return false
+//        } else binding!!.site1addressLayout.error = null
 
-        if (binding!!.site2address.text.isNullOrBlank()) {
-            binding!!.site2addressLayout.error = "Site Address (Line 2) is required"
-            scrollToView(binding!!.site2addressLayout)
-            return false
-        } else binding!!.site2addressLayout.error = null
+//        if (binding!!.site2address.text.isNullOrBlank()) {
+//            binding!!.site2addressLayout.error = "Site Address (Line 2) is required"
+//            scrollToView(binding!!.site2addressLayout)
+//            return false
+//        } else binding!!.site2addressLayout.error = null
 
         if (binding!!.pincode.text.isNullOrBlank()) {
             binding!!.pincodeLayout.error = "Pin Code is required"
@@ -2779,10 +2919,25 @@ class FormActitvity : AppCompatActivity() {
             return false
         }
 
+        // ✅ Radio button validation
         if (binding!!.rgSolarSchemes.checkedRadioButtonId == -1) {
             showToast("Please select Solar Scheme awareness")
             scrollToView(binding!!.rgSolarSchemes)
             return false
+        }
+
+// ✅ Agar YES select hai → scheme name required
+        if (binding!!.rgSolarschemeyes.isChecked) {
+
+            val schemeName = binding!!.etSchemeName.text.toString().trim()
+
+            if (schemeName.isEmpty()) {
+                binding!!.tilSchemeName.error = "Please enter scheme name"
+                scrollToView(binding!!.tilSchemeName)
+                return false
+            } else {
+                binding!!.tilSchemeName.error = null
+            }
         }
 
         if (binding!!.spinnerSolarInstallation.selectedItemPosition == 0) {
