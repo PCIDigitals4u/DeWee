@@ -12,8 +12,8 @@ android {
         applicationId = "com.pci.dewee"
         minSdk = 24
         targetSdk = 35
-        versionCode = 39
-        versionName = "7.6"
+        versionCode = 42
+        versionName = "8.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -65,5 +65,5 @@ dependencies {
     implementation (libs.compressor)
     implementation (libs.app.update)
     implementation(libs.imagepicker)
-
+    implementation("com.github.bumptech.glide:glide:4.16.0")
 }

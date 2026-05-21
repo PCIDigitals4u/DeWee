@@ -15,6 +15,8 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.Resource
 import com.pci.dewee.ui.data.network.SafeApiRequest
 import com.pci.dewee.ui.gp.AddGpRoomTable
+import com.pci.dewee.ui.login.BeneficiaryFieldEntity
+import com.pci.dewee.ui.login.BeneficiaryModelResponse
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
@@ -32,6 +34,7 @@ import com.pci.dewee.ui.solar.SolarResponseObject
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiRoomEntity
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiWithLocation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -451,4 +454,49 @@ class Repository(
     suspend fun getAllEnterpriseCategory(): List<EnterpriseCategoryEntity> {
         return db.getDao().getAllEnterpriseCategory()
     }
+
+    suspend fun getBeneficiaryModel(
+        langauge: String
+    ): BeneficiaryModelResponse {
+        return apiRequest { api.getBeneficiaryModel(langauge) }
+    }
+
+    suspend fun insertAllFields(list: List<BeneficiaryFieldEntity>) {
+        db.getDao().insertAll(list)
+    }
+
+    // ROOM GET
+    suspend fun getAllFields(): List<BeneficiaryFieldEntity> {
+        return db.getDao().getAllFields()
+    }
+
+    // ROOM DELETE
+    suspend fun deleteAllFields() {
+        db.getDao().deleteAll()
+    }
+    suspend fun getBeneficiaryByDate(
+        selectedDate: String
+    ): List<TblBeneficiary> {
+
+        return db.getDao().getBeneficiaryByDate(selectedDate)
+    }
+    suspend fun getPendingBeneficiaryCount(): Int {
+        return db.getDao().getPendingBeneficiaryCount()
+    }
+
+    suspend fun getPendingCreditProfileCount(): Int {
+        return db.getDao().getPendingCreditProfileCount()
+    }
+
+    suspend fun getPendingInstallationCount(): Int {
+        return db.getDao().getPendingInstallationCount()
+    }
+
+    suspend fun getPendingReferralCount(): Int {
+        return db.getDao().getPendingReferralCount()
+    }
+    suspend fun getPendingEnergyCount(): Int {
+        return db.getDao().getPendingEnergyCount()
+    }
+
 }

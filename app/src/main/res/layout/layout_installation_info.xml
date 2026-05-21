@@ -74,6 +74,7 @@
                 android:orientation="vertical"
                 android:padding="8dp"
                 android:showDividers="middle">
+
                 <TextView
                     android:id="@+id/tvLocation"
                     android:layout_width="match_parent"
@@ -86,9 +87,9 @@
                     android:textStyle="bold" />
                 <!-- A. Date of Installation -->
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutInstallationDate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/layoutInstallationDate"
                     android:hint="Date of Installation">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -123,15 +124,15 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editLocalInstallerName"
                         android:layout_width="match_parent"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
-                        android:layout_height="50dp" />
+                        android:layout_height="50dp"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- B. Date of Commissioning -->
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutCommissioningDate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/layoutCommissioningDate"
                     android:hint="Date of Commissioning">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -144,9 +145,9 @@
 
                 <!-- C. Date of Training -->
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutTrainingDate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/layoutTrainingDate"
                     android:hint="Date of Training (Entrepreneur)">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -161,8 +162,8 @@
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    android:hint="GHG Emission Offset Yearly (Kgs.)">
+                    android:hint="GHG Emission Offset Yearly (Kgs.)"
+                    android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editGHGEmission"
@@ -173,11 +174,11 @@
 
                 <!-- E. Women Benefitting (SHG) -->
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutWomenCount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:visibility="gone"
                     android:hint="Number of SHG Women Benefitted"
-                    android:id="@+id/layoutWomenCount">
+                    android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editWomenCount"
@@ -185,9 +186,10 @@
                         android:layout_height="50dp"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
                     android:id="@+id/layoutMonthlySavedAmount"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Monthly Amount Saved">
 
@@ -216,8 +218,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editInverterName"
                         android:layout_width="match_parent"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
-                        android:layout_height="50dp" />
+                        android:layout_height="50dp"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Inverter Warranty (initially hidden) -->
@@ -246,8 +248,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editBatteryName"
                         android:layout_width="match_parent"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
-                        android:layout_height="50dp" />
+                        android:layout_height="50dp"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Battery Warranty (initially hidden) -->
@@ -276,8 +278,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editSolarName"
                         android:layout_width="match_parent"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
-                        android:layout_height="50dp" />
+                        android:layout_height="50dp"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Solar Warranty (initially hidden) -->
@@ -299,13 +301,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="VFB Motor Name">
+                    android:hint="VFD Motor Name">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editvfgmotorName"
                         android:layout_width="match_parent"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
-                        android:layout_height="50dp" />
+                        android:layout_height="50dp"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Solar Warranty (initially hidden) -->
@@ -313,7 +315,7 @@
                     android:id="@+id/layoutvfbWarranty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="VFB Motor Warranty (months)"
+                    android:hint="VFD Motor Warranty (months)"
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -324,9 +326,9 @@
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- G. Annual Maintenance Due -->
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutMaintenanceDue"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/layoutMaintenanceDue"
                     android:hint="Annual Maintenance Due">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -337,24 +339,24 @@
 
                 <!-- H. Customer Service Contact -->
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutCustomerContact"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/layoutCustomerContact"
                     android:hint="Customer Service Contact">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editCustomerContact"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:maxLength="15"
-                        android:inputType="phone" />
+                        android:inputType="phone"
+                        android:maxLength="15" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- I. Handover Form Completion Date -->
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutHandoverDate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:id="@+id/layoutHandoverDate"
                     android:hint="Handover Form Completion Date">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -443,8 +445,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="0.7"
                             android:gravity="center"
-
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:visibility="gone">
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -470,13 +472,14 @@
                         <Button
                             android:id="@+id/generateFieldsBtn"
                             android:layout_width="0dp"
-                            android:layout_gravity="center"
                             android:layout_height="wrap_content"
+                            android:layout_gravity="center"
                             android:layout_marginStart="5dp"
-                            android:layout_marginEnd="5dp"
                             android:layout_marginTop="15dp"
+                            android:layout_marginEnd="5dp"
                             android:layout_weight="0.3"
-                            android:text="Generate Fields" />
+                            android:text="Generate Fields"
+                            android:visibility="gone" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -532,6 +535,7 @@
                     android:textColor="@android:color/white"
                     android:visibility="visible"
                     app:cornerRadius="8dp" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/updateData"
                     android:layout_width="0dp"

@@ -99,7 +99,22 @@
                     android:focusable="false"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="5dp"
+                android:text=" Langauge *"
+                android:textColor="@color/black"
+                android:textSize="18sp" />
 
+            <Spinner
+                android:id="@+id/etLangaguge"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_margin="5dp"
+                android:background="@drawable/spinner_bg"
+                android:enabled="false"
+                android:textColor="@android:color/black" />
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -124,6 +139,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/tvStateLabel"
                     android:text=" राज्य / STATE *"
                     android:textColor="@color/black"
                     android:textSize="18sp" />
@@ -141,6 +157,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/tvDistrictLabel"
                     android:text=" जनपद / DISTRICT *"
                     android:textColor="@color/black"
                     android:textSize="18sp" />
@@ -156,6 +173,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/tvBlockLabel"
                     android:text="ब्लॉक / Block *"
                     android:textColor="@color/black"
                     android:textSize="18sp" />
@@ -180,6 +198,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/tvGPLabel"
                     android:text=" ग्राम पंचायत / GP Name *"
                     android:textColor="@color/black"
                     android:textSize="18sp" />
@@ -233,8 +252,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="10dp"
+                android:id="@+id/labelMemberofshg"
                 android:layout_marginHorizontal="5dp"
-                android:text="Are You a member of SHG?" />
+                android:text="Are You a member any  SHG?" />
 
             <RadioGroup
                 android:id="@+id/radioSHGMember"
@@ -402,6 +422,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
+                        android:id="@+id/SHGReceivedRFFundlayout"
                         android:text="Has SHG Received RF?"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
@@ -486,6 +507,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
+                        android:id="@+id/BankLinkageDoneLayout"
                         android:text="Is bank linkage done?"
                         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
@@ -563,6 +585,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/TypeofEnterpriseBusinIdlayout"
                     android:text=" उद्यम का प्रकार / Type of Enterprise *"
                     android:textSize="18sp" />
 
@@ -607,6 +630,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/EnterpriseCategoryLayout"
                     android:text="Type of Enterprise Category *"
                     android:textSize="18sp" />
 
@@ -671,6 +695,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/EnterpriseOwner_GenderLayout"
                     android:layout_marginTop="8dp"
                     android:text="Gender"
                     android:textColor="@color/black"
@@ -758,6 +783,7 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
                     android:text="Gender"
+                    android:id="@+id/radioGenderGardianLayout"
                     android:textColor="@color/black"
                     android:textSize="16sp" />
 
@@ -834,6 +860,7 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
+                    android:id="@+id/whatspmobilelayout"
                     android:hint="व्हाट्सएप मोबाइल नंबर / WhatsApp Mobile Number">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -905,6 +932,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/buisnesscategorylayout"
                     android:layout_marginTop="10dp"
                     android:text="व्यवसाय स्थापना की श्रेणी / Category of Business Installation *"
                     android:textSize="18sp" />
@@ -923,6 +951,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/SpaceAvailableIdLayout"
                     android:layout_marginTop="10dp"
                     android:text="उपलब्ध स्थान / Space Available *"
                     android:textSize="18sp" />
@@ -961,6 +990,7 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
+                    android:id="@+id/NatureofSpaceIdLayout"
                     android:text="उपलब्ध स्थान की प्रकृति / Nature of Space *"
                     android:textColor="@color/black"
                     android:textSize="16sp" />
@@ -993,6 +1023,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/YNGridconnectionLayout"
                     android:layout_marginTop="8dp"
                     android:text="क्या आपके पास पावर ग्रिड कनेक्शन है? / Do you have a grid connection? *"
                     android:textColor="@color/black"
@@ -1024,6 +1055,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/YNDieselGeneratorLayout"
                     android:layout_marginTop="8dp"
                     android:text="क्या आप डीजल जनरेटर का उपयोग करते हैं? / Do you use DG (diesel generator) set? *"
                     android:textColor="@color/black"
@@ -1064,6 +1096,7 @@
                         android:id="@+id/etDieselSet"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:maxLength="2"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -1105,6 +1138,7 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
+                    android:id="@+id/YNMotorAppliancesLayout"
                     android:text="क्या आप किसी मोटर उपकरण का उपयोग करते हैं? / Do you use any motor appliances? *"
                     android:textColor="@color/black"
                     android:textSize="16sp" />
@@ -1139,20 +1173,24 @@
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
                     android:hint="मोटर का प्रकार / Type of Motor *"
-                    android:visibility="gone">
+                    android:visibility="gone"
+
+                    app:endIconDrawable="@drawable/ic_info">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/typeofMotor"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ,- 0123456789"
                         android:inputType="textCapWords" />
+
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- Awareness about Solar Energy Schemes -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/YNGovtSchemessubsidyLayout"
                     android:layout_marginTop="8dp"
                     android:text="क्या आप सौर ऊर्जा से संबंधित किसी सरकारी योजना/सब्सिडी के बारे में जानते हैं? / Are you aware of any govt. schemes / subsidy related to solar energy? *"
                     android:textColor="@color/black"
@@ -1197,6 +1235,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/soloarinstallanLayout"
                     android:layout_marginTop="8dp"
                     android:text="क्या आप सौर ऊर्जा की स्थापना चाहते हैं? / Do you want a solar installation? *"
                     android:textColor="@color/black"
@@ -1216,6 +1255,7 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
+                    android:id="@+id/finicialSupportLayout"
                     android:text="क्या आपको वित्तीय सहायता की आवश्यकता है? / Do you need financial support? *"
                     android:textColor="@color/black"
                     android:textSize="16sp" />
@@ -1411,6 +1451,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
+                    android:id="@+id/layoutBusinessHoursduration"
                     android:hint="पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ? *">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -1620,6 +1661,34 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:id="@+id/layoutLoadAssessment"
+                        android:hint="Technical load assessment (kW)">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editLoadAssessment"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="numberDecimal" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="10dp"
+                        android:hint="Enter Remarks">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etRemarks"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textMultiLine"
+                            android:minLines="3"
+                            android:gravity="top|start"
+                            android:maxLength="250" />
+
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 

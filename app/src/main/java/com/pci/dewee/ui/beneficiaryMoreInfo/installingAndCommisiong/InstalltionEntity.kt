@@ -38,5 +38,6 @@ data class InstalltionEntity(
     val ID: Int,
     val MonthlyAmountSaved: String?,
     val UpdatedBy: String?,
+    val EnterpriseImagePathRoot: String?,
 
 )

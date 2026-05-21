@@ -99,7 +99,7 @@ class LoginActivity : AppCompatActivity() {
         val api = MyApi(networkConnectionInterceptor)
         repository = Repository(api, appDatabase)
         // Login Button Click
-        btnLogin.setOnClickListener {
+       /* btnLogin.setOnClickListener {
             val username = etUsername.text.toString().trim()
             val password = etPassword.text.toString().trim()
 
@@ -228,10 +228,11 @@ class LoginActivity : AppCompatActivity() {
                                     startActivity(intent)
                                 }
                             }
-                            /*} catch (e: Exception) {
+                            *//*}
+                            catch (e: Exception) {
                                 DialogUtil.stopProgressDisplay()
                                 toast("Server error, try again")
-                            }*/
+                            }*//*
                         } else {
                             toast("Please ensure that you have active internet connection")
 
@@ -250,6 +251,345 @@ class LoginActivity : AppCompatActivity() {
             }
 
 
+        }*/
+        btnLogin.setOnClickListener {
+
+            val username = etUsername.text.toString().trim()
+            val password = etPassword.text.toString().trim()
+
+            if (username.isEmpty()) {
+                etUsername.error = "Enter Username"
+                return@setOnClickListener
+            }
+
+            if (password.isEmpty()) {
+                etPassword.error = "Enter Password"
+                return@setOnClickListener
+            }
+
+            if (!isPermissionGranted()) {
+
+                showPermissionDialog()
+
+            } else {
+
+                Coroutines.main {
+
+                    // ================================
+                    // CHECK LOCAL USER
+                    // ================================
+
+                    val localUserCount =
+                        repository.getUser(username, password)
+
+                    // ==========================================
+                    // IF USER EXISTS IN LOCAL DB -> LOGIN OFFLINE
+                    // ==========================================
+
+                    if (localUserCount > 0) {
+
+                        Prefs.putString("userStatus", "1")
+                        Prefs.putString("username", username)
+                        Prefs.putString("password", password)
+
+                        startActivity(
+                            Intent(this@LoginActivity, DashboardActivity::class.java)
+                        )
+
+                        finish()
+
+                        return@main
+                    }
+
+                    // ==================================================
+                    // CHECK IF ANY OTHER USER DATA EXISTS LOCALLY
+                    // ==================================================
+
+                    val beneficiaryCount =
+                        repository.getPendingBeneficiaryCount()
+
+                    val creditProfileCount =
+                        repository.getPendingCreditProfileCount()
+
+                    val installationCount =
+                        repository.getPendingInstallationCount()
+
+                    val referralCount = repository.getPendingReferralCount()
+
+                    val energyCount = repository.getPendingEnergyCount()
+
+                    // if any table has local unsynced data
+                    if (
+                        beneficiaryCount > 0 ||
+                        creditProfileCount > 0 ||
+                        installationCount > 0 ||
+                        referralCount > 0 ||
+                        energyCount > 0
+                    ) {
+
+                        var message = ""
+
+                        if (beneficiaryCount > 0) {
+                            message +=
+                                "Beneficiary data pending upload : $beneficiaryCount\n"
+                        }
+
+                        if (creditProfileCount > 0) {
+                            message +=
+                                "Credit Profile pending upload : $creditProfileCount\n"
+                        }
+
+                        if (installationCount > 0) {
+                            message +=
+                                "Installation pending upload : $installationCount\n"
+                        }
+
+                        if (referralCount > 0) {
+                            message +=
+                                "Referral pending upload : $referralCount\n"
+                        }
+                        if (energyCount > 0) {
+                            message +=
+                                "Energy Requirement pending upload : $energyCount\n"
+                        }
+
+                        message +=
+                            "\nPlease upload pending data first."
+
+                        AlertDialog.Builder(this@LoginActivity)
+                            .setTitle("Upload Pending")
+                            .setMessage(message)
+                            .setPositiveButton("OK", null)
+                            .show()
+
+                        return@main
+                    }
+
+                    // ==========================================
+                    // INTERNET CHECK
+                    // ==========================================
+
+                    if (!NetworkUtils.isNetworkAvailable(this@LoginActivity)) {
+
+                        toast("Please ensure that you have active internet connection")
+
+                        return@main
+                    }
+
+                    DialogUtil.displayProgress(
+                        this@LoginActivity,
+                        getString(R.string.please_wait_logging_in_to_app)
+                    )
+
+                    try {
+
+                        val loginRequestModel =
+                            LoginRequestModel(
+                                password,
+                                true,
+                                username
+                            )
+
+                        val authResponse =
+                            repository.userLoginNewPhase3(
+                                loginRequestModel
+                            )
+
+                        // ==========================================
+                        // INVALID LOGIN
+                        // ==========================================
+
+                        if (!authResponse.Message.isNullOrEmpty()) {
+
+                            DialogUtil.stopProgressDisplay()
+
+                            if (authResponse.Message ==
+                                "Invalid credentials."
+                            ) {
+
+                                toast("Invalid credentials, please login again")
+
+                            } else {
+
+                                toast("Server Error")
+                            }
+
+                            return@main
+                        }
+
+                        // ==========================================
+                        // EMPTY USER
+                        // ==========================================
+
+                        if (authResponse.User.isNullOrEmpty()) {
+
+                            DialogUtil.stopProgressDisplay()
+
+                            toast("यूज़र नहीं मिला। कृपया सही लॉगिन करें")
+
+                            return@main
+                        }
+
+                        // ==========================================
+                        // SAVE MASTER DATA
+                        // ==========================================
+
+                        repository.saveDistrict(authResponse.District!!)
+                        repository.saveBlock(authResponse.Block!!)
+                        repository.saveState(authResponse.State!!)
+                        repository.saveUserMaster(authResponse.User!!)
+                        repository.saveGP(authResponse.GP!!)
+                        repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
+                        repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
+                        repository.saveEducationData(authResponse.EducationalAttainment!!)
+                        repository.insertAllEnterpriseCategoryData(
+                            authResponse.mstEnterpriseCategory!!
+                        )
+
+                        // ==========================================
+                        // SURYA SAKHI
+                        // ==========================================
+
+                        authResponse.SuryaSakhi?.let { list ->
+
+                            val updatedList =
+                                list.map {
+                                    it.copy(IsExported = 1)
+                                }
+
+                            repository.saveSuryaSakhiLoginData(
+                                updatedList
+                            )
+                        }
+
+                        // ==========================================
+                        // BENEFICIARY
+                        // ==========================================
+
+                        if (!authResponse.BFYD.isNullOrEmpty()) {
+
+                            authResponse.BFYD.forEach {
+
+                                it.isExported = 1
+                                it.isExportedImage = 1
+                            }
+
+                            repository.saveBeneficaryMaster(
+                                authResponse.BFYD
+                            )
+                        }
+
+                        // ==========================================
+                        // CLF
+                        // ==========================================
+
+                        authResponse.CLFMeeting?.forEach { item ->
+
+                            if (!item.uuid.isNullOrEmpty()) {
+
+                                item.isExported = 1
+
+                                repository.saveCLFInfo(item)
+                            }
+                        }
+
+                        // ==========================================
+                        // SOLAR SHOP
+                        // ==========================================
+
+                        authResponse.SolarShop?.forEach { item ->
+
+                            item.isExported = 1
+
+                            repository.insertSolarData(item)
+                        }
+
+                        // ==========================================
+                        // REFERRAL
+                        // ==========================================
+
+                        authResponse.Referral?.forEach { item ->
+
+                            item.isExported = 1
+
+                            repository.saveReffralLocalData(item)
+                        }
+
+                        // ==========================================
+                        // CREDIT PROFILE
+                        // ==========================================
+
+                        authResponse.CreditProfile
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.let { list ->
+
+                                repository.insertLoanFormList(
+                                    list.map { it.toEntity() }
+                                )
+                            }
+
+                        // ==========================================
+                        // ENERGY REQUIREMENT
+                        // ==========================================
+
+                        authResponse.EnergyRequirement
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.let { list ->
+
+                                repository.insertEnergyRequirementsList(
+                                    list.map { it.toEntity() }
+                                )
+                            }
+
+                        // ==========================================
+                        // INSTALLATION
+                        // ==========================================
+
+                        authResponse.InstallationCommission
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.let { list ->
+
+                                repository.insertInstallmentsList(
+                                    list.map { it.toEntity() }
+                                )
+                            }
+
+                        // ==========================================
+                        // SAVE LOGIN USER
+                        // ==========================================
+
+                        repository.saveUser1(
+                            User(username, password)
+                        )
+
+                        Prefs.putString("username", username)
+                        Prefs.putString("password", password)
+                        Prefs.putString(
+                            "userId",
+                            authResponse.User[0].Id
+                        )
+
+                        DialogUtil.stopProgressDisplay()
+
+                        startActivity(
+                            Intent(
+                                this@LoginActivity,
+                                DashboardActivity::class.java
+                            )
+                        )
+
+                        finish()
+
+                    } catch (e: Exception) {
+
+                        DialogUtil.stopProgressDisplay()
+
+                        toast(
+                            e.message ?: "Server error, try again"
+                        )
+                    }
+                }
+            }
         }
         binding?.textViewfaq2?.setOnClickListener {
             try {
@@ -615,7 +955,8 @@ class LoginActivity : AppCompatActivity() {
             Location = Location,
             ID = ID,
             MonthlyAmountSaved = MonthlyAmountSaved,
-            UpdatedBy = UpdatedBy
+            UpdatedBy = UpdatedBy,
+            EnterpriseImagePathRoot = EnterpriseImagePathRoot
 
         )
     }

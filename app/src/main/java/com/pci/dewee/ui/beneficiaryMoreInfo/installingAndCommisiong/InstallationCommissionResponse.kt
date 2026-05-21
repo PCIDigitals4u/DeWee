@@ -38,4 +38,5 @@ data class InstallationCommissionResponse(
     val NameofWomenEntrepreneurs: String?,
     val NameofLocalProvider: String?,
     val MonthlyAmountSaved: String?,
+    val EnterpriseImagePathRoot: String?,
 )

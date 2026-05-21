@@ -6,6 +6,7 @@ import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
 import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.gp.AddGpRoomTable
+import com.pci.dewee.ui.login.BeneficiaryModelResponse
 import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
@@ -20,6 +21,7 @@ import org.json.JSONObject
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Query
 import java.security.cert.X509Certificate
@@ -79,6 +81,10 @@ interface MyApi {
     suspend fun uploadGPData(
         @Body arrayList: AddGpRoomTable
     ): Response<SolarResponseObject>
+    @POST("beneficiarymodeljson")
+    suspend fun getBeneficiaryModel(
+        @Query("Langauge") language: String
+    ): Response<BeneficiaryModelResponse>
     companion object {
         operator fun invoke(
             networkConnectionInterceptor: NetworkConnectionInterceptor

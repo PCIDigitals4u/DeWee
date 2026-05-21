@@ -12,6 +12,7 @@ import com.pci.dewee.ui.clf.CLFWithLocation
 import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.gp.AddGpRoomTable
+import com.pci.dewee.ui.login.BeneficiaryFieldEntity
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
@@ -25,6 +26,7 @@ import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiRoomEntity
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiWithLocation
+import kotlinx.coroutines.flow.Flow
 
 
 @Dao
@@ -84,16 +86,20 @@ interface AppDao {
     @Query("SELECT * FROM District")
     suspend fun getDistrictsByState(): List<District>
 
-    @Query("SELECT * \n" +
-            "FROM Block \n" +
-            "WHERE DistrictId_fk = :districtId\n" +
-            "ORDER BY LOWER(BlockName) ASC")
+    @Query(
+        "SELECT * \n" +
+                "FROM Block \n" +
+                "WHERE DistrictId_fk = :districtId\n" +
+                "ORDER BY LOWER(BlockName) ASC"
+    )
     suspend fun getBlocksByDistrict(districtId: Int): List<Block>
 
-    @Query("SELECT * \n" +
-            "FROM Block \n" +
-            "WHERE BlockId_pk = :districtId\n" +
-            "ORDER BY LOWER(BlockName) ASC")
+    @Query(
+        "SELECT * \n" +
+                "FROM Block \n" +
+                "WHERE BlockId_pk = :districtId\n" +
+                "ORDER BY LOWER(BlockName) ASC"
+    )
     suspend fun getBlocksById(districtId: Int): List<Block>
 
     @Query("SELECT * FROM GP WHERE BlockId_fk = :blockId ORDER BY GPName ASC")
@@ -345,4 +351,41 @@ SELECT
     @Query("SELECT * FROM EnterpriseCategoryEntity ORDER BY EnterpriseCategoryEng ASC")
     suspend fun getAllEnterpriseCategory(): List<EnterpriseCategoryEntity>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(
+        list: List<BeneficiaryFieldEntity>
+    )
+
+    // GET ALL DATA
+    @Query("SELECT * FROM beneficiary_fields")
+    suspend fun getAllFields(): List<BeneficiaryFieldEntity>
+
+    // DELETE ALL
+    @Query("DELETE FROM beneficiary_fields")
+    suspend fun deleteAll()
+
+    @Query(
+        """
+    SELECT * FROM TblBeneficiary
+    WHERE RegisterDate = :selectedDate
+    ORDER BY marterListidDisfrfesrg DESC
+"""
+    )
+    suspend fun getBeneficiaryByDate(
+        selectedDate: String
+    ): List<TblBeneficiary>
+
+    @Query("SELECT COUNT(*) FROM TblBeneficiary WHERE isExported = 0")
+    suspend fun getPendingBeneficiaryCount(): Int
+
+    @Query("SELECT COUNT(*) FROM credit_profile WHERE isExported = 0")
+    suspend fun getPendingCreditProfileCount(): Int
+
+    @Query("SELECT COUNT(*) FROM installtionentity WHERE isExported = 0")
+    suspend fun getPendingInstallationCount(): Int
+
+    @Query("SELECT COUNT(*) FROM addrefferalsavemodel WHERE isExported = 0")
+    suspend fun getPendingReferralCount(): Int
+    @Query("SELECT COUNT(*) FROM energyrequirnmentroom WHERE isExported = 0")
+    suspend fun getPendingEnergyCount(): Int
 }

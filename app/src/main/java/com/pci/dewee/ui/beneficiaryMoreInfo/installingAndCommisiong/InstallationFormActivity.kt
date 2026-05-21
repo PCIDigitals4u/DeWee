@@ -42,6 +42,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.pci.dewee.R
@@ -157,12 +158,13 @@ class InstallationFormActivity : AppCompatActivity() {
             }
         }
         binding.generateFieldsBtn.setOnClickListener {
-            val number = binding.numberInput.text.toString().toIntOrNull()
+            // hide from new requiremnt 29/4/26
+           /* val number = binding.numberInput.text.toString().toIntOrNull()
             if (number == null || number <= 0) {
                 Toast.makeText(this, "Please enter a valid number", Toast.LENGTH_SHORT).show()
             } else {
                 addDynamicFields(number)
-            }
+            }*/
         }
         binding.uploadData.setOnClickListener {
             if (validateForm()) {
@@ -207,7 +209,8 @@ class InstallationFormActivity : AppCompatActivity() {
                             Location = binding.tvLocation.text.toString(),
                             ID = 0,
                             MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
-                            UpdatedBy = Prefs.getString("userId")
+                            UpdatedBy = Prefs.getString("userId"),
+                            EnterpriseImagePathRoot = ""
                         )
 
                         lifecycleScope.launch {
@@ -307,14 +310,14 @@ class InstallationFormActivity : AppCompatActivity() {
                 if (it.isExported == 0) {
                     Toast.makeText(this, "Please upload data first", Toast.LENGTH_SHORT)
                         .show()
-                } else if (it.enterpriseImagePath == "" && adarImageName=="") {
+                } else if (it.enterpriseImagePath == "" && adarImageName == "") {
                     Toast.makeText(
                         this,
                         "Please clear data re insert data first",
                         Toast.LENGTH_SHORT
                     )
                         .show()
-                }else if (it.enterpriseImagePath == "" && adarImageName!="") {
+                } else if (it.enterpriseImagePath == "" && adarImageName != "") {
                     if (NetworkUtils.isNetworkAvailable(this)) {
 
                         val progressDialog = ProgressDialog(this)
@@ -433,8 +436,7 @@ class InstallationFormActivity : AppCompatActivity() {
                             Toast.LENGTH_SHORT
                         ).show()
                     }
-                }
-                else {
+                } else {
                     // Upload image code
                     if (NetworkUtils.isNetworkAvailable(this)) {
 
@@ -599,7 +601,8 @@ class InstallationFormActivity : AppCompatActivity() {
                     Location = binding.tvLocation.text.toString(),
                     ID = formData!!.ID,
                     MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
-                    UpdatedBy = Prefs.getString("userId")
+                    UpdatedBy = Prefs.getString("userId"),
+                    EnterpriseImagePathRoot = ""
 
 
                 )
@@ -679,13 +682,18 @@ class InstallationFormActivity : AppCompatActivity() {
 //                adarImageName =fetchImageFromSDCard(formData.EnterpriseImagePath)
 
 
-                if (formData!!.isExported == 1) {
-                    if (formData!!.enterpriseImagePath != "" && formData!!.enterpriseImagePath != null) {
-                        adarImageName = formData!!.enterpriseImagePath
-                        binding.imvGeoTagDisplay.setImageBitmap(fetchImageBase64(formData!!.enterpriseImagePath))
+                if (formData?.isExported == 1) {
+                    if (!formData!!.EnterpriseImagePathRoot.isNullOrEmpty()) {
+
+                        Glide.with(this@InstallationFormActivity)
+                            .load(formData!!.EnterpriseImagePathRoot)
+                            .placeholder(R.drawable.camera_alt_70) // optional // optional
+                            .into(binding.imvGeoTagDisplay)
                     }
-                    disableAllInstallationForm() // Optional - to disable form
-                } else {
+
+                    disableAllInstallationForm()
+                }
+                else {
                     if (formData!!.enterpriseImagePath != "") {
                         adarImageName = formData!!.enterpriseImagePath
                         binding.imvGeoTagDisplay.setImageBitmap(fetchImageBase64(formData!!.enterpriseImagePath))
@@ -764,19 +772,24 @@ class InstallationFormActivity : AppCompatActivity() {
     @Throws(IOException::class)
     private fun createFile(): File {
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-        fileName = "IMG_FE_${timeStamp}.JPG"
-        fileNameOld = "IMG_FE_${timeStamp}.JPG"
-        Log.e("", "createFile fileName: $fileName")
+        val uuid = UUID.randomUUID().toString().substring(0, 8)
+
+        val finalName = "IMG_FE_${timeStamp}_${uuid}.JPG"
+
+        fileName = finalName
+        fileNameOld = finalName
+
+        Log.e("FILE_NAME", "createFile fileName: $fileName")
+
         val storageDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+
         return File.createTempFile(
-            "IMG_FE_${timeStamp}_", /* prefix */
-            ".JPG", /* suffix */
-            storageDir /* directory */
+            "IMG_FE_${timeStamp}_${uuid}_",  // prefix
+            ".JPG",
+            storageDir
         ).apply {
-            // Save a file: path for use with ACTION_VIEW intents
             mCurrentPhotoPath = absolutePath
         }
-
     }
 
     private fun getVersion() {
@@ -850,6 +863,7 @@ class InstallationFormActivity : AppCompatActivity() {
             showDatePicker { date -> binding.editHandoverDate.setText(date) }
         }
     }
+
     private fun showDatePickerInstalling(
         maxDate: Long? = null,  // ✅ Optional max date
         onDateSelected: (String) -> Unit
@@ -880,6 +894,7 @@ class InstallationFormActivity : AppCompatActivity() {
 
         datePickerDialog.show()
     }
+
     private fun showDatePicker(onDateSelected: (String) -> Unit) {
         val year = calendar.get(Calendar.YEAR)
         val month = calendar.get(Calendar.MONTH)
@@ -922,7 +937,8 @@ class InstallationFormActivity : AppCompatActivity() {
         }, year, month, day)
 
         // 🚨 Ensure commissioning date cannot be before installation date
-        datePickerDialog.datePicker.maxDate = installationCalendar.timeInMillis
+//        datePickerDialog.datePicker.maxDate = installationCalendar.timeInMillis
+        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
         datePickerDialog.show()
     }
 
@@ -1188,8 +1204,8 @@ class InstallationFormActivity : AppCompatActivity() {
                     Location = binding.tvLocation.text.toString(),
                     ID = formData!!.ID,
                     MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
-                    UpdatedBy = Prefs.getString("userId")
-
+                    UpdatedBy = Prefs.getString("userId"),
+                    EnterpriseImagePathRoot = ""
 
                 )
                 Coroutines.main {
@@ -1233,8 +1249,8 @@ class InstallationFormActivity : AppCompatActivity() {
                     Location = binding.tvLocation.text.toString(),
                     ID = 0,
                     MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
-                    UpdatedBy = Prefs.getString("userId")
-
+                    UpdatedBy = Prefs.getString("userId"),
+                    EnterpriseImagePathRoot = ""
 
                 )
                 Coroutines.main {
@@ -1279,7 +1295,8 @@ class InstallationFormActivity : AppCompatActivity() {
                 Location = binding.tvLocation.text.toString(),
                 ID = 0,
                 MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
-                UpdatedBy = Prefs.getString("userId")
+                UpdatedBy = Prefs.getString("userId"),
+                EnterpriseImagePathRoot = ""
 
 
             )
@@ -1314,11 +1331,11 @@ class InstallationFormActivity : AppCompatActivity() {
         binding.editCustomerContact.setText(data.customerContact)
         binding.editHandoverDate.setText(data.handoverDate)
         if (data.NoofWomenEntrepreneurs != "null") {
-            binding.numberInput.setText(data.NoofWomenEntrepreneurs.toString())
+            binding.numberInput.setText(data.NoofWomenEntrepreneurs)
             populateDynamicFieldsFromData(data.NameofWomenEntrepreneurs)
 
         }
-        binding.editLocalInstallerName.setText(data.NameofLocalProvider.toString())
+        binding.editLocalInstallerName.setText(data.NameofLocalProvider)
 
         // Conditionally show hidden fields
         binding.layoutVendorName.visibility =
@@ -1821,10 +1838,12 @@ class InstallationFormActivity : AppCompatActivity() {
             Location = Location,
             ID = ID,
             MonthlyAmountSaved = MonthlyAmountSaved,
-            UpdatedBy = UpdatedBy
+            UpdatedBy = UpdatedBy,
+            EnterpriseImagePathRoot = EnterpriseImagePathRoot
 
         )
     }
+
     fun InstallationCommissionResponse.toEntityy(): InstalltionEntity {
         return InstalltionEntity(
             uuid = uuid ?: UUID.randomUUID().toString(),
@@ -1858,8 +1877,8 @@ class InstallationFormActivity : AppCompatActivity() {
             Location = Location,
             ID = ID,
             MonthlyAmountSaved = MonthlyAmountSaved,
-            UpdatedBy = UpdatedBy
-
+            UpdatedBy = UpdatedBy,
+            EnterpriseImagePathRoot = EnterpriseImagePathRoot
         )
     }
 

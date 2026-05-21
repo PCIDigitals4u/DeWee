@@ -8,7 +8,8 @@ import java.io.Serializable
 data class UserMasterResponse(
     val Id: String,
     val Name: String,
-    val UserName: String
+    val UserName: String,
+    val Language: String
 ): Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidUser: Int = 0

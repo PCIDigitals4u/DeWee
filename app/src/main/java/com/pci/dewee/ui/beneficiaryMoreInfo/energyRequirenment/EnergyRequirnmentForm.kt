@@ -112,7 +112,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
 
                         val model = EnergyRequirnmentRoom(
                             uuid = uuid,
-                            technicalLoad = binding.editLoadAssessment.text.toString(),
+                            technicalLoad = "",/*binding.editLoadAssessment.text.toString()*/
                             assessmentBy = selectedAssessors.joinToString(","),
                             capacityProposed = binding.editCapacityProposed.text.toString(),
                             proposedBy = binding.spinnerPurchaseMode.selectedItem.toString(),
@@ -227,7 +227,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
     }
 
     private fun populateForm(data: EnergyRequirnmentRoom) {
-        binding.editLoadAssessment.setText(data.technicalLoad)
+//        binding.editLoadAssessment.setText(data.technicalLoad)
         binding.editCapacityProposed.setText(data.capacityProposed)
         binding.editCapacityInstalled.setText(data.capacityInstalled)
 
@@ -247,7 +247,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
         binding.checkboxOther.isChecked = "Other" in selected
         binding.editLoanSourceOther.setText(data.TechnicalAssessment_Other)
         if (data.isExported == 1) {
-            binding.editLoadAssessment.isEnabled = false
+//            binding.editLoadAssessment.isEnabled = false
             binding.editCapacityProposed.isEnabled = false
             binding.editCapacityInstalled.isEnabled = false
             binding.spinnerPurchaseMode.isEnabled = false
@@ -298,11 +298,11 @@ class EnergyRequirnmentForm : AppCompatActivity() {
     private fun validateForm(): Boolean {
         val otherText = binding.editLoanSourceOther.text.toString().trim()
 
-        if (binding.editLoadAssessment.text.isNullOrBlank()) {
-            Toast.makeText(this, "Please enter technical load assessment", Toast.LENGTH_SHORT)
-                .show()
-            return false
-        }
+//        if (binding.editLoadAssessment.text.isNullOrBlank()) {
+//            Toast.makeText(this, "Please enter technical load assessment", Toast.LENGTH_SHORT)
+//                .show()
+//            return false
+//        }
 
         val isAnyChecked = listOf(
             binding.checkboxFieldOfficer,
@@ -371,7 +371,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
 
         val model = EnergyRequirnmentRoom(
             uuid = uuid,
-            technicalLoad = binding.editLoadAssessment.text.toString(),
+            technicalLoad =/* binding.editLoadAssessment.text.toString()*/"",
             assessmentBy = selectedAssessors.joinToString(","),
             capacityProposed = binding.editCapacityProposed.text.toString(),
             proposedBy = binding.spinnerPurchaseMode.selectedItem.toString(),

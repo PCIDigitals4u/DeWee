@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.login
 
+import android.app.DatePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 
 class TblBeneficiaryActivity : AppCompatActivity() {
     private lateinit var binding: ActivityTblBeneficiaryBinding
@@ -69,13 +71,26 @@ class TblBeneficiaryActivity : AppCompatActivity() {
 
             if (filterVisible) {
 
-                binding.filterRow.visibility = View.GONE
-                binding.buttonRow.visibility = View.GONE
+                binding.filterContainer.visibility = View.GONE
 
             } else {
 
-                binding.filterRow.visibility = View.VISIBLE
-                binding.buttonRow.visibility = View.VISIBLE
+                binding.filterContainer.visibility = View.VISIBLE
+
+            }
+
+            filterVisible = !filterVisible
+        }
+        binding.btnFilterDate.setOnClickListener {
+
+            if (filterVisible) {
+
+                binding.dateFilterContainer.visibility = View.GONE
+
+            } else {
+
+                binding.dateFilterContainer.visibility = View.VISIBLE
+
 
             }
 
@@ -118,6 +133,60 @@ class TblBeneficiaryActivity : AppCompatActivity() {
                 }
             }
         }
+        binding.btnApplyDate.setOnClickListener {
+            CoroutineScope(Dispatchers.IO).launch {
+                val data = repository.getBeneficiaryByDate(
+                    selectedDate = binding.etFilterDate.text.toString()
+                )
+                withContext(Dispatchers.Main) {
+                    beneficiaryList.clear()
+                    beneficiaryList.addAll(data)
+                    adapter.notifyDataSetChanged()
+                }
+            }
+        }
+        binding.btnResetDate.setOnClickListener {
+            CoroutineScope(Dispatchers.IO).launch {
+                val data = repository.getAllBeneficiaries()
+                withContext(Dispatchers.Main) {
+                    beneficiaryList.clear()
+                    beneficiaryList.addAll(data)
+                    adapter.notifyDataSetChanged()
+                }
+            }
+        }
+        binding.etFilterDate.setOnClickListener {
+
+
+            val calendar = Calendar.getInstance()
+
+            val year = calendar.get(Calendar.YEAR)
+            val month = calendar.get(Calendar.MONTH)
+            val day = calendar.get(Calendar.DAY_OF_MONTH)
+
+            val datePicker = DatePickerDialog(
+                this,
+                { _, y, m, d ->
+
+                    val selectedDate =
+                        String.format(
+                            "%04d-%02d-%02d",
+                            y,
+                            m + 1,
+                            d
+                        )
+
+                    binding!!.etFilterDate.text = selectedDate
+
+                },
+                year,
+                month,
+                day
+            )
+
+            datePicker.show()
+
+        }
     }
 
     private fun getVersion() {
@@ -150,7 +219,6 @@ class TblBeneficiaryActivity : AppCompatActivity() {
             }
         }
     }
-
 
 
     override fun onResume() {
@@ -209,13 +277,13 @@ class TblBeneficiaryActivity : AppCompatActivity() {
                     return@setOnClickListener
                 }
                 SearchableSpinner.show(
-                    context      = this,
-                    title        = "Select Block",
-                    items        = blockNames,
+                    context = this,
+                    title = "Select Block",
+                    items = blockNames,
                     selectedItem = binding!!.spBlock.text.toString()
                         .takeIf { it != "Select Block ▾" }
                 ) { index, item ->
-                    val selected    = blockList!![index]
+                    val selected = blockList!![index]
                     selectedBlockId = selected.BlockId_pk
                     binding!!.spBlock.text = item
                     binding!!.spBlock.setTextColor(Color.parseColor("#111111"))
@@ -231,35 +299,35 @@ class TblBeneficiaryActivity : AppCompatActivity() {
     var selectedBlockId = 0
     var selectedGPId = 0
 
-   private fun bindGPSpinner(blockId: Int) {
-       Coroutines.main {
-           val gpList  = repository.getGPsByBlock(blockId)
-           val gpNames = gpList.map { it.GPName }
+    private fun bindGPSpinner(blockId: Int) {
+        Coroutines.main {
+            val gpList = repository.getGPsByBlock(blockId)
+            val gpNames = gpList.map { it.GPName }
 
-           // Reset GP selection
-           selectedGPId = 0
-           binding.spGram.text = "Select GP ▾"
-           binding.spGram.setTextColor(Color.parseColor("#999999"))
+            // Reset GP selection
+            selectedGPId = 0
+            binding.spGram.text = "Select GP ▾"
+            binding.spGram.setTextColor(Color.parseColor("#999999"))
 
-           binding.spGram.setOnClickListener {
-               if (gpNames.isEmpty()) {
-                   Toast.makeText(this, "No GP available", Toast.LENGTH_SHORT).show()
-                   return@setOnClickListener
-               }
-               SearchableSpinner.show(
-                   context      = this,
-                   title        = "Select GP",
-                   items        = gpNames,
-                   selectedItem = binding.spGram.text.toString()
-                       .takeIf { it != "Select GP ▾" }
-               ) { index, item ->
-                   val selected = gpList[index]          // ← gpList use karo, blockList nahi ✅
-                   selectedGPId = selected.GPId_pk       // ← GP ka ID
-                   binding.spGram.text = item
-                   binding.spGram.setTextColor(Color.parseColor("#111111"))
-                   println("Selected GP ID: $selectedGPId")
-               }
-           }
-       }
-   }
+            binding.spGram.setOnClickListener {
+                if (gpNames.isEmpty()) {
+                    Toast.makeText(this, "No GP available", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                SearchableSpinner.show(
+                    context = this,
+                    title = "Select GP",
+                    items = gpNames,
+                    selectedItem = binding.spGram.text.toString()
+                        .takeIf { it != "Select GP ▾" }
+                ) { index, item ->
+                    val selected = gpList[index]          // ← gpList use karo, blockList nahi ✅
+                    selectedGPId = selected.GPId_pk       // ← GP ka ID
+                    binding.spGram.text = item
+                    binding.spGram.setTextColor(Color.parseColor("#111111"))
+                    println("Selected GP ID: $selectedGPId")
+                }
+            }
+        }
+    }
 }
