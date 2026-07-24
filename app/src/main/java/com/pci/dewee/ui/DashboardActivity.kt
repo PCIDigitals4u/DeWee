@@ -67,7 +67,8 @@ class DashboardActivity : AppCompatActivity() {
 
         // Fully transparent status bar to see content behind it
         window.statusBarColor = Color.TRANSPARENT
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
 
 
         // Adjust top UI element to avoid overlap with status bar
@@ -77,6 +78,19 @@ class DashboardActivity : AppCompatActivity() {
             insets
         }
         getVersion()
+        lifecycleScope.launch {
+            val user = repository.getUser()
+            user?.let {
+                if (user.UserRoleId == "2" ||
+                    user.UserRoleId == "6" ||
+                    user.UserRoleId == "7"
+                ) {
+                    binding.cardAddGP.visibility = View.VISIBLE
+                } else {
+                    binding.cardAddGP.visibility = View.GONE
+                }
+            }
+        }
         binding.cardAddBeneficiary.setOnClickListener {
             val intent = Intent(this, TblBeneficiaryActivity::class.java)
             startActivity(intent)
@@ -129,7 +143,6 @@ class DashboardActivity : AppCompatActivity() {
         }
 
 
-
 //        createFileInDownloads()
 
     }
@@ -160,15 +173,18 @@ class DashboardActivity : AppCompatActivity() {
         }
 
     }
+
     fun backupRoomDbToDownloads(context: Context) {
         try {
             val dbFile = context.getDatabasePath("DeWee DB.db")
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val downloadsDir =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             val backupFile = File(downloadsDir, "data_backup_dewe.db")
             dbFile.copyTo(backupFile, overwrite = true)
         } catch (e: Exception) {
         }
     }
+
     private fun createFileInDownloads() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -177,6 +193,7 @@ class DashboardActivity : AppCompatActivity() {
         }
         startActivityForResult(intent, BACKUP_REQUEST_CODE)
     }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == BACKUP_REQUEST_CODE && resultCode == Activity.RESULT_OK) {

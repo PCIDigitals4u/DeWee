@@ -364,15 +364,13 @@ SELECT
     @Query("DELETE FROM beneficiary_fields")
     suspend fun deleteAll()
 
-    @Query(
-        """
+    @Query("""
     SELECT * FROM TblBeneficiary
-    WHERE RegisterDate = :selectedDate
-    ORDER BY marterListidDisfrfesrg DESC
-"""
-    )
-    suspend fun getBeneficiaryByDate(
-        selectedDate: String
+    WHERE registerDate BETWEEN :startDate AND :endDate
+""")
+    suspend fun getBeneficiaryByDateRange(
+        startDate: String,
+        endDate: String
     ): List<TblBeneficiary>
 
     @Query("SELECT COUNT(*) FROM TblBeneficiary WHERE isExported = 0")

@@ -39,4 +39,5 @@ data class InstallationCommissionResponse(
     val NameofLocalProvider: String?,
     val MonthlyAmountSaved: String?,
     val EnterpriseImagePathRoot: String?,
+    val SolarPowerVInstalledkw: String?,
 )

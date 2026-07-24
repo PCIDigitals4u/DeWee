@@ -130,13 +130,14 @@ class InstallationFormActivity : AppCompatActivity() {
                         this@InstallationFormActivity, stringLatitude.toDouble(),
                         stringLongituide.toDouble()
                     )
-                    binding!!.tvLocation.text = addressString
+                    binding.tvLocation.text = addressString
                 }
 
             } else {
                 gpsTracker.enableLoc() // Prompt user to enable location if GPS data is invalid
             }
-        } else {
+        }
+        else {
             gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
         }
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
@@ -159,12 +160,12 @@ class InstallationFormActivity : AppCompatActivity() {
         }
         binding.generateFieldsBtn.setOnClickListener {
             // hide from new requiremnt 29/4/26
-           /* val number = binding.numberInput.text.toString().toIntOrNull()
+            val number = binding.numberInput.text.toString().toIntOrNull()
             if (number == null || number <= 0) {
                 Toast.makeText(this, "Please enter a valid number", Toast.LENGTH_SHORT).show()
             } else {
                 addDynamicFields(number)
-            }*/
+            }
         }
         binding.uploadData.setOnClickListener {
             if (validateForm()) {
@@ -210,7 +211,9 @@ class InstallationFormActivity : AppCompatActivity() {
                             ID = 0,
                             MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                             UpdatedBy = Prefs.getString("userId"),
-                            EnterpriseImagePathRoot = ""
+                            EnterpriseImagePathRoot = "" ,
+                            SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
+
                         )
 
                         lifecycleScope.launch {
@@ -602,7 +605,8 @@ class InstallationFormActivity : AppCompatActivity() {
                     ID = formData!!.ID,
                     MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                     UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = ""
+                    EnterpriseImagePathRoot = "",
+                    SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
 
 
                 )
@@ -1108,6 +1112,10 @@ class InstallationFormActivity : AppCompatActivity() {
             showError(binding.layoutMonthlySavedAmount, "Please enter monthly saved amount")
         } else clearError(binding.layoutMonthlySavedAmount)
 
+        if (binding.editMonthlySavedAmount.text.isNullOrBlank()) {
+            showError(binding.layoutSolarPVInstaledLayout, "Please enter Solar PV capacity installed (kW)")
+        } else clearError(binding.layoutSolarPVInstaledLayout)
+
         // 🔹 Maintenance Due
         if (binding.editMaintenanceDue.text.isNullOrBlank()) {
             showError(binding.layoutMaintenanceDue, "Please enter Annual Maintenance Due")
@@ -1149,14 +1157,14 @@ class InstallationFormActivity : AppCompatActivity() {
             }
         }
 
-        if (expectedCount > 0 && actualCount != expectedCount) {
-            Toast.makeText(
-                this,
-                "Please enter exactly $expectedCount names of SHG women",
-                Toast.LENGTH_SHORT
-            ).show()
-            isValid = false
-        }
+//        if (expectedCount > 0 && actualCount != expectedCount) {
+//            Toast.makeText(
+//                this,
+//                "Please enter exactly $expectedCount names of SHG women",
+//                Toast.LENGTH_SHORT
+//            ).show()
+//            isValid = false
+//        }
 
         return isValid
     }
@@ -1205,7 +1213,8 @@ class InstallationFormActivity : AppCompatActivity() {
                     ID = formData!!.ID,
                     MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                     UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = ""
+                    EnterpriseImagePathRoot = "",
+                    SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
 
                 )
                 Coroutines.main {
@@ -1250,7 +1259,8 @@ class InstallationFormActivity : AppCompatActivity() {
                     ID = 0,
                     MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                     UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = ""
+                    EnterpriseImagePathRoot = "",
+                    SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
 
                 )
                 Coroutines.main {
@@ -1296,7 +1306,8 @@ class InstallationFormActivity : AppCompatActivity() {
                 ID = 0,
                 MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                 UpdatedBy = Prefs.getString("userId"),
-                EnterpriseImagePathRoot = ""
+                EnterpriseImagePathRoot = "",
+                SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
 
 
             )
@@ -1330,6 +1341,7 @@ class InstallationFormActivity : AppCompatActivity() {
         binding.editMaintenanceDue.setText(data.maintenanceDue)
         binding.editCustomerContact.setText(data.customerContact)
         binding.editHandoverDate.setText(data.handoverDate)
+        binding.editCapacityInstalled.setText(data.SolarPowerVInstalledkw)
         if (data.NoofWomenEntrepreneurs != "null") {
             binding.numberInput.setText(data.NoofWomenEntrepreneurs)
             populateDynamicFieldsFromData(data.NameofWomenEntrepreneurs)
@@ -1486,6 +1498,7 @@ class InstallationFormActivity : AppCompatActivity() {
             put("MonthlyAmountSaved", form.MonthlyAmountSaved)
             put("UpdatedBy ", form.UpdatedBy)
             put("ID ", form.ID)
+            put("SolarPowerVInstalledkw ", form.SolarPowerVInstalledkw)
 
 
         }
@@ -1839,7 +1852,8 @@ class InstallationFormActivity : AppCompatActivity() {
             ID = ID,
             MonthlyAmountSaved = MonthlyAmountSaved,
             UpdatedBy = UpdatedBy,
-            EnterpriseImagePathRoot = EnterpriseImagePathRoot
+            EnterpriseImagePathRoot = EnterpriseImagePathRoot,
+            SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
 
         )
     }
@@ -1878,7 +1892,8 @@ class InstallationFormActivity : AppCompatActivity() {
             ID = ID,
             MonthlyAmountSaved = MonthlyAmountSaved,
             UpdatedBy = UpdatedBy,
-            EnterpriseImagePathRoot = EnterpriseImagePathRoot
+            EnterpriseImagePathRoot = EnterpriseImagePathRoot,
+            SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
         )
     }
 

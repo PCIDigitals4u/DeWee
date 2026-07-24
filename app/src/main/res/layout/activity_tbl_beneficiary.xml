@@ -203,15 +203,41 @@
             app:layout_constraintEnd_toEndOf="parent">
 
             <!-- DATE FIELD -->
-            <TextView
-                android:id="@+id/etFilterDate"
+            <LinearLayout
+                android:id="@+id/dateContainer"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:background="@drawable/rounded_corner"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="12dp"
-                android:textSize="14sp"
-                android:hint="Select Date (2026-03-10)" />
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:weightSum="2"
+                >
+
+                <TextView
+                    android:id="@+id/txtStartDate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:padding="12dp"
+                    android:background="@drawable/background_shape"
+                    android:text="Start Date"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <Space
+                    android:layout_width="8dp"
+                    android:layout_height="wrap_content"/>
+
+                <TextView
+                    android:id="@+id/txtEndDate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:padding="12dp"
+                    android:background="@drawable/background_shape"
+                    android:text="End Date"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
 
             <!-- DATE BUTTONS -->
             <LinearLayout
@@ -226,7 +252,7 @@
                     android:layout_height="48dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="5dp"
-                    android:text="Apply"
+                    android:text="Date Filter"
                     android:textColor="@color/white"
                     android:backgroundTint="@color/purple_700" />
 
@@ -236,7 +262,7 @@
                     android:layout_height="48dp"
                     android:layout_weight="1"
                     android:layout_marginStart="5dp"
-                    android:text="Reset"
+                    android:text="Clear Input Filter"
                     android:textColor="@color/white"
                     android:backgroundTint="@color/purple_700" />
 
@@ -284,7 +310,9 @@
             android:id="@+id/fabAdd"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_margin="16dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="68dp"
             android:backgroundTint="@color/purple_700"
             android:src="@android:drawable/ic_input_add"
             android:tint="@color/white"

@@ -175,7 +175,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                         // Normal flow (new record), reset form right away on any selection
                         resetFormExceptFirstSpinner()
                     }
-
+                    updateLoanAmountDisbursedVisibility()
                     when (position) {
                         1, 4 -> {
                             hideLoanRelatedQuestions()
@@ -432,7 +432,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                                     recordDateTime = recordDateTime,
                                     AreYouAMemberofSHG = shgId,
                                     DidYouTakeAnyLoanForSolarInstallation = "",
-                                    FromWhereDidYouTakeTheLoan = ""
+                                    FromWhereDidYouTakeTheLoan = "",
+                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
                                 )
 
 
@@ -570,7 +571,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                                     recordDateTime = recordDateTime,
                                     AreYouAMemberofSHG = shgId,
                                     DidYouTakeAnyLoanForSolarInstallation = "",
-                                    FromWhereDidYouTakeTheLoan = ""
+                                    FromWhereDidYouTakeTheLoan = "",
+                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
                                 )
 
 
@@ -676,7 +678,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                                 recordDateTime = recordDateTime,
                                 AreYouAMemberofSHG = if (shgId == "1") "Yes" else "No",
                                 DidYouTakeAnyLoanForSolarInstallation = if (binding.radioLoanTaken.checkedRadioButtonId == R.id.radioLoanYes) "Yes" else "No",
-                                FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg
+                                FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg,
+                                LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
                             )
 
 
@@ -772,9 +775,25 @@ class CreditProfileAddActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
         getVersion()
-
+        binding.radioLoanTaken.setOnCheckedChangeListener { _, _ ->
+            updateLoanAmountDisbursedVisibility()
+        }
     }
+    // Common function to decide visibility
+    fun updateLoanAmountDisbursedVisibility() {
+        val shouldShow = if (shgId != "1") {
+            // SHG == 0 case
+            binding.radioLoanTaken.checkedRadioButtonId == binding.radioLoanYes.id
+        } else {
+            // SHG == 1 case
+            val selected = binding.spinnerPurchaseMode.selectedItem?.toString()
+            selected == "Pay full cash / online transfer" ||
+                    selected == "Pay full cash / online transfer or Get a loan"
+        }
 
+        binding.loanAmountDisbursedInputLayout.visibility =
+            if (shouldShow) View.VISIBLE else View.GONE
+    }
     private fun getVersion() {
         try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -1031,7 +1050,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                     recordDateTime = recordDateTime,
                     AreYouAMemberofSHG = shgId,
                     DidYouTakeAnyLoanForSolarInstallation = "",
-                    FromWhereDidYouTakeTheLoan = ""
+                    FromWhereDidYouTakeTheLoan = "",
+                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
                 )
 
 
@@ -1112,7 +1132,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                     recordDateTime = recordDateTime,
                     AreYouAMemberofSHG = shgId,
                     DidYouTakeAnyLoanForSolarInstallation = "",
-                    FromWhereDidYouTakeTheLoan = ""
+                    FromWhereDidYouTakeTheLoan = "",
+                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
                 )
 
 
@@ -1163,7 +1184,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 recordDateTime = recordDateTime,
                 AreYouAMemberofSHG = if (shgId == "1") "Yes" else "No",
                 DidYouTakeAnyLoanForSolarInstallation = if (binding.radioLoanTaken.checkedRadioButtonId == R.id.radioLoanYes) "Yes" else "No",
-                FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg
+                FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg,
+                LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
             )
 
 
@@ -1204,6 +1226,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 binding.editDisbursementDate.setText(form.disbursementDate)
                 binding.editOtherRejectedReason.setText(form.rejectionReasonOther)
                 binding.editEmiAmount.setText(form.emiAmount)
+                binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
 
                 binding.radioActiveLoan.check(
                     if (form.activeLoan == "Yes") R.id.activeLoanYes else R.id.activeLoanNo

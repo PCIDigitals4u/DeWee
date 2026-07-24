@@ -61,7 +61,6 @@ class LoginActivity : AppCompatActivity() {
         arrayOf(
             Manifest.permission.ACCESS_COARSE_LOCATION,
             Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.READ_MEDIA_IMAGES,
             Manifest.permission.CAMERA
         )
     } else {
@@ -99,136 +98,136 @@ class LoginActivity : AppCompatActivity() {
         val api = MyApi(networkConnectionInterceptor)
         repository = Repository(api, appDatabase)
         // Login Button Click
-       /* btnLogin.setOnClickListener {
-            val username = etUsername.text.toString().trim()
-            val password = etPassword.text.toString().trim()
+        /* btnLogin.setOnClickListener {
+             val username = etUsername.text.toString().trim()
+             val password = etPassword.text.toString().trim()
 
-            if (username.isEmpty()) {
-                etUsername.error = "Enter Username"
-                return@setOnClickListener
-            }
+             if (username.isEmpty()) {
+                 etUsername.error = "Enter Username"
+                 return@setOnClickListener
+             }
 
-            if (password.isEmpty()) {
-                etPassword.error = "Enter Password"
-                return@setOnClickListener
-            }
-            if (!isPermissionGranted()) {
-                showPermissionDialog()
-            } else {
-                // Proceed with login
-                Coroutines.main {
-                    val getUser = repository.getUser(
-                        username, password
-                    )
-                    if (getUser < 1) {
+             if (password.isEmpty()) {
+                 etPassword.error = "Enter Password"
+                 return@setOnClickListener
+             }
+             if (!isPermissionGranted()) {
+                 showPermissionDialog()
+             } else {
+                 // Proceed with login
+                 Coroutines.main {
+                     val getUser = repository.getUser(
+                         username, password
+                     )
+                     if (getUser < 1) {
 
-                        DialogUtil.displayProgress(
-                            this,
-                            getString(R.string.please_wait_logging_in_to_app)
-                        )
-                        user = username
-                        passwordd = password
-                        if (NetworkUtils.isNetworkAvailable(this)) {
-//                            try {
-                            val loginRequestModel = LoginRequestModel(
-                                passwordd, true, user
-                            )
-                            val authResponse =
-                                repository.userLoginNewPhase3(
-                                    loginRequestModel
-                                )
-                            if (!authResponse.Message.isNullOrEmpty()) {
+                         DialogUtil.displayProgress(
+                             this,
+                             getString(R.string.please_wait_logging_in_to_app)
+                         )
+                         user = username
+                         passwordd = password
+                         if (NetworkUtils.isNetworkAvailable(this)) {
+ //                            try {
+                             val loginRequestModel = LoginRequestModel(
+                                 passwordd, true, user
+                             )
+                             val authResponse =
+                                 repository.userLoginNewPhase3(
+                                     loginRequestModel
+                                 )
+                             if (!authResponse.Message.isNullOrEmpty()) {
 
-                                if (authResponse.Message == "Invalid credentials.") {
-                                    // logout / session expire
-                                    toast("Invalid credentials, please login again")
-                                    DialogUtil.stopProgressDisplay()
-//                                    return@main
-                                }else{
-                                    toast("Server Error")
-                                    DialogUtil.stopProgressDisplay()
-                                }
-                            }
-                            else {
-                                if (authResponse.User.isNullOrEmpty()) {
-                                    toast("यूज़र नहीं मिला। कृपया सही लॉगिन करें")
-                                    DialogUtil.stopProgressDisplay()
-                                }else {
+                                 if (authResponse.Message == "Invalid credentials.") {
+                                     // logout / session expire
+                                     toast("Invalid credentials, please login again")
+                                     DialogUtil.stopProgressDisplay()
+ //                                    return@main
+                                 }else{
+                                     toast("Server Error")
+                                     DialogUtil.stopProgressDisplay()
+                                 }
+                             }
+                             else {
+                                 if (authResponse.User.isNullOrEmpty()) {
+                                     toast("यूज़र नहीं मिला। कृपया सही लॉगिन करें")
+                                     DialogUtil.stopProgressDisplay()
+                                 }else {
 
-                                    repository.saveDistrict(authResponse.District!!)
-                                    repository.saveBlock(authResponse.Block!!)
-                                    repository.saveState(authResponse.State!!)
-                                    repository.saveUserMaster(authResponse.User!!)
-                                    repository.saveGP(authResponse.GP!!)
-                                    repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
-                                    repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
-                                    repository.saveEducationData(authResponse.EducationalAttainment!!)
-                                    repository.insertAllEnterpriseCategoryData(authResponse.mstEnterpriseCategory!!)
-                                    authResponse.SuryaSakhi.let { list ->
-                                        val updatedList = list!!.map { it.copy(IsExported = 1) }
-                                        repository.saveSuryaSakhiLoginData(updatedList)
-                                    }
+                                     repository.saveDistrict(authResponse.District!!)
+                                     repository.saveBlock(authResponse.Block!!)
+                                     repository.saveState(authResponse.State!!)
+                                     repository.saveUserMaster(authResponse.User!!)
+                                     repository.saveGP(authResponse.GP!!)
+                                     repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
+                                     repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
+                                     repository.saveEducationData(authResponse.EducationalAttainment!!)
+                                     repository.insertAllEnterpriseCategoryData(authResponse.mstEnterpriseCategory!!)
+                                     authResponse.SuryaSakhi.let { list ->
+                                         val updatedList = list!!.map { it.copy(IsExported = 1) }
+                                         repository.saveSuryaSakhiLoginData(updatedList)
+                                     }
 
-                                    if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
-                                        for (i in authResponse.BFYD) {
-                                            i.isExported = 1
-                                            i.isExportedImage = 1
-                                        }
-                                        repository.saveBeneficaryMaster(authResponse.BFYD)
-                                    }
-                                    authResponse.CLFMeeting!!.forEach { item ->
-                                        if (!item.uuid.isNullOrEmpty()) {
-                                            item.isExported = 1
-                                            repository.saveCLFInfo(item)
-                                        } else {
-                                            Log.w(
-                                                "CLF_INSERT",
-                                                "Skipped item with null or empty uuid: $item"
-                                            )
-                                        }
-                                    }
-                                    authResponse.SolarShop!!.forEach { item ->
-                                        item.isExported = 1
-                                        repository.insertSolarData(item) // Save each item to the database
-                                    }
-                                    authResponse.Referral!!.forEach { item ->
-                                        item.isExported = 1
-                                        repository.saveReffralLocalData(item) // Save each item to the database
-                                    }
+                                     if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
+                                         for (i in authResponse.BFYD) {
+                                             i.isExported = 1
+                                             i.isExportedImage = 1
+                                         }
+                                         repository.saveBeneficaryMaster(authResponse.BFYD)
+                                     }
+                                     authResponse.CLFMeeting!!.forEach { item ->
+                                         if (!item.uuid.isNullOrEmpty()) {
+                                             item.isExported = 1
+                                             repository.saveCLFInfo(item)
+                                         } else {
+                                             Log.w(
+                                                 "CLF_INSERT",
+                                                 "Skipped item with null or empty uuid: $item"
+                                             )
+                                         }
+                                     }
+                                     authResponse.SolarShop!!.forEach { item ->
+                                         item.isExported = 1
+                                         repository.insertSolarData(item) // Save each item to the database
+                                     }
+                                     authResponse.Referral!!.forEach { item ->
+                                         item.isExported = 1
+                                         repository.saveReffralLocalData(item) // Save each item to the database
+                                     }
 
-                                    authResponse.CreditProfile.takeIf { it!!.isNotEmpty() }
-                                        ?.let { list ->
-                                            val creditEntities = list.map { it.toEntity() }
-                                            repository.insertLoanFormList(creditEntities) // Should accept List<CreditProfileEntity>
-                                        }
+                                     authResponse.CreditProfile.takeIf { it!!.isNotEmpty() }
+                                         ?.let { list ->
+                                             val creditEntities = list.map { it.toEntity() }
+                                             repository.insertLoanFormList(creditEntities) // Should accept List<CreditProfileEntity>
+                                         }
 
-                                    authResponse.EnergyRequirement.takeIf { it!!.isNotEmpty() }
-                                        ?.let { list ->
-                                            val energyEntities = list.map { it.toEntity() }
-                                            repository.insertEnergyRequirementsList(energyEntities) // Should accept List<EnergyRequirementEntity>
-                                        }
+                                     authResponse.EnergyRequirement.takeIf { it!!.isNotEmpty() }
+                                         ?.let { list ->
+                                             val energyEntities = list.map { it.toEntity() }
+                                             repository.insertEnergyRequirementsList(energyEntities) // Should accept List<EnergyRequirementEntity>
+                                         }
 
-                                    authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
-                                        ?.let { list ->
-                                            val installEntities = list.map { it.toEntity() }
-                                            repository.insertInstallmentsList(installEntities) // Should accept List<InstallationCommissionEntity>
-                                        }
+                                     authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
+                                         ?.let { list ->
+                                             val installEntities = list.map { it.toEntity() }
+                                             repository.insertInstallmentsList(installEntities) // Should accept List<InstallationCommissionEntity>
+                                         }
 
 
-                                    val user = User(
-                                        username,
-                                        password,
-                                    )
-                                    repository.saveUser1(user)
-                                    DialogUtil.stopProgressDisplay()
-                                    Prefs.putString("username", username.toString())
-                                    Prefs.putString("password", password.toString())
-                                    Prefs.putString("userId", authResponse.User[0].Id)
-                                    val intent = Intent(this, DashboardActivity::class.java)
-                                    startActivity(intent)
-                                }
-                            }
-                            *//*}
+                                     val user = User(
+                                         username,
+                                         password,
+                                     )
+                                     repository.saveUser1(user)
+                                     DialogUtil.stopProgressDisplay()
+                                     Prefs.putString("username", username.toString())
+                                     Prefs.putString("password", password.toString())
+                                     Prefs.putString("userId", authResponse.User[0].Id)
+                                     val intent = Intent(this, DashboardActivity::class.java)
+                                     startActivity(intent)
+                                 }
+                             }
+                             *//*}
                             catch (e: Exception) {
                                 DialogUtil.stopProgressDisplay()
                                 toast("Server error, try again")
@@ -275,16 +274,9 @@ class LoginActivity : AppCompatActivity() {
 
                 Coroutines.main {
 
-                    // ================================
-                    // CHECK LOCAL USER
-                    // ================================
 
                     val localUserCount =
                         repository.getUser(username, password)
-
-                    // ==========================================
-                    // IF USER EXISTS IN LOCAL DB -> LOGIN OFFLINE
-                    // ==========================================
 
                     if (localUserCount > 0) {
 
@@ -300,10 +292,6 @@ class LoginActivity : AppCompatActivity() {
 
                         return@main
                     }
-
-                    // ==================================================
-                    // CHECK IF ANY OTHER USER DATA EXISTS LOCALLY
-                    // ==================================================
 
                     val beneficiaryCount =
                         repository.getPendingBeneficiaryCount()
@@ -437,7 +425,7 @@ class LoginActivity : AppCompatActivity() {
                         repository.saveDistrict(authResponse.District!!)
                         repository.saveBlock(authResponse.Block!!)
                         repository.saveState(authResponse.State!!)
-                        repository.saveUserMaster(authResponse.User!!)
+                        repository.saveUserMaster(authResponse.User)
                         repository.saveGP(authResponse.GP!!)
                         repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
                         repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
@@ -766,7 +754,8 @@ class LoginActivity : AppCompatActivity() {
                 recordDateTime = SynDate,
                 AreYouAMemberofSHG = "",
                 DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation,
-                FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan
+                FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan,
+                LoanAmountDisbursed = LoanAmountDisbursed
             )
         }
         val date = Date() // or from DB
@@ -806,7 +795,8 @@ class LoginActivity : AppCompatActivity() {
                 recordDateTime = SynDate ?: dateString,
                 AreYouAMemberofSHG = "",
                 DidYouTakeAnyLoanForSolarInstallation = "",
-                FromWhereDidYouTakeTheLoan = ""
+                FromWhereDidYouTakeTheLoan = "",
+                LoanAmountDisbursed = LoanAmountDisbursed ?:""
             )
         }
 
@@ -877,7 +867,8 @@ class LoginActivity : AppCompatActivity() {
             recordDateTime = SynDate ?: dateString,
             AreYouAMemberofSHG = "",
             DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation ?: "",
-            FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan ?: ""
+            FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan ?: "",
+            LoanAmountDisbursed = LoanAmountDisbursed?:""
         )
     }
 
@@ -956,7 +947,8 @@ class LoginActivity : AppCompatActivity() {
             ID = ID,
             MonthlyAmountSaved = MonthlyAmountSaved,
             UpdatedBy = UpdatedBy,
-            EnterpriseImagePathRoot = EnterpriseImagePathRoot
+            EnterpriseImagePathRoot = EnterpriseImagePathRoot,
+            SolarPowerVInstalledkw = SolarPowerVInstalledkw
 
         )
     }

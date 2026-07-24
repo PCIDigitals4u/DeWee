@@ -39,5 +39,7 @@ data class InstalltionEntity(
     val MonthlyAmountSaved: String?,
     val UpdatedBy: String?,
     val EnterpriseImagePathRoot: String?,
+    val SolarPowerVInstalledkw: String?,
+
 
 )

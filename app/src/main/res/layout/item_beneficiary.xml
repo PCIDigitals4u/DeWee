@@ -507,14 +507,13 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="8dp"
                 android:background="#F0F0F0" />
 
             <!-- Enterprise Category Section -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="8dp"
+
                 android:background="#F0F0F0" />
 
             <TextView
@@ -525,9 +524,15 @@
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:paddingBottom="8dp" />
-
+           <LinearLayout
+               android:layout_width="match_parent"
+               android:layout_height="wrap_content"
+               android:orientation="horizontal"
+               android:gravity="center"
+               android:weightSum="2">
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_status_chip"
@@ -553,10 +558,11 @@
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginTop="6dp"
+
                 android:background="@drawable/bg_status_chip"
                 android:padding="8dp">
 
@@ -577,6 +583,7 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
+           </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"

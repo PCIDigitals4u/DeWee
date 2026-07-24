@@ -1172,16 +1172,17 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
                     android:layout_marginTop="8dp"
-                    android:hint="मोटर का प्रकार / Type of Motor *"
+                    android:hint="मोटर का प्रकार / Type of Motor( motor name- note  up to 2 digits) *"
                     android:visibility="gone"
-
-                    app:endIconDrawable="@drawable/ic_info">
+                    app:endIconMode="custom"
+                    app:endIconDrawable="@drawable/ic_info"
+                    app:endIconTint="@color/purple_200">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/typeofMotor"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ,- 0123456789"
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ,-. 0123456789"
                         android:inputType="textCapWords" />
 
                 </com.google.android.material.textfield.TextInputLayout>
@@ -1222,7 +1223,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:visibility="gone"
-                    android:layout_marginTop="8dp"
+                    android:layout_margin="5dp"
                     android:hint="Enter Scheme Name">
 
                     <com.google.android.material.textfield.TextInputEditText

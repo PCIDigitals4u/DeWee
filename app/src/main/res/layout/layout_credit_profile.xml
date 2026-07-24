@@ -547,7 +547,21 @@
                     android:background="@drawable/spinner_bg"
                     android:visibility="gone" />
             </LinearLayout>
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/loanAmountDisbursedInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="5dp"
+                android:hint="Loan amount disbursed"
+                android:visibility="gone">
 
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editLoanAmountDisbursed"
+                    android:layout_width="match_parent"
+                    android:digits="0123456789. "
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal" />>
+            </com.google.android.material.textfield.TextInputLayout>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

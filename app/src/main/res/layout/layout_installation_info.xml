@@ -197,9 +197,22 @@
                         android:id="@+id/editMonthlySavedAmount"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:inputType="number" />
+                        android:maxLength="8"
+                        android:inputType="numberDecimal" />
                 </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/layoutSolarPVInstaledLayout"
+                    android:hint="Solar PV capacity installed (kW)*">
 
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/editCapacityInstalled"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLength="5"
+                        android:inputType="numberDecimal" />
+                </com.google.android.material.textfield.TextInputLayout>
                 <!-- F. Warranty Section -->
                 <TextView
                     android:layout_width="wrap_content"
@@ -279,7 +292,7 @@
                         android:id="@+id/editSolarName"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ " />
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 " />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Solar Warranty (initially hidden) -->
@@ -334,6 +347,7 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editMaintenanceDue"
                         android:layout_width="match_parent"
+
                         android:layout_height="50dp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -443,21 +457,22 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="0.7"
+                            android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical"
-                            android:visibility="gone">
+                            android:visibility="visible">
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="No. of Additional Women Entrepreneurs engaged with the Enterprise"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="@color/black" />
+<!--                            <TextView-->
+<!--                                android:layout_width="match_parent"-->
+<!--                                android:layout_height="wrap_content"-->
+<!--                                android:text="No. of Additional Women Entrepreneurs engaged with the Enterprise"-->
+<!--                                android:textAppearance="?attr/textAppearanceBodySmall"-->
+<!--                                android:textColor="@color/black" />-->
 
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content">
+                                android:layout_height="wrap_content"
+                                android:hint="No. of Additional Women Entrepreneurs engaged with the Enterprise">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/numberInput"

@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
@@ -24,12 +25,15 @@ import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.SearchableSpinner
+import com.pci.dewee.utill.toast
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
 
 class TblBeneficiaryActivity : AppCompatActivity() {
     private lateinit var binding: ActivityTblBeneficiaryBinding
@@ -134,59 +138,196 @@ class TblBeneficiaryActivity : AppCompatActivity() {
             }
         }
         binding.btnApplyDate.setOnClickListener {
+
+            val startDate = binding.txtStartDate.text.toString().trim()
+            val endDate = binding.txtEndDate.text.toString().trim()
+
+            // Validation
+            when {
+
+                startDate.isEmpty() -> {
+                    Toast.makeText(
+                        this,
+                        "Please select Start Date",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                endDate.isEmpty() -> {
+                    Toast.makeText(
+                        this,
+                        "Please select End Date",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                endDate < startDate -> {
+                    Toast.makeText(
+                        this,
+                        "End Date cannot be smaller than Start Date",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnClickListener
+                }
+            }
+
             CoroutineScope(Dispatchers.IO).launch {
-                val data = repository.getBeneficiaryByDate(
-                    selectedDate = binding.etFilterDate.text.toString()
+
+                val data = repository.getBeneficiaryByDateRange(
+                    startDate,
+                    endDate
                 )
+
                 withContext(Dispatchers.Main) {
+
                     beneficiaryList.clear()
                     beneficiaryList.addAll(data)
                     adapter.notifyDataSetChanged()
+
+                    if (data.isEmpty()) {
+                        Toast.makeText(
+                            this@TblBeneficiaryActivity,
+                            "No Record Found",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             }
         }
         binding.btnResetDate.setOnClickListener {
+
+            // Clear dates
+            binding.txtStartDate.text = ""
+            binding.txtEndDate.text = ""
+
             CoroutineScope(Dispatchers.IO).launch {
+
                 val data = repository.getAllBeneficiaries()
+
                 withContext(Dispatchers.Main) {
+
                     beneficiaryList.clear()
                     beneficiaryList.addAll(data)
                     adapter.notifyDataSetChanged()
                 }
             }
         }
-        binding.etFilterDate.setOnClickListener {
 
 
-            val calendar = Calendar.getInstance()
-
-            val year = calendar.get(Calendar.YEAR)
-            val month = calendar.get(Calendar.MONTH)
-            val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-            val datePicker = DatePickerDialog(
-                this,
-                { _, y, m, d ->
-
-                    val selectedDate =
-                        String.format(
-                            "%04d-%02d-%02d",
-                            y,
-                            m + 1,
-                            d
-                        )
-
-                    binding!!.etFilterDate.text = selectedDate
-
-                },
-                year,
-                month,
-                day
-            )
-
-            datePicker.show()
-
+        binding.txtStartDate.setOnClickListener {
+            openStartDatePicker(binding.txtStartDate)
         }
+
+        binding.txtEndDate.setOnClickListener {
+            if (selectedStartDate == null) {
+                toast("Please select start date first")
+            } else {
+                openEndDatePicker(binding.txtEndDate)
+            }
+        }
+    }
+
+    private var selectedStartDate: Calendar? = null
+
+    private fun openStartDatePicker(textView: TextView) {
+
+        val calendar = Calendar.getInstance()
+
+        val datePickerDialog = DatePickerDialog(
+            this,
+            { _, year, month, day ->
+
+                val selectedDate = Calendar.getInstance()
+                selectedDate.set(year, month, day, 0, 0, 0)
+                selectedDate.set(Calendar.MILLISECOND, 0)
+
+                val format = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+                textView.text = format.format(selectedDate.time)
+
+                selectedStartDate = selectedDate
+
+                // Clear end date when start date changes
+                binding.txtEndDate.text = ""
+
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+
+        // Future date not allowed
+        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
+
+        datePickerDialog.show()
+    }
+
+    private fun openEndDatePicker(textView: TextView) {
+
+        val calendar = Calendar.getInstance()
+
+        val datePickerDialog = DatePickerDialog(
+            this,
+            { _, year, month, day ->
+
+                val selectedEndDate = Calendar.getInstance()
+                selectedEndDate.set(year, month, day, 0, 0, 0)
+                selectedEndDate.set(Calendar.MILLISECOND, 0)
+
+                // End date should not be before start date
+                if (selectedEndDate.before(selectedStartDate)) {
+                    toast("End date cannot be before start date")
+                    return@DatePickerDialog
+                }
+
+                val format = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+                textView.text = format.format(selectedEndDate.time)
+
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+
+        // Minimum end date = selected start date
+        datePickerDialog.datePicker.minDate = selectedStartDate!!.timeInMillis
+
+        // Future date not allowed
+        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
+
+        datePickerDialog.show()
+    }
+
+
+    private fun openDatePicker(textView: TextView) {
+
+        val calendar = Calendar.getInstance()
+
+        val year = calendar.get(Calendar.YEAR)
+        val month = calendar.get(Calendar.MONTH)
+        val day = calendar.get(Calendar.DAY_OF_MONTH)
+
+        val datePicker = DatePickerDialog(
+            this,
+            { _, y, m, d ->
+
+                val selectedDate = String.format(
+                    "%04d-%02d-%02d",
+                    y,
+                    m + 1,
+                    d
+                )
+
+                textView.text = selectedDate
+
+            },
+            year,
+            month,
+            day
+        )
+
+        datePicker.show()
     }
 
     private fun getVersion() {

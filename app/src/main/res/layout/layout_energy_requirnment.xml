@@ -75,7 +75,7 @@
                 android:orientation="vertical"
                 android:showDividers="middle">
 
-                 A. Technical Assessment Load
+
 <!--                <com.google.android.material.textfield.TextInputLayout-->
 <!--                    android:layout_width="match_parent"-->
 <!--                    android:layout_height="wrap_content"-->
@@ -92,6 +92,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="gone"
                     android:text="Who did the technical assessment of the load?"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -99,36 +100,42 @@
                     android:id="@+id/checkboxFieldOfficer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="gone"
                     android:text="Field Officer" />
 
                 <CheckBox
                     android:id="@+id/checkboxFieldSupervisor"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="gone"
                     android:text="Field Supervisor" />
 
                 <CheckBox
                     android:id="@+id/checkboxVendorTechnician"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="gone"
                     android:text="Vendor Technician" />
 
                 <CheckBox
                     android:id="@+id/checkboxOJASEngineer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="gone"
                     android:text="OJAS Engineer" />
 
                 <CheckBox
                     android:id="@+id/checkboxOther"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="gone"
                     android:text="Other" />
 
                 <!-- C. Capacity Proposed -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:visibility="visible"
                     android:layout_marginTop="16dp"
                     android:hint="Capacity proposed (kW)">
 
@@ -154,7 +161,6 @@
                     android:id="@+id/spinnerPurchaseMode"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-
                     android:background="@drawable/spinner_bg" />
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -171,7 +177,7 @@
                         android:inputType="text" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- D. Capacity Installed -->
-                <com.google.android.material.textfield.TextInputLayout
+               <!-- <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Solar PV capacity installed (kW)">
@@ -183,7 +189,7 @@
                         android:maxLength="5"
                         android:inputType="numberDecimal" />
                 </com.google.android.material.textfield.TextInputLayout>
-
+-->
             </LinearLayout>
 
             <LinearLayout

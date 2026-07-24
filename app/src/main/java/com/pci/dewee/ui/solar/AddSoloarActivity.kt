@@ -92,7 +92,8 @@ class AddSoloarActivity : AppCompatActivity() {
 
         // Fully transparent status bar to see content behind it
         window.statusBarColor = Color.TRANSPARENT
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            true
 
 
         // Adjust top UI element to avoid overlap with status bar
@@ -122,8 +123,10 @@ class AddSoloarActivity : AppCompatActivity() {
                 stringLatitude = formatter.format(latitude).toString()
                 stringLongituide = formatter.format(longitude).toString()
                 lifecycleScope.launch {
-                    val addressString = getFormattedAddress(this@AddSoloarActivity, stringLatitude.toDouble(),
-                        stringLongituide.toDouble())
+                    val addressString = getFormattedAddress(
+                        this@AddSoloarActivity, stringLatitude.toDouble(),
+                        stringLongituide.toDouble()
+                    )
                     binding.tvLocation.text = addressString
                 }
             } else {
@@ -307,7 +310,23 @@ class AddSoloarActivity : AppCompatActivity() {
 
             }
         }
+        Coroutines.main {
+            val languageLabel = repository.getUser()
+            when (languageLabel?.StateId) {
+                1 -> {
+                    binding.linkedojastext.text = "Linked to OJAS/SHG? / क्या ओजस/एसएचजी से जुड़े हैं? *"
+                }
+                14 -> {
+                    binding.linkedojastext.text = "Linked to J-Wire/SHG? / क्या जे-वायर/एसएचजी से जुड़े हैं? *"
+                }
+                else -> {
+                    binding.linkedojastext.text = "Linked to SHG? / क्या एसएचजी से जुड़े हैं? *"
+                }
+            }
+        }
+
     }
+
     var selectedStateId = 0
 
     private fun bindStateSpinner() {
@@ -338,6 +357,7 @@ class AddSoloarActivity : AppCompatActivity() {
 
         }
     }
+
     private fun saveTextLocally(textData: String, fileName: String) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -372,7 +392,11 @@ class AddSoloarActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun getFormattedAddress(context: Context, latitude: Double, longitude: Double): String {
+    private suspend fun getFormattedAddress(
+        context: Context,
+        latitude: Double,
+        longitude: Double
+    ): String {
         return withContext(Dispatchers.IO) {
             try {
                 val geocoder = Geocoder(context, Locale.getDefault())
@@ -428,10 +452,15 @@ class AddSoloarActivity : AppCompatActivity() {
         }
 
         // Grant URI permissions to all camera apps
-        val resInfoList = packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        val resInfoList =
+            packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
         for (resolveInfo in resInfoList) {
             val packageName = resolveInfo.activityInfo.packageName
-            grantUriPermission(packageName, uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            grantUriPermission(
+                packageName,
+                uri,
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
         }
 
         when (imageNumber) {
@@ -446,7 +475,8 @@ class AddSoloarActivity : AppCompatActivity() {
 
 
     private fun createFile(): File? {
-        val isExternalStorageAvailable = Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+        val isExternalStorageAvailable =
+            Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
 
         if (!isExternalStorageAvailable) {
             Log.e("Vsvsv", "External storage not available.")
@@ -651,7 +681,7 @@ class AddSoloarActivity : AppCompatActivity() {
             rotatedBitmap?.let {
                 binding?.imvGeoTagDisplay?.setImageBitmap(it)
                 adarImageName = fileName
-                dialogPreviewImage(it,CAMERA_REQUEST_CODE1)
+                dialogPreviewImage(it, CAMERA_REQUEST_CODE1)
             } ?: run {
                 Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show()
             }
@@ -734,6 +764,7 @@ class AddSoloarActivity : AppCompatActivity() {
             e.printStackTrace()
         }
     }
+
     @SuppressLint("SetTextI18n")
     private fun dialogPreviewImage(bitmap: Bitmap, ids: Int) {
         val dialog = Dialog(this)

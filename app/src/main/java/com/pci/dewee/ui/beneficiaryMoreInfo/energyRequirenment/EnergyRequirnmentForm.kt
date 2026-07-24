@@ -113,10 +113,10 @@ class EnergyRequirnmentForm : AppCompatActivity() {
                         val model = EnergyRequirnmentRoom(
                             uuid = uuid,
                             technicalLoad = "",/*binding.editLoadAssessment.text.toString()*/
-                            assessmentBy = selectedAssessors.joinToString(","),
+                            assessmentBy = "",
                             capacityProposed = binding.editCapacityProposed.text.toString(),
                             proposedBy = binding.spinnerPurchaseMode.selectedItem.toString(),
-                            capacityInstalled = binding.editCapacityInstalled.text.toString(),
+                            capacityInstalled = "",
                             recordDate = SimpleDateFormat(
                                 "yyyy-MM-dd HH:mm:ss",
                                 Locale.getDefault()
@@ -229,7 +229,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
     private fun populateForm(data: EnergyRequirnmentRoom) {
 //        binding.editLoadAssessment.setText(data.technicalLoad)
         binding.editCapacityProposed.setText(data.capacityProposed)
-        binding.editCapacityInstalled.setText(data.capacityInstalled)
+//        binding.editCapacityInstalled.setText(data.capacityInstalled)
 
         // Set spinner selection for proposedBy
 
@@ -249,7 +249,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
         if (data.isExported == 1) {
 //            binding.editLoadAssessment.isEnabled = false
             binding.editCapacityProposed.isEnabled = false
-            binding.editCapacityInstalled.isEnabled = false
+//            binding.editCapacityInstalled.isEnabled = false
             binding.spinnerPurchaseMode.isEnabled = false
 
             binding.checkboxFieldOfficer.isEnabled = false
@@ -304,35 +304,35 @@ class EnergyRequirnmentForm : AppCompatActivity() {
 //            return false
 //        }
 
-        val isAnyChecked = listOf(
-            binding.checkboxFieldOfficer,
-            binding.checkboxFieldSupervisor,
-            binding.checkboxVendorTechnician,
-            binding.checkboxOJASEngineer,
-            binding.checkboxOther
-        ).any { it.isChecked }
+//        val isAnyChecked = listOf(
+//            binding.checkboxFieldOfficer,
+//            binding.checkboxFieldSupervisor,
+//            binding.checkboxVendorTechnician,
+//            binding.checkboxOJASEngineer,
+//            binding.checkboxOther
+//        ).any { it.isChecked }
+//
+//        if (!isAnyChecked) {
+//            Toast.makeText(
+//                this,
+//                "Please select who did the technical assessment",
+//                Toast.LENGTH_SHORT
+//            ).show()
+//            return false
+//        }
 
-        if (!isAnyChecked) {
-            Toast.makeText(
-                this,
-                "Please select who did the technical assessment",
-                Toast.LENGTH_SHORT
-            ).show()
-            return false
-        }
+//        val proposedText = binding.editCapacityProposed.text.toString()
+//
+//        if (proposedText.isBlank()) {
+//            Toast.makeText(this, "Please enter proposed capacity", Toast.LENGTH_SHORT).show()
+//            return false
+//        }
 
-        val proposedText = binding.editCapacityProposed.text.toString()
-
-        if (proposedText.isBlank()) {
-            Toast.makeText(this, "Please enter proposed capacity", Toast.LENGTH_SHORT).show()
-            return false
-        }
-
-        val proposedValue = proposedText.toDoubleOrNull()
-        if (proposedValue == null || proposedValue > 50.0) {
-            Toast.makeText(this, "Proposed capacity must be a number not more than 50.0", Toast.LENGTH_SHORT).show()
-            return false
-        }
+//        val proposedValue = proposedText.toDoubleOrNull()
+//        if (proposedValue == null || proposedValue > 50.0) {
+//            Toast.makeText(this, "Proposed capacity must be a number not more than 50.0", Toast.LENGTH_SHORT).show()
+//            return false
+//        }
 
         if (binding.spinnerPurchaseMode.selectedItem == "--select--") {
             Toast.makeText(this, "Please select who proposed the installation", Toast.LENGTH_SHORT)
@@ -345,18 +345,18 @@ class EnergyRequirnmentForm : AppCompatActivity() {
             return false
         }
 
-        val capacityText = binding.editCapacityInstalled.text.toString()
+//        val capacityText = binding.editCapacityInstalled.text.toString()
+//
+//        if (capacityText.isBlank()) {
+//            Toast.makeText(this, "Please enter installed capacity", Toast.LENGTH_SHORT).show()
+//            return false
+//        }
 
-        if (capacityText.isBlank()) {
-            Toast.makeText(this, "Please enter installed capacity", Toast.LENGTH_SHORT).show()
-            return false
-        }
-
-        val capacityValue = capacityText.toDoubleOrNull()
-        if (capacityValue == null || capacityValue > 50.0) {
-            Toast.makeText(this, "Installed capacity must be a number not more than 50.0", Toast.LENGTH_SHORT).show()
-            return false
-        }
+//        val capacityValue = capacityText.toDoubleOrNull()
+//        if (capacityValue == null || capacityValue > 50.0) {
+//            Toast.makeText(this, "Installed capacity must be a number not more than 50.0", Toast.LENGTH_SHORT).show()
+//            return false
+//        }
 
         return true
     }
@@ -372,10 +372,10 @@ class EnergyRequirnmentForm : AppCompatActivity() {
         val model = EnergyRequirnmentRoom(
             uuid = uuid,
             technicalLoad =/* binding.editLoadAssessment.text.toString()*/"",
-            assessmentBy = selectedAssessors.joinToString(","),
+            assessmentBy = "",
             capacityProposed = binding.editCapacityProposed.text.toString(),
             proposedBy = binding.spinnerPurchaseMode.selectedItem.toString(),
-            capacityInstalled = binding.editCapacityInstalled.text.toString(),
+            capacityInstalled = "",
             recordDate = SimpleDateFormat(
                 "yyyy-MM-dd HH:mm:ss",
                 Locale.getDefault()
@@ -424,21 +424,21 @@ class EnergyRequirnmentForm : AppCompatActivity() {
 
         val documentIdsCsv = documentIds.joinToString(",")
         val json = JSONObject().apply {
-            put("LoadEnterprisekW", form.technicalLoad)
+//            put("LoadEnterprisekW", form.technicalLoad)
             put(
                 "InstallationProposed",
                 if (solarSolutionId > 0) solarSolutionId else JSONObject.NULL
             )
-            put(
-                "TechnicalAssessment", documentIdsCsv
-
-            )
-            put(
-                "TechnicalAssessment_Other",
-                if (solarSolutionId == 5) form.TechnicalAssessment_Other else ""
-            )
+//            put(
+//                "TechnicalAssessment", documentIdsCsv
+//
+//            )
+//            put(
+//                "TechnicalAssessment_Other",
+//                if (solarSolutionId == 5) form.TechnicalAssessment_Other else ""
+//            )
             put("CapacityInstallation", form.capacityProposed)
-            put("SolarPVInstalledkW", form.capacityInstalled)
+//            put("SolarPVInstalledkW", null)
 
             // Metadata
             put("Version", getVersionReturn())

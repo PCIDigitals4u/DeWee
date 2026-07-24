@@ -474,11 +474,15 @@ class Repository(
     suspend fun deleteAllFields() {
         db.getDao().deleteAll()
     }
-    suspend fun getBeneficiaryByDate(
-        selectedDate: String
+    suspend fun getBeneficiaryByDateRange(
+        startDate: String,
+        endDate: String
     ): List<TblBeneficiary> {
 
-        return db.getDao().getBeneficiaryByDate(selectedDate)
+        return db.getDao().getBeneficiaryByDateRange(
+            startDate,
+            endDate
+        )
     }
     suspend fun getPendingBeneficiaryCount(): Int {
         return db.getDao().getPendingBeneficiaryCount()
