@@ -1,40 +1,122 @@
 package com.pci.dewee.ui.login
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Application
 import android.app.DatePickerDialog
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import com.pci.dewee.ui.data.repositry.Repository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Calendar
+import java.util.Locale
+import kotlin.coroutines.resume
+
+// ---------------------------------------------------------------------------
+// Shared design tokens — keeps the "PCI India" look (blue accents, soft grey
+// card backgrounds, rounded fields) consistent across the whole screen.
+// ---------------------------------------------------------------------------
+private val AccentBlue = Color(0xFF1976D2)
+private val FieldBg = Color(0xFFF7F9FC)
+private val CardBg = Color(0xFFFFFFFF)
+private val BorderGrey = Color(0xFFE3E7ED)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerProfileScreen(
     locationRepository: Repository,
     onSaved: () -> Unit = {},
-    onCancel: () -> Unit = {}
+    onCancel: () -> Unit = {},
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
+    val scope = rememberCoroutineScope()
+    var isFetchingLocation by remember { mutableStateOf(false) }
+
     val viewModel: CustomerProfileViewModel = viewModel(
         factory = CustomerProfileViewModelFactory(application, locationRepository)
     )
+
+    suspend fun fetchAndFillLocation() {
+        isFetchingLocation = true
+        val location = fetchCurrentLocation(context)
+        if (location != null) {
+            viewModel.onLatitudeChange(location.latitude.toString())
+            viewModel.onLongitudeChange(location.longitude.toString())
+            val address = reverseGeocodeAddress(context, location.latitude, location.longitude)
+            viewModel.onLocationChange(address)
+        } else {
+            Toast.makeText(
+                context,
+                "Unable to fetch location. Make sure GPS/location is turned on.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        isFetchingLocation = false
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            scope.launch { fetchAndFillLocation() }
+        } else {
+            Toast.makeText(context, "Location permission is required to auto-fill this field", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun onFetchLocationClicked() {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (fineGranted || coarseGranted) {
+            scope.launch { fetchAndFillLocation() }
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
 
     val state by viewModel.uiState.collectAsState()
     val stateOptions by viewModel.states.collectAsState()
@@ -51,8 +133,70 @@ fun CustomerProfileScreen(
     }
 
     Scaffold(
+        containerColor = FieldBg,
         topBar = {
-            TopAppBar(title = { Text("Customer Profile", fontWeight = FontWeight.Bold) })
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        "Customer Profile",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = AccentBlue
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = CardBg,
+                    titleContentColor = Color(0xFF1F2937)
+                )
+            )
+        },
+        bottomBar = {
+            // Save / Cancel pinned to the bottom, like a footer action bar
+            Surface(color = CardBg, shadowElevation = 8.dp) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.onCancelClicked()
+                            onCancel()
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF6C00))
+                    ) {
+                        Text("Cancel")
+                    }
+                    Button(
+                        onClick = { viewModel.onSaveClicked() },
+                        enabled = !state.isSaving,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF43A047))
+                    ) {
+                        if (state.isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text("SAVE", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
         }
     ) { padding ->
         Column(
@@ -60,19 +204,18 @@ fun CustomerProfileScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            // Row 1: Application Date | Applicant Name | Father's/Husband's Name
-            ThreeFieldRow {
+            SectionCard(title = "Customer Profile") {
+
                 DateField(
                     label = "Application Date",
                     required = true,
                     value = state.applicationDate,
                     error = state.errors["applicationDate"],
-                    onValueChange = viewModel::onApplicationDateChange,
-                    modifier = it
+                    onValueChange = viewModel::onApplicationDateChange
                 )
                 LabeledTextField(
                     label = "Applicant Name",
@@ -80,8 +223,7 @@ fun CustomerProfileScreen(
                     placeholder = "Applicant Name",
                     value = state.applicantName,
                     error = state.errors["applicantName"],
-                    onValueChange = viewModel::onApplicantNameChange,
-                    modifier = it
+                    onValueChange = viewModel::onApplicantNameChange
                 )
                 LabeledTextField(
                     label = "Father's / Husband's Name",
@@ -89,42 +231,37 @@ fun CustomerProfileScreen(
                     placeholder = "Father / Husband Name",
                     value = state.fatherHusbandName,
                     error = state.errors["fatherHusbandName"],
-                    onValueChange = viewModel::onFatherHusbandNameChange,
-                    modifier = it
+                    onValueChange = viewModel::onFatherHusbandNameChange
                 )
-            }
 
-            // Row 2: Date of Birth | Gender
-            ThreeFieldRow {
                 DateField(
                     label = "Date of Birth",
                     required = true,
                     value = state.dateOfBirth,
                     error = state.errors["dateOfBirth"],
-                    onValueChange = viewModel::onDateOfBirthChange,
-                    modifier = it
+                    onValueChange = viewModel::onDateOfBirthChange
                 )
-                Column(modifier = it) {
+
+                Column {
                     RequiredLabel("Gender")
+                    Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
                             selected = state.gender == "Male",
-                            onClick = { viewModel.onGenderChange("Male") }
+                            onClick = { viewModel.onGenderChange("Male") },
+                            colors = RadioButtonDefaults.colors(selectedColor = AccentBlue)
                         )
-                        Text("Male", modifier = Modifier.padding(end = 12.dp))
+                        Text("Male", modifier = Modifier.padding(end = 20.dp))
                         RadioButton(
                             selected = state.gender == "Female",
-                            onClick = { viewModel.onGenderChange("Female") }
+                            onClick = { viewModel.onGenderChange("Female") },
+                            colors = RadioButtonDefaults.colors(selectedColor = AccentBlue)
                         )
                         Text("Female")
                     }
                     state.errors["gender"]?.let { msg -> ErrorText(msg) }
                 }
-                Spacer(modifier = it)
-            }
 
-            // Row 3: Aadhaar | PAN (optional) | Mobile
-            ThreeFieldRow {
                 LabeledTextField(
                     label = "Aadhaar Number",
                     required = true,
@@ -132,16 +269,14 @@ fun CustomerProfileScreen(
                     value = state.aadhaarNumber,
                     error = state.errors["aadhaarNumber"],
                     keyboardType = KeyboardType.Number,
-                    onValueChange = viewModel::onAadhaarNumberChange,
-                    modifier = it
+                    onValueChange = viewModel::onAadhaarNumberChange
                 )
                 LabeledTextField(
                     label = "PAN Number (Optional)",
                     required = false,
                     placeholder = "Optional",
                     value = state.panNumber,
-                    onValueChange = viewModel::onPanNumberChange,
-                    modifier = it
+                    onValueChange = viewModel::onPanNumberChange
                 )
                 LabeledTextField(
                     label = "Mobile Number",
@@ -150,21 +285,15 @@ fun CustomerProfileScreen(
                     value = state.mobileNumber,
                     error = state.errors["mobileNumber"],
                     keyboardType = KeyboardType.Phone,
-                    onValueChange = viewModel::onMobileNumberChange,
-                    modifier = it
+                    onValueChange = viewModel::onMobileNumberChange
                 )
-            }
-
-            // Row 4: Alternate Mobile | Email | Registered in PMSGY
-            ThreeFieldRow {
                 LabeledTextField(
                     label = "Alternate Mobile Number",
                     required = false,
                     placeholder = "10-digit alternate",
                     value = state.alternateMobileNumber,
                     keyboardType = KeyboardType.Phone,
-                    onValueChange = viewModel::onAlternateMobileNumberChange,
-                    modifier = it
+                    onValueChange = viewModel::onAlternateMobileNumberChange
                 )
                 LabeledTextField(
                     label = "Email ID",
@@ -173,23 +302,22 @@ fun CustomerProfileScreen(
                     value = state.emailId,
                     error = state.errors["emailId"],
                     keyboardType = KeyboardType.Email,
-                    onValueChange = viewModel::onEmailIdChange,
-                    modifier = it
+                    onValueChange = viewModel::onEmailIdChange
                 )
-                Column(modifier = it) {
+
+                Column {
                     RequiredLabel("Registered in PMSGY")
+                    Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
                             checked = state.registeredInPmsgy,
-                            onCheckedChange = viewModel::onRegisteredInPmsgyChange
+                            onCheckedChange = viewModel::onRegisteredInPmsgyChange,
+                            colors = CheckboxDefaults.colors(checkedColor = AccentBlue)
                         )
                         Text("Yes")
                     }
                 }
-            }
 
-            // Row 5: State | District | Block — cascading, sourced from your existing Repository
-            ThreeFieldRow {
                 ObjectDropdownField(
                     label = "State",
                     required = true,
@@ -197,8 +325,7 @@ fun CustomerProfileScreen(
                     options = stateOptions,
                     optionLabel = { it.StateName },
                     error = state.errors["state"],
-                    onSelected = viewModel::onStateSelected,
-                    modifier = it
+                    onSelected = viewModel::onStateSelected
                 )
                 ObjectDropdownField(
                     label = "District",
@@ -209,8 +336,7 @@ fun CustomerProfileScreen(
                     optionLabel = { it.DistrictName },
                     enabled = state.state != null,
                     error = state.errors["district"],
-                    onSelected = viewModel::onDistrictSelected,
-                    modifier = it
+                    onSelected = viewModel::onDistrictSelected
                 )
                 ObjectDropdownField(
                     label = "Block",
@@ -221,13 +347,8 @@ fun CustomerProfileScreen(
                     optionLabel = { it.BlockName },
                     enabled = state.district != null,
                     error = state.errors["block"],
-                    onSelected = viewModel::onBlockSelected,
-                    modifier = it
+                    onSelected = viewModel::onBlockSelected
                 )
-            }
-
-            // Row 6: Gram Panchayat | Village/Ward | Pin Code
-            ThreeFieldRow {
                 ObjectDropdownField(
                     label = "Gram Panchayat",
                     required = true,
@@ -237,8 +358,7 @@ fun CustomerProfileScreen(
                     optionLabel = { it.GPName },
                     enabled = state.block != null,
                     error = state.errors["gramPanchayat"],
-                    onSelected = viewModel::onGramPanchayatSelected,
-                    modifier = it
+                    onSelected = viewModel::onGramPanchayatSelected
                 )
                 LabeledTextField(
                     label = "Village / Ward",
@@ -246,8 +366,7 @@ fun CustomerProfileScreen(
                     placeholder = "Village / Ward",
                     value = state.villageWard,
                     error = state.errors["villageWard"],
-                    onValueChange = viewModel::onVillageWardChange,
-                    modifier = it
+                    onValueChange = viewModel::onVillageWardChange
                 )
                 LabeledTextField(
                     label = "Pin Code",
@@ -256,36 +375,61 @@ fun CustomerProfileScreen(
                     value = state.pinCode,
                     error = state.errors["pinCode"],
                     keyboardType = KeyboardType.Number,
-                    onValueChange = viewModel::onPinCodeChange,
-                    modifier = it
+                    onValueChange = viewModel::onPinCodeChange
                 )
-            }
 
-            // Site Address (full width, multiline)
-            Column {
-                RequiredLabel("Site Address")
-                OutlinedTextField(
-                    value = state.siteAddress,
-                    onValueChange = viewModel::onSiteAddressChange,
-                    placeholder = { Text("Site Address") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(90.dp),
-                    isError = state.errors["siteAddress"] != null
-                )
-                state.errors["siteAddress"]?.let { ErrorText(it) }
-            }
+                Column {
+                    RequiredLabel("Site Address")
+                    Spacer(modifier = Modifier.height(4.dp))
+                    OutlinedTextField(
+                        value = state.siteAddress,
+                        onValueChange = viewModel::onSiteAddressChange,
+                        placeholder = { Text("Site Address") },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = fieldColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(90.dp),
+                        isError = state.errors["siteAddress"] != null
+                    )
+                    state.errors["siteAddress"]?.let { ErrorText(it) }
+                }
 
-            // Row 7: Latitude | Longitude | Location
-            ThreeFieldRow {
+                // Auto-fetch latitude / longitude / location from device GPS
+                OutlinedButton(
+                    onClick = { onFetchLocationClicked() },
+                    enabled = !isFetchingLocation,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentBlue),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isFetchingLocation) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = AccentBlue,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Fetching location...")
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.LocationOn,
+                            contentDescription = null,
+                            tint = AccentBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Use Current Location")
+                    }
+                }
+
                 LabeledTextField(
                     label = "Latitude",
                     required = true,
                     value = state.latitude,
                     error = state.errors["latitude"],
                     keyboardType = KeyboardType.Decimal,
-                    onValueChange = viewModel::onLatitudeChange,
-                    modifier = it
+                    onValueChange = viewModel::onLatitudeChange
                 )
                 LabeledTextField(
                     label = "Longitude",
@@ -293,92 +437,143 @@ fun CustomerProfileScreen(
                     value = state.longitude,
                     error = state.errors["longitude"],
                     keyboardType = KeyboardType.Decimal,
-                    onValueChange = viewModel::onLongitudeChange,
-                    modifier = it
+                    onValueChange = viewModel::onLongitudeChange
                 )
                 LabeledTextField(
                     label = "Location",
                     required = true,
                     value = state.location,
                     error = state.errors["location"],
-                    onValueChange = viewModel::onLocationChange,
-                    modifier = it
+                    onValueChange = viewModel::onLocationChange
                 )
-            }
 
-            // SHG Member
-            Column {
-                Text("SHG Member", color = Color(0xFF1976D2), fontSize = 13.sp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = state.shgMember, onCheckedChange = viewModel::onShgMemberChange)
-                    Text("Yes")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Save / Cancel buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        viewModel.onCancelClicked()
-                        onCancel()
-                    },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF6C00))
-                ) {
-                    Text("Cancel")
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Button(
-                    onClick = { viewModel.onSaveClicked() },
-                    enabled = !state.isSaving,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF43A047))
-                ) {
-                    if (state.isSaving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
+                Column {
+                    RequiredLabel("SHG Member", required = false)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = state.shgMember,
+                            onCheckedChange = viewModel::onShgMemberChange,
+                            colors = CheckboxDefaults.colors(checkedColor = AccentBlue)
                         )
-                    } else {
-                        Text("SAVE")
+                        Text("Yes")
+                    }
+                }
+
+                // Extra SHG details — only shown once "SHG Member" is ticked
+                AnimatedVisibility(visible = state.shgMember) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        LabeledTextField(
+                            label = "SHG Name",
+                            required = true,
+                            placeholder = "SHG Name",
+                            value = state.shgName,
+                            error = state.errors["shgName"],
+                            onValueChange = viewModel::onshgNameChange
+                        )
+                        LabeledTextField(
+                            label = "Member Name",
+                            required = true,
+                            placeholder = "Member Name",
+                            value = state.memberName,
+                            error = state.errors["memberName"],
+                            onValueChange = viewModel::onMemberNameChange
+                        )
+                        LabeledTextField(
+                            label = "VO Name",
+                            required = true,
+                            placeholder = "VO Name",
+                            value = state.voName,
+                            error = state.errors["voName"],
+                            onValueChange = viewModel::onVoNameChange
+                        )
+                        LabeledTextField(
+                            label = "CLF Name",
+                            required = true,
+                            placeholder = "CLF Name",
+                            value = state.clfName,
+                            error = state.errors["clfName"],
+                            onValueChange = viewModel::onClfNameChange
+                        )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Footer, matching the "Powered by PCI India" branding in the reference
+            Text(
+                text = "Powered by PCI India",
+                color = Color(0xFF9AA5B1),
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// Layout helper: lays up to three fields out side by side (as in the
-// reference design), each with equal weight and a gap between them.
-// Usage: ThreeFieldRow { modifier -> FieldA(...modifier); FieldB(...modifier) }
+// SectionCard: white rounded card with a blue vertical accent bar + heading,
+// matching the "Employee Details (Program BFY)" / "Customer Profile" style
+// from the reference screenshot. Fields inside stack vertically with spacing.
 // ---------------------------------------------------------------------------
 @Composable
-private fun ThreeFieldRow(content: @Composable RowScope.(Modifier) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+private fun SectionCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(CardBg)
+            .border(1.dp, BorderGrey, RoundedCornerShape(14.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        content(Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(18.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(AccentBlue)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                title,
+                color = AccentBlue,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp
+            )
+        }
+        content()
     }
 }
 
 @Composable
 private fun RequiredLabel(text: String, required: Boolean = true) {
     Row {
-        Text(text, color = Color(0xFF1976D2), fontSize = 13.sp)
+        Text(text, color = AccentBlue, fontSize = 13.sp)
         if (required) Text(" *", color = Color.Red, fontSize = 13.sp)
     }
 }
 
 @Composable
 private fun ErrorText(message: String) {
-    Text(message, color = Color.Red, fontSize = 11.sp)
+    Text(message, color = Color.Red, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
 }
+
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = AccentBlue,
+    unfocusedBorderColor = BorderGrey,
+    focusedContainerColor = FieldBg,
+    unfocusedContainerColor = FieldBg
+)
 
 @Composable
 private fun LabeledTextField(
@@ -391,14 +586,17 @@ private fun LabeledTextField(
     error: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         RequiredLabel(label, required)
+        Spacer(modifier = Modifier.height(4.dp))
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             placeholder = { placeholder?.let { Text(it) } },
             singleLine = true,
             isError = error != null,
+            shape = RoundedCornerShape(10.dp),
+            colors = fieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             modifier = Modifier.fillMaxWidth()
         )
@@ -431,15 +629,18 @@ private fun DateField(
         )
     }
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         RequiredLabel(label, required)
+        Spacer(modifier = Modifier.height(4.dp))
         OutlinedTextField(
             value = value,
             onValueChange = {},
             placeholder = { Text("Select Date") },
             readOnly = true,
             isError = error != null,
-            trailingIcon = { Text("▼") },
+            shape = RoundedCornerShape(10.dp),
+            colors = fieldColors(),
+            trailingIcon = { Text("▼", color = AccentBlue) },
             modifier = Modifier
                 .fillMaxWidth()
                 .clickableNoRipple { datePicker.show() }
@@ -465,8 +666,9 @@ private fun <T> ObjectDropdownField(
     var expanded by remember { mutableStateOf(false) }
     val displayText = value?.let(optionLabel) ?: ""
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         RequiredLabel(label, required)
+        Spacer(modifier = Modifier.height(4.dp))
         ExposedDropdownMenuBox(
             expanded = expanded && enabled,
             onExpandedChange = { if (enabled) expanded = it }
@@ -478,6 +680,8 @@ private fun <T> ObjectDropdownField(
                 enabled = enabled,
                 placeholder = { if (placeholder.isNotEmpty()) Text(placeholder) },
                 isError = error != null,
+                shape = RoundedCornerShape(10.dp),
+                colors = fieldColors(),
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -509,3 +713,36 @@ private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = this.the
         onClick = onClick
     )
 )
+
+// ---------------------------------------------------------------------------
+// Location helpers — fetch a fresh device GPS fix via FusedLocationProvider,
+// then reverse-geocode it into a human-readable address string.
+// Requires ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION granted by caller.
+// Add to build.gradle: implementation("com.google.android.gms:play-services-location:21.3.0")
+// Add to AndroidManifest.xml:
+//   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+//   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+// ---------------------------------------------------------------------------
+@SuppressLint("MissingPermission")
+private suspend fun fetchCurrentLocation(context: android.content.Context): Location? =
+    suspendCancellableCoroutine { cont ->
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+            .addOnSuccessListener { location ->
+                if (cont.isActive) cont.resume(location)
+            }
+            .addOnFailureListener {
+                if (cont.isActive) cont.resume(null)
+            }
+    }
+
+private fun reverseGeocodeAddress(context: android.content.Context, lat: Double, lng: Double): String {
+    return try {
+        val geocoder = Geocoder(context, Locale.getDefault())
+        @Suppress("DEPRECATION")
+        val addresses = geocoder.getFromLocation(lat, lng, 1)
+        addresses?.firstOrNull()?.getAddressLine(0) ?: "$lat, $lng"
+    } catch (e: Exception) {
+        "$lat, $lng"
+    }
+}

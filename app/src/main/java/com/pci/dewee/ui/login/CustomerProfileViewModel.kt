@@ -39,11 +39,16 @@ data class CustomerProfileFormState(
     val latitude: String = "",
     val longitude: String = "",
     val location: String = "",
+    val shgName: String = "",
+    val memberName: String = "",
+    val voName: String = "",
+    val clfName: String = "",
     val shgMember: Boolean = false,
 
     val errors: Map<String, String> = emptyMap(),
     val isSaving: Boolean = false,
-    val saveSuccess: Boolean = false
+    val saveSuccess: Boolean = false,
+
 )
 
 /**
@@ -142,6 +147,10 @@ class CustomerProfileViewModel(
         if (v.length <= 6 && v.all { it.isDigit() }) update { it.copy(pinCode = v) }
     }
     fun onSiteAddressChange(v: String) = update { it.copy(siteAddress = v) }
+    fun onshgNameChange(v: String) = update { it.copy(shgName = v) }
+    fun onMemberNameChange(v: String) = update { it.copy(memberName = v) }
+    fun onVoNameChange(v: String) = update { it.copy(voName = v) }
+    fun onClfNameChange(v: String) = update { it.copy(clfName = v) }
     fun onLatitudeChange(v: String) = update { it.copy(latitude = v) }
     fun onLongitudeChange(v: String) = update { it.copy(longitude = v) }
     fun onLocationChange(v: String) = update { it.copy(location = v) }
