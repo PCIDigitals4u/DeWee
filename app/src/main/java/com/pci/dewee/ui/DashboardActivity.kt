@@ -30,6 +30,7 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.gp.GPAddActivity
+import com.pci.dewee.ui.login.CustomerProfileActivity
 import com.pci.dewee.ui.login.LoginActivity
 import com.pci.dewee.ui.login.TblBeneficiaryActivity
 import com.pci.dewee.ui.refral.ReffralListActivity
@@ -92,8 +93,11 @@ class DashboardActivity : AppCompatActivity() {
             }
         }
         binding.cardAddBeneficiary.setOnClickListener {
-            val intent = Intent(this, TblBeneficiaryActivity::class.java)
+            /*val intent = Intent(this, TblBeneficiaryActivity::class.java)
+            startActivity(intent)*/
+            val intent = Intent(this, CustomerProfileActivity::class.java)
             startActivity(intent)
+
         }
 
         binding.cardAddReferral.setOnClickListener {

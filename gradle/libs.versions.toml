@@ -1,6 +1,6 @@
 [versions]
 adapterRxjava2 = "2.9.0"
-agp = "8.5.2"
+agp = "9.2.1"
 androidMapsUtils = "2.4.0"
 appUpdateKtx = "2.1.0"
 awesomedialog = "1.0.5"
@@ -20,6 +20,7 @@ kotlinxCoroutinesAndroid = "1.7.3"
 kotlinxCoroutinesCore = "1.7.2"
 library = "1.6.2"
 lifecycleLivedataKtx = "2.8.5"
+lifecycleViewmodelCompose = "2.11.0"
 lifecycleViewmodelKtx = "2.8.7"
 loggingInterceptor = "4.12.0"
 material = "1.12.0"
@@ -29,10 +30,13 @@ navigationFragmentKtx = "2.8.0"
 playServicesLocation = "21.3.0"
 playServicesMaps = "19.0.0"
 retrofit = "2.11.0"
-roomRuntime = "2.6.1"
+roomRuntime = "2.7.0-alpha11"
 rxandroid = "2.1.1"
 searchablespinner = "v1.1.0"
 ksp-ver = "2.0.10-1.0.24"
+material3 = "1.4.0"
+foundationLayout = "1.11.4"
+composeMaterial = "1.7.5"
 
 [libraries]
 adapter-rxjava2 = { module = "com.squareup.retrofit2:adapter-rxjava2", version.ref = "adapterRxjava2" }
@@ -41,6 +45,7 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 androidx-lifecycle-common = { module = "androidx.lifecycle:lifecycle-common", version.ref = "lifecycleLivedataKtx" }
 androidx-lifecycle-livedata-ktx = { module = "androidx.lifecycle:lifecycle-livedata-ktx", version.ref = "lifecycleLivedataKtx" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycleLivedataKtx" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycleViewmodelKtx" }
 androidx-navigation-fragment-ktx = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "navigationFragmentKtx" }
 androidx-navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "navigationFragmentKtx" }
@@ -75,10 +80,15 @@ rxandroid = { module = "io.reactivex.rxjava2:rxandroid", version.ref = "rxandroi
 searchablespinner = { module = "com.github.DonMat:searchablespinner", version.ref = "searchablespinner" }
 gradlePlugin-ktlint = { module = "org.jlleitschuh.gradle:ktlint-gradle", version = "11.1.0" }
 shifthackz-imagepicker = { module = "com.github.ShiftHackZ:ImagePicker", version.ref = "imagepickerVersion" }
+androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+androidx-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
+androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core", version.ref = "composeMaterial" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin-ver" }
 devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp-ver" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin-ver" }
+
 
 

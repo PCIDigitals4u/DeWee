@@ -73,6 +73,8 @@
         <activity android:name="com.pci.dewee.ui.reportBeniciaryChildNaviagtion.energyReport.EnergyActivityReport" />
         <activity android:name="com.pci.dewee.ui.gp.GPAddActivity" />
         <activity android:name="com.pci.dewee.ui.login.FormActitvityNewCamera" />
+        <activity android:name="com.pci.dewee.ui.login.CustomerProfileActivity" />
+
 
         <provider
             android:name="androidx.core.content.FileProvider"
