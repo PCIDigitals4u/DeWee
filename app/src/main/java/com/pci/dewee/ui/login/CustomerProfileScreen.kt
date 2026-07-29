@@ -124,6 +124,25 @@ fun CustomerProfileScreen(
     val blockOptions by viewModel.blocks.collectAsState()
     val gramPanchayatOptions by viewModel.gramPanchayats.collectAsState()
 
+    // Auto-fetch location as soon as the screen loads (same permission flow
+    // as the manual "Use Current Location" button). Runs once per screen entry.
+    LaunchedEffect(Unit) {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (fineGranted || coarseGranted) {
+            fetchAndFillLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
+
     LaunchedEffect(state.saveSuccess) {
         if (state.saveSuccess) {
             Toast.makeText(context, "Profile saved", Toast.LENGTH_SHORT).show()
@@ -575,6 +594,22 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = FieldBg
 )
 
+// Same look as fieldColors(), but also overrides the "disabled" state colors
+// so a field with enabled = false (used for DateField, see below) still
+// looks like a normal active field instead of greyed out.
+@Composable
+private fun dateFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = AccentBlue,
+    unfocusedBorderColor = BorderGrey,
+    focusedContainerColor = FieldBg,
+    unfocusedContainerColor = FieldBg,
+    disabledBorderColor = BorderGrey,
+    disabledContainerColor = FieldBg,
+    disabledTextColor = Color(0xFF1F2937),
+    disabledPlaceholderColor = Color(0xFF9AA5B1),
+    disabledTrailingIconColor = AccentBlue
+)
+
 @Composable
 private fun LabeledTextField(
     label: String,
@@ -632,19 +667,27 @@ private fun DateField(
     Column(modifier = modifier.fillMaxWidth()) {
         RequiredLabel(label, required)
         Spacer(modifier = Modifier.height(4.dp))
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            placeholder = { Text("Select Date") },
-            readOnly = true,
-            isError = error != null,
-            shape = RoundedCornerShape(10.dp),
-            colors = fieldColors(),
-            trailingIcon = { Text("▼", color = AccentBlue) },
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickableNoRipple { datePicker.show() }
-        )
+        ) {
+            // enabled = false so the field itself doesn't swallow the tap
+            // (a readOnly field still consumes touch for cursor/focus handling,
+            // which stops the Box's clickable from firing). Disabled colors
+            // are overridden below so it still looks like a normal active field.
+            OutlinedTextField(
+                value = value,
+                onValueChange = {},
+                placeholder = { Text("Select Date") },
+                enabled = false,
+                isError = error != null,
+                shape = RoundedCornerShape(10.dp),
+                colors = dateFieldColors(),
+                trailingIcon = { Text("▼", color = AccentBlue) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         error?.let { ErrorText(it) }
     }
 }

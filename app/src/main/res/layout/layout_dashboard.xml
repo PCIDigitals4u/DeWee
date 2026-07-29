@@ -50,14 +50,18 @@
 
 
         </androidx.constraintlayout.widget.ConstraintLayout>
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
 
+            android:fillViewport="true"
+            android:clipToPadding="false"
+            android:paddingBottom="16dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+           >
 
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
@@ -385,7 +389,7 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardLogout"
+                    android:id="@+id/cardApplicant"
                     android:layout_width="0dp"
                     android:layout_height="150dp"
                     android:layout_margin="8dp"
@@ -393,10 +397,10 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    android:visibility="gone"
+                    android:visibility="visible"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="8dp"
-                    app:strokeColor="@color/red_logout"
+
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -408,16 +412,17 @@
                         <ImageView
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:src="@drawable/ic_logout" />
+                            app:tint="@color/purple_700"
+                            android:src="@drawable/ic_baseline_person_add_24" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
-                            android:text="Logout"
-                            android:textColor="@color/red_logout"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
+                            android:text="AppLicant"
+                            android:textColor="@color/black"
+
+                             />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -426,5 +431,7 @@
 
 
         </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

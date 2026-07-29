@@ -13,6 +13,7 @@ import android.os.Environment
 import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
+import android.widget.RadioGroup
 import android.widget.Toast
 
 import androidx.annotation.RequiresApi
@@ -22,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.pci.dewee.R
 import com.pci.dewee.databinding.LayoutDashboardBinding
 
 import com.pci.dewee.ui.clf.ClfListActivity
@@ -31,6 +33,7 @@ import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.gp.GPAddActivity
 import com.pci.dewee.ui.login.CustomerProfileActivity
+import com.pci.dewee.ui.login.JeevikaProfileActivity
 import com.pci.dewee.ui.login.LoginActivity
 import com.pci.dewee.ui.login.TblBeneficiaryActivity
 import com.pci.dewee.ui.refral.ReffralListActivity
@@ -43,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.jvm.java
 
 
 class DashboardActivity : AppCompatActivity() {
@@ -93,10 +97,10 @@ class DashboardActivity : AppCompatActivity() {
             }
         }
         binding.cardAddBeneficiary.setOnClickListener {
-            /*val intent = Intent(this, TblBeneficiaryActivity::class.java)
-            startActivity(intent)*/
-            val intent = Intent(this, CustomerProfileActivity::class.java)
+            val intent = Intent(this, TblBeneficiaryActivity::class.java)
             startActivity(intent)
+           /* val intent = Intent(this, CustomerProfileActivity::class.java)
+            startActivity(intent)*/
 
         }
 
@@ -125,6 +129,35 @@ class DashboardActivity : AppCompatActivity() {
         binding.cardAddGP.setOnClickListener {
             val intent = Intent(this, GPAddActivity::class.java)
             startActivity(intent)
+
+        }
+        binding.cardApplicant.setOnClickListener {
+
+                val dialogView = layoutInflater.inflate(R.layout.dialog_program_type, null)
+
+                val radioGroup = dialogView.findViewById<RadioGroup>(R.id.rgProgramType)
+
+                val dialog = AlertDialog.Builder(this)
+                    .setView(dialogView)
+                    .setPositiveButton("OK") { _, _ ->
+
+                        when (radioGroup.checkedRadioButtonId) {
+
+
+                            R.id.rbJeevika -> {
+                                startActivity(Intent(this, JeevikaProfileActivity::class.java))
+                            }
+
+                            R.id.rbApplicant -> {
+                                startActivity(Intent(this, CustomerProfileActivity::class.java))
+                            }
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .create()
+
+                dialog.show()
+
 
         }
         binding.logout.setOnClickListener {
