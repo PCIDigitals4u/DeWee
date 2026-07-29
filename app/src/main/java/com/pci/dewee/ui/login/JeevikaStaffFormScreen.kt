@@ -45,7 +45,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -95,6 +94,37 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.coroutines.resume
+
+data class RelationshipType(
+    val TypeOfRelativeId_pk: Int,
+    val TypeOfRelative: String
+)
+
+private val relationshipOptions = listOf(
+    RelationshipType(1, "Father"),
+    RelationshipType(2, "Mother"),
+    RelationshipType(3, "Brother"),
+    RelationshipType(4, "Sister"),
+    RelationshipType(5, "Son"),
+    RelationshipType(6, "Daughter"),
+    RelationshipType(7, "Husband"),
+    RelationshipType(8, "Wife"),
+    RelationshipType(9, "GrandFather"),
+    RelationshipType(10, "GrandMother"),
+    RelationshipType(11, "GrandChild"),
+    RelationshipType(12, "Uncle"),
+    RelationshipType(13, "Aunt"),
+    RelationshipType(14, "Cousin"),
+    RelationshipType(18, "Friend"),
+    RelationshipType(20, "Mother-in-law"),
+    RelationshipType(21, "Father-in-law"),
+    RelationshipType(22, "Sister-in-law"),
+    RelationshipType(23, "Brother-in-law"),
+    RelationshipType(24, "Son-in-law"),
+    RelationshipType(25, "Daughter-in-law"),
+    RelationshipType(27, "Self"),
+    RelationshipType(26, "Other")
+)
 
 /** Today's calendar date, expressed as UTC-midnight millis (matches Material3 DatePicker's convention). */
 private fun todayAsUtcMillis(): Long {
@@ -323,7 +353,15 @@ fun JeevikaStaffFormScreen(
                 LabeledField("Father's / Husband's Name", true, uiState.customer.fatherHusbandName, "Father / Husband Name", onValueChange = viewModel::onFatherHusbandNameChange)
                 DatePickerField("Date of Birth", true, uiState.customer.dateOfBirth, onValueChange = viewModel::onDateOfBirthChange)
                 GenderSelector(selected = uiState.customer.gender, onSelected = viewModel::onGenderChange)
-                LabeledField("Relationship with employee", true, uiState.customer.relationshipWithEmployee, "Select", onValueChange = viewModel::onRelationshipChange)
+//                LabeledField("Relationship with employee", true, uiState.customer.relationshipWithEmployee, "Select", onValueChange = viewModel::onRelationshipChange)
+                LocationDropdown(
+                    label = "Relationship with employee",
+                    required = true,
+                    items = relationshipOptions,
+                    selectedLabel = uiState.customer.relationshipWithEmployee.ifBlank { null },
+                    itemLabel = { it.TypeOfRelative },
+                    onItemSelected = { viewModel.onRelationshipChange(it.TypeOfRelative) }
+                )
                 LabeledField("Aadhaar Number", true, uiState.customer.aadhaarNumber, "12-digit Aadhaar", KeyboardType.Number, onValueChange = viewModel::onAadhaarChange)
                 LabeledField("PAN Number (Optional)", false, uiState.customer.panNumber, "Optional", onValueChange = viewModel::onPanChange)
                 LabeledField("Mobile Number", true, uiState.customer.mobileNumber, "10-digit mobile", KeyboardType.Phone, onValueChange = viewModel::onMobileNumberChange)

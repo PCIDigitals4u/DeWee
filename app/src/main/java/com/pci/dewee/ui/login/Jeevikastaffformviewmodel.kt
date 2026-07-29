@@ -114,7 +114,9 @@ class JeevikaStaffFormViewModel(
     fun onFatherHusbandNameChange(v: String) = updateCustomer { copy(fatherHusbandName = v) }
     fun onDateOfBirthChange(v: String) = updateCustomer { copy(dateOfBirth = v) }
     fun onGenderChange(v: String) = updateCustomer { copy(gender = v) }
-    fun onRelationshipChange(v: String) = updateCustomer { copy(relationshipWithEmployee = v) }
+    fun onRelationshipChange(value: String) {
+        _uiState.update { it.copy(customer = it.customer.copy(relationshipWithEmployee = value)) }
+    }
     fun onAadhaarChange(v: String) = updateCustomer { copy(aadhaarNumber = v) }
     fun onPanChange(v: String) = updateCustomer { copy(panNumber = v) }
     fun onMobileNumberChange(v: String) = updateCustomer { copy(mobileNumber = v) }
