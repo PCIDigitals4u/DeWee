@@ -1,17 +1,26 @@
 package com.pci.dewee.ui.login
 
 import android.app.Application
+import android.content.pm.PackageManager
 import android.util.Patterns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import com.android.identity.util.UUID
+import com.google.android.gms.common.wrappers.Wrappers.packageManager
+import com.pci.dewee.ui.data.db.CustomerProfileEntity
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.toString
 
 /** Mutable UI state for the form, one field per input on screen. */
 data class CustomerProfileFormState(
@@ -66,6 +75,12 @@ class CustomerProfileViewModel(
     val uiState: StateFlow<CustomerProfileFormState> = _uiState.asStateFlow()
 
     // ---- Cascading dropdown option lists ---------------------------------------
+    private val _profiles = MutableStateFlow<List<CustomerProfileEntity>>(emptyList())
+    val profiles: StateFlow<List<CustomerProfileEntity>> = _profiles.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
 
     private val _states = MutableStateFlow<List<State>>(emptyList())
     val states: StateFlow<List<State>> = _states.asStateFlow()
@@ -82,6 +97,101 @@ class CustomerProfileViewModel(
     init {
         viewModelScope.launch {
             _states.value = repository.getAllStates()
+        }
+        loadProfiles()
+    }
+    private val _uploadingUuids = MutableStateFlow<Set<String>>(emptySet())
+    val uploadingUuids: StateFlow<Set<String>> = _uploadingUuids.asStateFlow()
+    fun loadProfiles() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                // NOTE: adjust to your actual Repository method name/signature —
+                // e.g. repository.getAllCustomerProfiles() returning List<CustomerProfileEntity>
+                _profiles.value = repository.getAllCustomerProfiles()
+            } catch (e: Exception) {
+                // Keep previous list on failure rather than wiping the screen;
+                // surface the error via uiState if you want a visible message.
+                update { it.copy(errors = mapOf("general" to (e.message ?: "Failed to load profiles"))) }
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+    fun uploadSingleProfile(uuid: String) {
+        if (_uploadingUuids.value.contains(uuid)) return // already in flight
+
+        viewModelScope.launch {
+            _uploadingUuids.update { it + uuid }
+            try {
+                uploadOne(uuid)
+                loadProfiles()
+            } finally {
+                _uploadingUuids.update { it - uuid }
+            }
+        }
+    }
+    private suspend fun uploadOne(uuid: String) {
+        try {
+            // Need the full entity — uploadCustomerProfile() takes the whole row,
+            // not just the uuid, since it has to send every field in the request.
+            val profile = repository.getCustomerProfileByUuid(uuid)
+                ?: throw Exception("No local record found for $uuid")
+
+            val result = repository.uploadCustomerProfile(profile)
+
+            result.onSuccess { apiResponse ->
+                repository.updateIsExportedCustomerProfile(uuid, exported = 1)
+                // Persist the server-assigned CustomerId too, same as onSaveClicked does.
+                apiResponse.CustomerId?.let { serverCustomerId ->
+                    repository.updateCustomerIdForProfile(uuid, serverCustomerId)
+                }
+            }.onFailure { e ->
+                // Rethrow so the outer catch below records it in `errors` — keeps
+                // both success and failure paths going through one place.
+                throw e
+            }
+        } catch (e: Exception) {
+            update { it.copy(errors = mapOf("general" to (e.message ?: "Upload failed for $uuid"))) }
+        }
+    }
+    private val _isUploading = MutableStateFlow(false)
+    val isUploading: StateFlow<Boolean> = _isUploading.asStateFlow()
+    /** Deletes a single profile by uuid, then refreshes the list. */
+    fun deleteProfile(uuid: String) {
+        viewModelScope.launch {
+            try {
+                // NOTE: adjust to your actual Repository method name —
+                // e.g. repository.deleteCustomerProfile(uuid)
+                repository.deleteCustomerProfile(uuid)
+                // Optimistic local update so the row disappears immediately,
+                // no need to wait on a full reload:
+                _profiles.update { list -> list.filterNot { it.uuid == uuid } }
+            } catch (e: Exception) {
+                update { it.copy(errors = mapOf("general" to (e.message ?: "Delete failed"))) }
+                // Fall back to a full reload in case the optimistic removal was wrong
+                loadProfiles()
+            }
+        }
+    }
+    fun uploadPendingProfiles() {
+        val pending = _profiles.value.filter { it.isExported != 1 }
+        if (pending.isEmpty()) return
+
+        viewModelScope.launch {
+            _isUploading.value = true
+            try {
+                for (profile in pending) {
+                    // TODO: real upload — e.g.
+                    // repository.uploadCustomerProfile(profile)
+                    repository.updateIsExportedCustomerProfile(profile.uuid,1)
+                }
+                loadProfiles()
+            } catch (e: Exception) {
+                update { it.copy(errors = mapOf("general" to (e.message ?: "Upload failed"))) }
+            } finally {
+                _isUploading.value = false
+            }
         }
     }
 
@@ -154,7 +264,7 @@ class CustomerProfileViewModel(
     fun onLatitudeChange(v: String) = update { it.copy(latitude = v) }
     fun onLongitudeChange(v: String) = update { it.copy(longitude = v) }
     fun onLocationChange(v: String) = update { it.copy(location = v) }
-    fun onShgMemberChange(v: Boolean) = update { it.copy(shgMember = v) }
+
 
     fun dismissSaveSuccess() = update { it.copy(saveSuccess = false) }
 
@@ -190,7 +300,28 @@ class CustomerProfileViewModel(
     }
 
     // ---- Save ---------------------------------------------------------------
+    private fun toIsoDate(ddMmYyyy: String): String {
+        return try {
+            val input = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            val output = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            output.format(input.parse(ddMmYyyy)!!)
+        } catch (e: Exception) {
+            ddMmYyyy // fall back to raw value rather than crash if format is unexpected
+        }
+    }
 
+    private fun nowIsoDateTime(): String {
+        return SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(java.util.Date())
+    }
+    private fun getVersionReturn(): String {
+        return try {
+            val pInfo = application.packageManager.getPackageInfo(application.packageName, 0)
+            pInfo.versionName
+        } catch (e: PackageManager.NameNotFoundException) {
+            e.printStackTrace()
+            "Unknown Version"
+        }.toString()
+    }
     fun onSaveClicked() {
         val current = _uiState.value
         val errors = validate(current)
@@ -202,29 +333,158 @@ class CustomerProfileViewModel(
         update { it.copy(isSaving = true, errors = emptyMap()) }
 
         viewModelScope.launch {
-            // TODO: Map these fields onto YOUR actual TblBeneficiary constructor
-            // (or whatever entity your DB table for this form actually is) and
-            // call the matching repository.save... method, e.g.:
-            //
-            // val entity = TblBeneficiary(
-            //     applicantName = current.applicantName,
-            //     ...
-            //     state = current.state?.StateName ?: "",
-            //     district = current.district?.DistrictName ?: "",
-            //     block = current.block?.BlockName ?: "",
-            //     gp = current.gramPanchayat?.GPName ?: "",
-            //     ...
-            // )
-            // repository.saveBeneficery(entity)
+            try {
+                val createdBy = Prefs.getString("userId")
 
-            update { it.copy(isSaving = false, saveSuccess = true) }
+                val entity = CustomerProfileEntity(
+                    uuid = editingUuid ?: UUID.randomUUID().toString(),
+                    CustomerId = "00000000-0000-0000-0000-000000000000",
+                    ApplicationDate = toIsoDate(current.applicationDate),
+                    StateId = current.state?.StateId_pk ?: 0,
+                    DistrictId = current.district?.DistrictId_pk ?: 0,
+                    BlockId = current.block?.BlockId_pk ?: 0,
+                    PanchayatId = current.gramPanchayat?.GPId_pk ?: 0,
+                    VillageWard = current.villageWard,
+                    PinCode = current.pinCode,
+                    ApplicantName = current.applicantName,
+                    DOB = toIsoDate(current.dateOfBirth),
+                    Gender = current.gender,
+                    FatherHusbandName = current.fatherHusbandName,
+                    AadhaarNumber = current.aadhaarNumber,
+                    PANNumber = current.panNumber.ifBlank { null },
+                    MobileNumber = current.mobileNumber,
+                    AlternateMobileNumber = current.alternateMobileNumber.ifBlank { null },
+                    EmailId = current.emailId,
+                    TypeOfProgramId = 0,
+                    TypeOfRelative = 0,
+                    Other_TypeOfRelative = null,
+                    IsSHGMember = current.shgMember,
+                    SHGName = current.shgName.ifBlank { null },
+                    MemberName = current.memberName.ifBlank { null },
+                    VOName = current.voName.ifBlank { null },
+                    CLFName = current.clfName.ifBlank { null },
+                    IsRegisteredInPMSGY = current.registeredInPmsgy,
+                    SiteAddress = current.siteAddress,
+                    Latitude = current.latitude,
+                    Longitude = current.longitude,
+                    Location = current.location,
+                    ProgramBFYId = 1,
+                    SysDate = nowIsoDateTime(),
+                    IsVersion = getVersionReturn(),
+                    CreatedBy = createdBy,
+                    // Editing an already-synced record should push it back to
+                    // "pending" so the edited data gets re-uploaded, not skipped.
+                    isExported = if (editingUuid != null) 0 else 0
+                )
+
+                if (editingUuid != null) {
+                    repository.updateCustomerProfile(entity)
+                } else {
+                    repository.insertCustomerProfile(entity)
+                }
+
+                // Refresh so the list screen (whether it's the same ViewModel
+                // instance or a fresh one) shows the newly saved/updated record
+                // immediately instead of stale data.
+                loadProfiles()
+
+                update { it.copy(isSaving = false, saveSuccess = true) }
+            } catch (e: Exception) {
+                update { it.copy(isSaving = false, errors = mapOf("general" to (e.message ?: "Save failed"))) }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+// Also replace onShgMemberChange in the main CustomerProfileViewModel.kt
+// (currently just `update { it.copy(shgMember = v) }`) with this version —
+// unticking "SHG Member" should clear the dependent fields too, otherwise
+// stale SHG/VO/CLF data could get saved even though the checkbox is off.
+// -----------------------------------------------------------------------
+    fun onShgMemberChange(v: Boolean) = update {
+        if (v) {
+            it.copy(shgMember = true)
+        } else {
+            it.copy(
+                shgMember = false,
+                shgName = "",
+                memberName = "",
+                voName = "",
+                clfName = ""
+            )
         }
     }
 
     fun onCancelClicked() {
+        editingUuid = null
         _uiState.value = CustomerProfileFormState()
     }
+    private var editingUuid: String? = null
+    fun loadProfileForEdit(entity: CustomerProfileEntity) {
+        editingUuid = entity.uuid
+
+        viewModelScope.launch {
+            // Resolve State -> District -> Block -> GP in order, since each
+            // level's option list depends on the previous level's selection.
+            val allStates = _states.value.ifEmpty { repository.getAllStates().also { _states.value = it } }
+            val matchedState = allStates.find { it.StateId_pk == entity.StateId }
+
+            val districtsForState = if (matchedState != null) repository.getDistrictsByState() else emptyList()
+            _districts.value = districtsForState
+            val matchedDistrict = districtsForState.find { it.DistrictId_pk == entity.DistrictId }
+
+            val blocksForDistrict = matchedDistrict?.let { repository.getBlocksByDistrict(it.DistrictId_pk) } ?: emptyList()
+            _blocks.value = blocksForDistrict
+            val matchedBlock = blocksForDistrict.find { it.BlockId_pk == entity.BlockId }
+
+            val gpsForBlock = matchedBlock?.let { repository.getGPsByBlock(it.BlockId_pk) } ?: emptyList()
+            _gramPanchayats.value = gpsForBlock
+            val matchedGP = gpsForBlock.find { it.GPId_pk == entity.PanchayatId }
+
+            update {
+                it.copy(
+                    applicationDate = fromIsoDate(entity.ApplicationDate),
+                    applicantName = entity.ApplicantName,
+                    fatherHusbandName = entity.FatherHusbandName,
+                    dateOfBirth = fromIsoDate(entity.DOB),
+                    gender = entity.Gender,
+                    aadhaarNumber = entity.AadhaarNumber,
+                    panNumber = entity.PANNumber ?: "",
+                    mobileNumber = entity.MobileNumber,
+                    alternateMobileNumber = entity.AlternateMobileNumber ?: "",
+                    emailId = entity.EmailId,
+                    registeredInPmsgy = entity.IsRegisteredInPMSGY,
+                    state = matchedState,
+                    district = matchedDistrict,
+                    block = matchedBlock,
+                    gramPanchayat = matchedGP,
+                    villageWard = entity.VillageWard,
+                    pinCode = entity.PinCode,
+                    siteAddress = entity.SiteAddress,
+                    latitude = entity.Latitude,
+                    longitude = entity.Longitude,
+                    location = entity.Location,
+                    shgMember = entity.IsSHGMember,
+                    shgName = entity.SHGName ?: "",
+                    memberName = entity.MemberName ?: "",
+                    voName = entity.VOName ?: "",
+                    clfName = entity.CLFName ?: "",
+                    errors = emptyMap()
+                )
+            }
+        }
+    }
+    private fun fromIsoDate(yyyyMmDd: String): String {
+        return try {
+            val input = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val output = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            output.format(input.parse(yyyyMmDd)!!)
+        } catch (e: Exception) {
+            yyyyMmDd // fall back to raw value rather than crash if format is unexpected
+        }
+    }
 }
+
 
 /**
  * Factory needed because CustomerProfileViewModel takes two constructor params

@@ -364,10 +364,12 @@ SELECT
     @Query("DELETE FROM beneficiary_fields")
     suspend fun deleteAll()
 
-    @Query("""
+    @Query(
+        """
     SELECT * FROM TblBeneficiary
     WHERE registerDate BETWEEN :startDate AND :endDate
-""")
+"""
+    )
     suspend fun getBeneficiaryByDateRange(
         startDate: String,
         endDate: String
@@ -384,6 +386,31 @@ SELECT
 
     @Query("SELECT COUNT(*) FROM addrefferalsavemodel WHERE isExported = 0")
     suspend fun getPendingReferralCount(): Int
+
     @Query("SELECT COUNT(*) FROM energyrequirnmentroom WHERE isExported = 0")
     suspend fun getPendingEnergyCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCustomerProfile(data: CustomerProfileEntity)
+
+    @Query("SELECT * FROM customer_profile WHERE uuid = :uuid LIMIT 1")
+    suspend fun getCustomerProfileByUuid(uuid: String): CustomerProfileEntity?
+
+    @Query("SELECT * FROM customer_profile")
+    suspend fun getAllCustomerProfiles(): List<CustomerProfileEntity>
+
+    @Query("SELECT * FROM customer_profile WHERE isExported = 0")
+    suspend fun getPendingCustomerProfiles(): List<CustomerProfileEntity>
+
+    @Query("UPDATE customer_profile SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedCustomerProfile(uuid: String, exported: Int)
+
+    @Query("DELETE FROM customer_profile WHERE uuid = :uuid")
+    suspend fun deleteCustomerProfile(uuid: String)
+
+    @Query("UPDATE customer_profile SET CustomerId = :serverCustomerId WHERE uuid = :uuid")
+    suspend fun updateCustomerIdForProfile(uuid: String, serverCustomerId: String)
+
+    @Update
+    suspend fun updateCustomerProfile(entity: CustomerProfileEntity)
 }

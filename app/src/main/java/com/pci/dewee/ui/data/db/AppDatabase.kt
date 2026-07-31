@@ -34,7 +34,7 @@ import com.pci.dewee.utill.Converter
         AddRefferalSaveModel::class,AddSolarDataSaveRoom::class,CLFInfo::class,CreditProfileEntity::class,
         EnergyRequirnmentRoom::class,InstalltionEntity::class, SuryaSakhiRoomEntity::class,LoanSourceRoomCredit::class,
         MeetingSessionHeldEntity::class, AddGpRoomTable::class, EducationalAttainmentEntity::class,
-        EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class],
+        EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class, CustomerProfileEntity::class],
     version = 3,
     exportSchema = false,
 

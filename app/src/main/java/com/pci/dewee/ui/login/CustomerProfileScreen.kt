@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.widget.Toast
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -38,6 +39,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.pci.dewee.ui.data.db.CustomerProfileEntity
 import com.pci.dewee.ui.data.repositry.Repository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -58,10 +60,11 @@ private val BorderGrey = Color(0xFFE3E7ED)
 @Composable
 fun CustomerProfileScreen(
     locationRepository: Repository,
+    editProfile: CustomerProfileEntity? = null,   // <-- NEW: pass an existing profile to edit it
     onSaved: () -> Unit = {},
     onCancel: () -> Unit = {},
-    onBack: () -> Unit = {}
-) {
+    onBack: (() -> Unit)? = null   // was: onBack: () -> Unit = {}
+)  {
     val context = LocalContext.current
     val application = context.applicationContext as Application
     val scope = rememberCoroutineScope()
@@ -70,6 +73,19 @@ fun CustomerProfileScreen(
     val viewModel: CustomerProfileViewModel = viewModel(
         factory = CustomerProfileViewModelFactory(application, locationRepository)
     )
+
+    // Prefill the form when editing an existing profile — or, just as
+    // importantly, RESET it when this is a fresh "Add" entry. Without the
+    // reset branch, the "+" button reopens whatever form data/editingUuid
+    // was left over from the last edit session, since List/Add/Edit all
+    // share the same ViewModel instance on this Activity.
+    LaunchedEffect(editProfile?.uuid) {
+        if (editProfile != null) {
+            viewModel.loadProfileForEdit(editProfile)
+        } else {
+            viewModel.onCancelClicked() // clears uiState + editingUuid back to blank
+        }
+    }
 
     suspend fun fetchAndFillLocation() {
         isFetchingLocation = true
@@ -126,7 +142,12 @@ fun CustomerProfileScreen(
 
     // Auto-fetch location as soon as the screen loads (same permission flow
     // as the manual "Use Current Location" button). Runs once per screen entry.
+    // Skipped when editing an existing profile — an existing record already
+    // has its own saved coordinates and shouldn't be silently overwritten by
+    // the device's current GPS fix.
     LaunchedEffect(Unit) {
+        if (editProfile != null) return@LaunchedEffect
+
         val fineGranted = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
@@ -143,11 +164,20 @@ fun CustomerProfileScreen(
         }
     }
 
+    val backDispatcherOwner = LocalOnBackPressedDispatcherOwner.current
+    val handleBack: () -> Unit = onBack ?: {
+        backDispatcherOwner?.onBackPressedDispatcher?.onBackPressed()
+    }
+
+
+// And after a successful save — note the () at the end, a bare `handleBack`
+// reference does nothing, it has to be invoked:
     LaunchedEffect(state.saveSuccess) {
         if (state.saveSuccess) {
-            Toast.makeText(context, "Profile saved", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (editProfile != null) "Profile updated" else "Profile saved", Toast.LENGTH_SHORT).show()
             viewModel.dismissSaveSuccess()
             onSaved()
+            handleBack()   // <-- was missing the ()
         }
     }
 
@@ -157,13 +187,13 @@ fun CustomerProfileScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        "Customer Profile",
+                        if (editProfile != null) "Edit Customer Profile" else "Customer Profile",
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 18.sp
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = handleBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
@@ -211,7 +241,7 @@ fun CustomerProfileScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("SAVE", fontWeight = FontWeight.Bold)
+                            Text(if (editProfile != null) "UPDATE" else "SAVE", fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -10,6 +10,7 @@ import com.pci.dewee.ui.clf.CLFWithLocation
 import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.data.db.AppDatabase
+import com.pci.dewee.ui.data.db.CustomerProfileEntity
 import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.Resource
@@ -19,6 +20,7 @@ import com.pci.dewee.ui.login.BeneficiaryFieldEntity
 import com.pci.dewee.ui.login.BeneficiaryModelResponse
 import com.pci.dewee.ui.login.Block
 import com.pci.dewee.ui.login.CountsModel
+import com.pci.dewee.ui.login.CustomerProfileApiResponse
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.EnterpriseCategoryEntity
@@ -28,6 +30,7 @@ import com.pci.dewee.ui.login.LoginResponseModel
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.UserMasterResponse
+import com.pci.dewee.ui.login.toApiRequest
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.ui.solar.SolarResponseObject
@@ -501,6 +504,54 @@ class Repository(
     }
     suspend fun getPendingEnergyCount(): Int {
         return db.getDao().getPendingEnergyCount()
+    }
+
+    suspend fun insertCustomerProfile(data: CustomerProfileEntity) {
+        db.getDao().insertCustomerProfile(data)
+    }
+
+    suspend fun getCustomerProfileByUuid(uuid: String): CustomerProfileEntity? {
+        return db.getDao().getCustomerProfileByUuid(uuid)
+    }
+
+    suspend fun getAllCustomerProfiles(): List<CustomerProfileEntity> = withContext(Dispatchers.IO) {
+        db.getDao().getAllCustomerProfiles()
+    }
+
+    suspend fun getPendingCustomerProfiles(): List<CustomerProfileEntity> = withContext(Dispatchers.IO) {
+        db.getDao().getPendingCustomerProfiles()
+    }
+
+    suspend fun updateIsExportedCustomerProfile(uuid: String, exported: Int) {
+        db.getDao().updateIsExportedCustomerProfile(uuid, exported)
+    }
+    suspend fun deleteCustomerProfile(uuid: String) {
+        db.getDao().deleteCustomerProfile(uuid)
+    }
+    suspend fun uploadCustomerProfile(entity: CustomerProfileEntity): Result<CustomerProfileApiResponse> {
+        return try {
+            // named argument required here: `authorization` is the first param
+            // (with a default), `body` is second and has no default — a bare
+            // positional call would try to bind entity.toApiRequest() to
+            // `authorization` and fail to compile.
+            val response = api.postCustomer(body = entity.toApiRequest())
+            val body = response.body()
+
+            if (response.isSuccessful && body?.Success == true) {
+                Result.success(body)
+            } else {
+                val reason = body?.Message ?: "HTTP ${response.code()} ${response.message()}"
+                Result.failure(Exception("Upload failed: $reason"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    suspend fun updateCustomerIdForProfile(uuid: String, serverCustomerId: String) {
+        db.getDao().updateCustomerIdForProfile(uuid, serverCustomerId)
+    }
+    suspend fun updateCustomerProfile(entity: CustomerProfileEntity) {
+        db.getDao().updateCustomerProfile(entity)
     }
 
 }

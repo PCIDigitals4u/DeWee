@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.androidx.foundation.layout)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.tv.material)
+    implementation(libs.identity.jvm)
     implementation(libs.material)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
@@ -73,8 +74,9 @@ dependencies {
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material.icons.core)
-    implementation ("androidx.activity:activity-compose:1.9.0") // ya latest version
+    implementation ("androidx.activity:activity-compose:1.13.0") // ya latest version
     implementation ("androidx.compose.ui:ui:1.6.0")
     implementation ("androidx.compose.ui:ui-tooling-preview:1.6.0")
     debugImplementation ("androidx.compose.ui:ui-tooling:1.6.0")
+    implementation(libs.androidx.compose.material.icons.extended)
 }
