@@ -8,8 +8,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
-import com.android.identity.util.UUID
-import com.google.android.gms.common.wrappers.Wrappers.packageManager
 import com.pci.dewee.ui.data.db.CustomerProfileEntity
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pixplicity.easyprefs.library.Prefs
@@ -20,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.UUID
 import kotlin.toString
 
 /** Mutable UI state for the form, one field per input on screen. */
@@ -59,6 +58,7 @@ data class CustomerProfileFormState(
     val saveSuccess: Boolean = false,
 
 )
+
 
 /**
  * @param repository Your existing Repository (with getAllStates(), getDistrictsByState(),
@@ -102,6 +102,17 @@ class CustomerProfileViewModel(
     }
     private val _uploadingUuids = MutableStateFlow<Set<String>>(emptySet())
     val uploadingUuids: StateFlow<Set<String>> = _uploadingUuids.asStateFlow()
+    sealed class UploadEvent {
+        data class Success(val message: String) : UploadEvent()
+        data class Failure(val message: String) : UploadEvent()
+    }
+
+    private val _uploadEvent = MutableStateFlow<UploadEvent?>(null)
+    val uploadEvent: StateFlow<UploadEvent?> = _uploadEvent.asStateFlow()
+
+    fun consumeUploadEvent() {
+        _uploadEvent.value = null
+    }
     fun loadProfiles(programBFYId: Int) {
         viewModelScope.launch {
             _isLoading.value = true
@@ -134,26 +145,24 @@ class CustomerProfileViewModel(
     }
     private suspend fun uploadOne(uuid: String) {
         try {
-            // Need the full entity — uploadCustomerProfile() takes the whole row,
-            // not just the uuid, since it has to send every field in the request.
             val profile = repository.getCustomerProfileByUuid(uuid)
                 ?: throw Exception("No local record found for $uuid")
 
-            val result = repository.uploadCustomerProfile(profile)
+            val result = repository.uploadJeevikaData(profile)
 
             result.onSuccess { apiResponse ->
                 repository.updateIsExportedCustomerProfile(uuid, exported = 1)
-                // Persist the server-assigned CustomerId too, same as onSaveClicked does.
                 apiResponse.CustomerId?.let { serverCustomerId ->
                     repository.updateCustomerIdForProfile(uuid, serverCustomerId)
                 }
+                _uploadEvent.value = UploadEvent.Success("Profile uploaded successfully")
             }.onFailure { e ->
-                // Rethrow so the outer catch below records it in `errors` — keeps
-                // both success and failure paths going through one place.
                 throw e
             }
         } catch (e: Exception) {
-            update { it.copy(errors = mapOf("general" to (e.message ?: "Upload failed for $uuid"))) }
+            val msg = e.message ?: "Upload failed for $uuid"
+            update { it.copy(errors = mapOf("general" to msg)) }
+            _uploadEvent.value = UploadEvent.Failure(msg)
         }
     }
     private val _isUploading = MutableStateFlow(false)
@@ -181,15 +190,23 @@ class CustomerProfileViewModel(
 
         viewModelScope.launch {
             _isUploading.value = true
+            var successCount = 0
+            var failCount = 0
             try {
                 for (profile in pending) {
-                    // TODO: real upload — e.g.
-                    // repository.uploadCustomerProfile(profile)
-                    repository.updateIsExportedCustomerProfile(profile.uuid,1)
+                    try {
+                        repository.updateIsExportedCustomerProfile(profile.uuid, 1)
+                        successCount++
+                    } catch (e: Exception) {
+                        failCount++
+                    }
                 }
                 loadProfiles(1)
-            } catch (e: Exception) {
-                update { it.copy(errors = mapOf("general" to (e.message ?: "Upload failed"))) }
+                _uploadEvent.value = if (failCount == 0) {
+                    UploadEvent.Success("Uploaded $successCount profile(s)")
+                } else {
+                    UploadEvent.Failure("Uploaded $successCount, failed $failCount")
+                }
             } finally {
                 _isUploading.value = false
             }

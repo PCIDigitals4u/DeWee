@@ -87,6 +87,8 @@ fun CustomerProfileScreen(
         }
     }
 
+
+
     suspend fun fetchAndFillLocation() {
         isFetchingLocation = true
         val location = fetchCurrentLocation(context)

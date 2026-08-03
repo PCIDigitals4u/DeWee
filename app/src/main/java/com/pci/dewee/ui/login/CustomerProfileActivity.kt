@@ -37,7 +37,6 @@ class CustomerProfileActivity : ComponentActivity() {
                     CustomerProfileListScreen(
                         locationRepository = repository,
                         onBack = { finish() },
-                        onItemClick = { profile -> screen = FormScreen.Edit(profile) },
                         onEditClick = { profile -> screen = FormScreen.Edit(profile) },
                         onAddClick = { screen = FormScreen.Add }
                     )

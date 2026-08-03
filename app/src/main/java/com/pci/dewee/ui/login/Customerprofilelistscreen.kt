@@ -486,8 +486,8 @@ private fun CustomerProfileCard(
                     Text(profile.ApplicationDate, fontSize = 12.sp, color = MutedText)
                 }
 
+                // ---- Upload / Edit / Delete — all hidden once the profile is synced ----
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // ---- Per-item upload, only relevant while the record is still pending ----
                     if (!isSynced) {
                         TextButton(
                             onClick = onUploadClick,
@@ -513,34 +513,34 @@ private fun CustomerProfileCard(
                                 Text("Upload", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                             }
                         }
-                    }
 
-                    TextButton(
-                        onClick = onEditClick,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.Edit,
-                            contentDescription = "Edit",
-                            tint = Teal,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Edit", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    }
+                        TextButton(
+                            onClick = onEditClick,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = "Edit",
+                                tint = Teal,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Edit", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
 
-                    TextButton(
-                        onClick = onDeleteClick,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.Delete,
-                            contentDescription = "Delete",
-                            tint = DangerRed,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Delete", color = DangerRed, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        TextButton(
+                            onClick = onDeleteClick,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = "Delete",
+                                tint = DangerRed,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Delete", color = DangerRed, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
                     }
                 }
             }

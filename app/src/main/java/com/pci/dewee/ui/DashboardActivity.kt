@@ -95,12 +95,19 @@ class DashboardActivity : AppCompatActivity() {
                     binding.cardAddGP.visibility = View.GONE
                 }
             }
+            user?.let {
+                if (user.StateId == 14) {
+                    binding.cardApplicant.visibility = View.VISIBLE
+                } else if (user.StateId == 1) {
+                    binding.cardApplicant.visibility = View.GONE
+                }
+            }
         }
         binding.cardAddBeneficiary.setOnClickListener {
             val intent = Intent(this, TblBeneficiaryActivity::class.java)
             startActivity(intent)
-           /* val intent = Intent(this, CustomerProfileActivity::class.java)
-            startActivity(intent)*/
+            /* val intent = Intent(this, CustomerProfileActivity::class.java)
+             startActivity(intent)*/
 
         }
 
@@ -133,30 +140,30 @@ class DashboardActivity : AppCompatActivity() {
         }
         binding.cardApplicant.setOnClickListener {
 
-                val dialogView = layoutInflater.inflate(R.layout.dialog_program_type, null)
+            val dialogView = layoutInflater.inflate(R.layout.dialog_program_type, null)
 
-                val radioGroup = dialogView.findViewById<RadioGroup>(R.id.rgProgramType)
+            val radioGroup = dialogView.findViewById<RadioGroup>(R.id.rgProgramType)
 
-                val dialog = AlertDialog.Builder(this)
-                    .setView(dialogView)
-                    .setPositiveButton("OK") { _, _ ->
+            val dialog = AlertDialog.Builder(this)
+                .setView(dialogView)
+                .setPositiveButton("OK") { _, _ ->
 
-                        when (radioGroup.checkedRadioButtonId) {
+                    when (radioGroup.checkedRadioButtonId) {
 
 
-                            R.id.rbJeevika -> {
-                                startActivity(Intent(this, JeevikaProfileActivity::class.java))
-                            }
+                        R.id.rbJeevika -> {
+                            startActivity(Intent(this, JeevikaProfileActivity::class.java))
+                        }
 
-                            R.id.rbApplicant -> {
-                                startActivity(Intent(this, CustomerProfileActivity::class.java))
-                            }
+                        R.id.rbApplicant -> {
+                            startActivity(Intent(this, CustomerProfileActivity::class.java))
                         }
                     }
-                    .setNegativeButton("Cancel", null)
-                    .create()
+                }
+                .setNegativeButton("Cancel", null)
+                .create()
 
-                dialog.show()
+            dialog.show()
 
 
         }
