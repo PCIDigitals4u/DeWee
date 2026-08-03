@@ -514,8 +514,8 @@ class Repository(
         return db.getDao().getCustomerProfileByUuid(uuid)
     }
 
-    suspend fun getAllCustomerProfiles(): List<CustomerProfileEntity> = withContext(Dispatchers.IO) {
-        db.getDao().getAllCustomerProfiles()
+    suspend fun getAllCustomerProfiles(value:Int): List<CustomerProfileEntity> = withContext(Dispatchers.IO) {
+        db.getDao().getAllCustomerProfiles(value)
     }
 
     suspend fun getPendingCustomerProfiles(): List<CustomerProfileEntity> = withContext(Dispatchers.IO) {
@@ -547,11 +547,31 @@ class Repository(
             Result.failure(e)
         }
     }
+    suspend fun uploadJeevikaData(entity: CustomerProfileEntity): Result<CustomerProfileApiResponse> {
+        return try {
+            // named argument required here: `authorization` is the first param
+            // (with a default), `body` is second and has no default — a bare
+            // positional call would try to bind entity.toApiRequest() to
+            // `authorization` and fail to compile.
+            val response = api.postCustomerJeevika(body = entity.toApiRequest())
+            val body = response.body()
+
+            if (response.isSuccessful && body?.Success == true) {
+                Result.success(body)
+            } else {
+                val reason = body?.Message ?: "HTTP ${response.code()} ${response.message()}"
+                Result.failure(Exception("Upload failed: $reason"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
     suspend fun updateCustomerIdForProfile(uuid: String, serverCustomerId: String) {
         db.getDao().updateCustomerIdForProfile(uuid, serverCustomerId)
     }
     suspend fun updateCustomerProfile(entity: CustomerProfileEntity) {
         db.getDao().updateCustomerProfile(entity)
     }
+
 
 }

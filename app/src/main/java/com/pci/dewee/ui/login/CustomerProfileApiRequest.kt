@@ -23,6 +23,7 @@ data class CustomerProfileApiRequest(
     val pinCode: String,
     val applicantName: String,
     val dob: String,
+    val age: Int? = null,
     val gender: String,
     val fatherHusbandName: String,
     val aadhaarNumber: String,
@@ -47,7 +48,21 @@ data class CustomerProfileApiRequest(
     val uuid: String,
     val sysDate: String,
     val isVersion: String,
-    val createdBy: String
+    val createdBy: String,
+
+    // ---- Employee / Posting fields (naye, JeevikaProfileEntity se aaye) ----
+    val nameofEmployee: String? = null,
+    val employeeOfficeId: String? = null,
+    val doj: String? = null,
+    val designation: String? = null,
+    val blockSPMUBPCU: String? = null,
+    val stateOfPostingId: Int? = null,
+    val districtOfPostingId: Int? = null,
+    val blockOfPostingId: Int? = null,
+    val officialMobileNo: String? = null,
+    val officialEmailId: String? = null,
+    val officeAddress: String? = null,
+    val uuidPostinguuid: String? = null
 )
 
 /**
@@ -75,6 +90,7 @@ fun CustomerProfileEntity.toApiRequest(): CustomerProfileApiRequest = CustomerPr
     pinCode = PinCode,
     applicantName = ApplicantName,
     dob = DOB,
+    age = Age,
     gender = Gender,
     fatherHusbandName = FatherHusbandName,
     aadhaarNumber = AadhaarNumber,
@@ -99,5 +115,19 @@ fun CustomerProfileEntity.toApiRequest(): CustomerProfileApiRequest = CustomerPr
     uuid = uuid,
     sysDate = SysDate,
     isVersion = IsVersion,
-    createdBy = CreatedBy
+    createdBy = CreatedBy,
+
+    // ---- Employee / Posting fields (naye, JeevikaProfileEntity se aaye) ----
+    nameofEmployee = nameofEmployee,
+    employeeOfficeId = employeeOfficeId,
+    doj = doj,
+    designation = designation,
+    blockSPMUBPCU = BlockSPMUBPCU,
+    stateOfPostingId = stateOfPostingId,
+    districtOfPostingId = districtOfPostingId,
+    blockOfPostingId = blockOfPostingId,
+    officialMobileNo = officialMobileNo,
+    officialEmailId = officialEmailId,
+    officeAddress = officeAddress,
+    uuidPostinguuid = uuidPostinguuid
 )

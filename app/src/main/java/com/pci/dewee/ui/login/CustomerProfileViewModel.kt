@@ -98,17 +98,18 @@ class CustomerProfileViewModel(
         viewModelScope.launch {
             _states.value = repository.getAllStates()
         }
-        loadProfiles()
+        loadProfiles(1)
     }
     private val _uploadingUuids = MutableStateFlow<Set<String>>(emptySet())
     val uploadingUuids: StateFlow<Set<String>> = _uploadingUuids.asStateFlow()
-    fun loadProfiles() {
+    fun loadProfiles(programBFYId: Int) {
         viewModelScope.launch {
             _isLoading.value = true
             try {
                 // NOTE: adjust to your actual Repository method name/signature —
                 // e.g. repository.getAllCustomerProfiles() returning List<CustomerProfileEntity>
-                _profiles.value = repository.getAllCustomerProfiles()
+                val all = repository.getAllCustomerProfiles(programBFYId)
+                _profiles.value = all
             } catch (e: Exception) {
                 // Keep previous list on failure rather than wiping the screen;
                 // surface the error via uiState if you want a visible message.
@@ -125,7 +126,7 @@ class CustomerProfileViewModel(
             _uploadingUuids.update { it + uuid }
             try {
                 uploadOne(uuid)
-                loadProfiles()
+                loadProfiles(1)
             } finally {
                 _uploadingUuids.update { it - uuid }
             }
@@ -170,7 +171,7 @@ class CustomerProfileViewModel(
             } catch (e: Exception) {
                 update { it.copy(errors = mapOf("general" to (e.message ?: "Delete failed"))) }
                 // Fall back to a full reload in case the optimistic removal was wrong
-                loadProfiles()
+                loadProfiles(1)
             }
         }
     }
@@ -186,7 +187,7 @@ class CustomerProfileViewModel(
                     // repository.uploadCustomerProfile(profile)
                     repository.updateIsExportedCustomerProfile(profile.uuid,1)
                 }
-                loadProfiles()
+                loadProfiles(1)
             } catch (e: Exception) {
                 update { it.copy(errors = mapOf("general" to (e.message ?: "Upload failed"))) }
             } finally {
@@ -355,7 +356,7 @@ class CustomerProfileViewModel(
                     MobileNumber = current.mobileNumber,
                     AlternateMobileNumber = current.alternateMobileNumber.ifBlank { null },
                     EmailId = current.emailId,
-                    TypeOfProgramId = 0,
+                    TypeOfProgramId = 1,
                     TypeOfRelative = 0,
                     Other_TypeOfRelative = null,
                     IsSHGMember = current.shgMember,
@@ -368,7 +369,7 @@ class CustomerProfileViewModel(
                     Latitude = current.latitude,
                     Longitude = current.longitude,
                     Location = current.location,
-                    ProgramBFYId = 1,
+                    ProgramBFYId = 0,
                     SysDate = nowIsoDateTime(),
                     IsVersion = getVersionReturn(),
                     CreatedBy = createdBy,
@@ -386,7 +387,7 @@ class CustomerProfileViewModel(
                 // Refresh so the list screen (whether it's the same ViewModel
                 // instance or a fresh one) shows the newly saved/updated record
                 // immediately instead of stale data.
-                loadProfiles()
+                loadProfiles(1)
 
                 update { it.copy(isSaving = false, saveSuccess = true) }
             } catch (e: Exception) {

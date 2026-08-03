@@ -14,7 +14,7 @@ import java.text.DecimalFormat
 
 class AppConstant {
     companion object {
-        const val domain = "https://deweemis.pcidigitals.in/APIService/"
+        const val domain = "https://deweemis.pcidigitals.in/"
         const val loginMethodNewPhase2 = "Token" // change as per sammi requirment
         var androidDeviceId = ""
         var imageUploadedOrNot = 99

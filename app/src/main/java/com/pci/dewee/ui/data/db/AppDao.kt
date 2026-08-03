@@ -396,8 +396,8 @@ SELECT
     @Query("SELECT * FROM customer_profile WHERE uuid = :uuid LIMIT 1")
     suspend fun getCustomerProfileByUuid(uuid: String): CustomerProfileEntity?
 
-    @Query("SELECT * FROM customer_profile")
-    suspend fun getAllCustomerProfiles(): List<CustomerProfileEntity>
+    @Query("SELECT * FROM customer_profile where TypeOfProgramId=:value")
+    suspend fun getAllCustomerProfiles(value:Int): List<CustomerProfileEntity>
 
     @Query("SELECT * FROM customer_profile WHERE isExported = 0")
     suspend fun getPendingCustomerProfiles(): List<CustomerProfileEntity>
@@ -413,4 +413,5 @@ SELECT
 
     @Update
     suspend fun updateCustomerProfile(entity: CustomerProfileEntity)
+
 }

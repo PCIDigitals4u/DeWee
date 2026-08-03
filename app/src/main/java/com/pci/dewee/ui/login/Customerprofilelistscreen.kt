@@ -115,7 +115,7 @@ fun CustomerProfileListScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.loadProfiles() }) {
+                    IconButton(onClick = { viewModel.loadProfiles(1) }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White)
                     }
                 },

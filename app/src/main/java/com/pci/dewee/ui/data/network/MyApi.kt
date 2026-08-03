@@ -37,64 +37,75 @@ import javax.net.ssl.X509TrustManager
 
 interface MyApi {
 
-    @POST("LoginPostData")
+    @POST("APIService/LoginPostData")
     suspend fun userLoginPhase2New(
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
 
-    @POST("LoginPostDataNew")
+    @POST("APIService/LoginPostDataNew")
     suspend fun userLoginPhase3New(
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
-    @POST("AddSolarShop")
+
+    @POST("APIService/AddSolarShop")
     suspend fun uploadMethodReFifth(
         @Body arrayList: AddSolarDataSaveRoom
     ): Response<SolarResponseObject>
 
-    @POST("AddCLF")
+    @POST("APIService/AddCLF")
     suspend fun uploadCLFData(
         @Body arrayList: CLFInfo
     ): Response<SolarResponseObject>
 
-    @POST("AddCreditProfile")
+    @POST("APIService/AddCreditProfile")
     suspend fun uploadCreditProfileData(
         @Body arrayList: RequestBody
     ): Response<SolarResponseObject>
 
-    @POST("AddEnergyRequirement")
+    @POST("APIService/AddEnergyRequirement")
     suspend fun uploadEnergyRequiremnt(
         @Body arrayList: RequestBody
     ): Response<SolarResponseObject>
 
-    @POST("AddInstallationCommission")
+    @POST("APIService/AddInstallationCommission")
     suspend fun uploadInstallmentData(
         @Body arrayList: RequestBody
     ): Response<SolarResponseObject>
 
-    @POST("AddSuryaSakhi")
+    @POST("APIService/AddSuryaSakhi")
     suspend fun uploadSuryaSakhiData(
         @Body arrayList: SuryaSakhiRoomEntity
     ): Response<SolarResponseObject>
 
-    @POST("AddCLFSessionHeld")
+    @POST("APIService/AddCLFSessionHeld")
     suspend fun uploadCLFSessionHeldData(
         @Body arrayList: MeetingSessionHeldEntity
     ): Response<SolarResponseObject>
 
-    @POST("AddPanchayat")
+    @POST("APIService/AddPanchayat")
     suspend fun uploadGPData(
         @Body arrayList: AddGpRoomTable
     ): Response<SolarResponseObject>
-    @POST("beneficiarymodeljson")
+
+    @POST("APIService/beneficiarymodeljson")
     suspend fun getBeneficiaryModel(
         @Query("Langauge") language: String
     ): Response<BeneficiaryModelResponse>
+
     @Headers("Content-Type: application/json")
     @POST("APIStateBihar/PostCustomer")
     suspend fun postCustomer(
         @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
         @Body body: CustomerProfileApiRequest
     ): Response<CustomerProfileApiResponse>
+
+    @Headers("Content-Type: application/json")
+    @POST("APIStateBihar/PostProgramBFYCustomer")
+    suspend fun postCustomerJeevika(
+        @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
+        @Body body: CustomerProfileApiRequest
+    ): Response<CustomerProfileApiResponse>
+
     companion object {
         operator fun invoke(
             networkConnectionInterceptor: NetworkConnectionInterceptor

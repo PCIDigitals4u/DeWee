@@ -8,6 +8,7 @@ import android.location.Geocoder
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -81,6 +82,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.pci.dewee.ui.data.db.AppDatabase
+import com.pci.dewee.ui.data.db.CustomerProfileEntity
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
@@ -100,7 +102,7 @@ data class RelationshipType(
     val TypeOfRelative: String
 )
 
-private val relationshipOptions = listOf(
+val relationshipOptions = listOf(
     RelationshipType(1, "Father"),
     RelationshipType(2, "Mother"),
     RelationshipType(3, "Brother"),
@@ -188,6 +190,7 @@ fun JeevikaStaffFormScreen(
         }
         viewModel(factory = JeevikaStaffFormViewModel.Factory(application, repository))
     },
+    editProfile: CustomerProfileEntity? = null,   // <-- NEW: pass an existing profile to edit it
     onBackClick: (() -> Unit)? = null,
     onSaved: () -> Unit = {},
     onCancel: (() -> Unit)? = null
@@ -200,6 +203,19 @@ fun JeevikaStaffFormScreen(
         backDispatcherOwner?.onBackPressedDispatcher?.onBackPressed()
     }
     val handleCancel: () -> Unit = onCancel ?: handleBack
+
+    // Prefill when editing — or RESET when this is a fresh "Add" entry, so
+    // leftover state from a previous edit session (editingUuid + form data)
+    // doesn't leak into a new form when "+" is tapped. Same fix as
+    // CustomerProfileScreen, needed because List/Add/Edit share one
+    // ViewModel instance on this Activity.
+    LaunchedEffect(editProfile?.uuid) {
+        if (editProfile != null) {
+            viewModel.loadProfileForEdit(editProfile)
+        } else {
+            viewModel.resetForNewEntry()
+        }
+    }
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let { message ->
@@ -221,7 +237,7 @@ fun JeevikaStaffFormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Customer Profile",
+                        text = if (editProfile != null) "Edit Profile" else "Jeevika Profile",
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF1B1F23)
                     )
@@ -321,18 +337,35 @@ fun JeevikaStaffFormScreen(
                     isLoading = uiState.postingLocation.isLoadingDistricts,
                     onItemSelected = { viewModel.onDistrictSelected(JeevikaStaffFormViewModel.LocationTarget.POSTING, it) }
                 )
-                LocationDropdown(
-                    label = "Block of Posting",
-                    required = true,
-                    items = uiState.postingLocation.blocks,
-                    selectedLabel = uiState.postingLocation.selectedBlock?.BlockName,
-                    itemLabel = { it.BlockName },
-                    enabled = uiState.postingLocation.selectedDistrict != null,
-                    isLoading = uiState.postingLocation.isLoadingBlocks,
-                    onItemSelected = { viewModel.onBlockSelected(JeevikaStaffFormViewModel.LocationTarget.POSTING, it) }
+
+                // ---- Employee Office Level: Block / SPMU / BPCU ----
+                // Business rule: "Block of Posting" (the dropdown just below)
+                // only makes sense for staff posted at Block level. SPMU/BPCU
+                // staff aren't tied to a single block, so that field is
+                // hidden entirely for those two options.
+                EmployeeOfficeLevelSelector(
+                    selected = uiState.employee.employeeOfficeLevel,
+                    onSelected = viewModel::onEmployeeOfficeLevelChange
                 )
 
-                LabeledField("Official Mobile No.", true, uiState.employee.officialMobileNo, "10-digit number", KeyboardType.Phone, onValueChange = viewModel::onOfficialMobileChange)
+                AnimatedVisibility(visible = uiState.employee.employeeOfficeLevel == "Block") {
+                    LocationDropdown(
+                        label = "Block of Posting",
+                        required = true,
+                        items = uiState.postingLocation.blocks,
+                        selectedLabel = uiState.postingLocation.selectedBlock?.BlockName,
+                        itemLabel = { it.BlockName },
+                        enabled = uiState.postingLocation.selectedDistrict != null,
+                        isLoading = uiState.postingLocation.isLoadingBlocks,
+                        onItemSelected = { viewModel.onBlockSelected(JeevikaStaffFormViewModel.LocationTarget.POSTING, it) }
+                    )
+                }
+
+                LabeledField(
+                    "Official Mobile No.", true, uiState.employee.officialMobileNo, "10-digit number",
+                    KeyboardType.Phone, digitsOnly = true, maxLength = 10,
+                    onValueChange = viewModel::onOfficialMobileChange
+                )
                 LabeledField("Official Email ID", true, uiState.employee.officialEmailId, "name@jeevika.in", KeyboardType.Email, onValueChange = viewModel::onOfficialEmailChange)
                 LabeledField(
                     label = "Jeevika Office Name & Address",
@@ -362,10 +395,22 @@ fun JeevikaStaffFormScreen(
                     itemLabel = { it.TypeOfRelative },
                     onItemSelected = { viewModel.onRelationshipChange(it.TypeOfRelative) }
                 )
-                LabeledField("Aadhaar Number", true, uiState.customer.aadhaarNumber, "12-digit Aadhaar", KeyboardType.Number, onValueChange = viewModel::onAadhaarChange)
+                LabeledField(
+                    "Aadhaar Number", true, uiState.customer.aadhaarNumber, "12-digit Aadhaar",
+                    KeyboardType.Number, digitsOnly = true, maxLength = 12,
+                    onValueChange = viewModel::onAadhaarChange
+                )
                 LabeledField("PAN Number (Optional)", false, uiState.customer.panNumber, "Optional", onValueChange = viewModel::onPanChange)
-                LabeledField("Mobile Number", true, uiState.customer.mobileNumber, "10-digit mobile", KeyboardType.Phone, onValueChange = viewModel::onMobileNumberChange)
-                LabeledField("Alternate Mobile Number", false, uiState.customer.alternateMobileNumber, "10-digit alternate", KeyboardType.Phone, onValueChange = viewModel::onAlternateMobileChange)
+                LabeledField(
+                    "Mobile Number", true, uiState.customer.mobileNumber, "10-digit mobile",
+                    KeyboardType.Phone, digitsOnly = true, maxLength = 10,
+                    onValueChange = viewModel::onMobileNumberChange
+                )
+                LabeledField(
+                    "Alternate Mobile Number", false, uiState.customer.alternateMobileNumber, "10-digit alternate",
+                    KeyboardType.Phone, digitsOnly = true, maxLength = 10,
+                    onValueChange = viewModel::onAlternateMobileChange
+                )
                 LabeledField("Email ID", true, uiState.customer.emailId, "Email", KeyboardType.Email, onValueChange = viewModel::onCustomerEmailChange)
 
                 Column {
@@ -420,7 +465,11 @@ fun JeevikaStaffFormScreen(
                 )
 
                 LabeledField("Village / Ward", true, uiState.customer.villageWard, "Village / Ward", onValueChange = viewModel::onVillageWardChange)
-                LabeledField("Pin Code", true, uiState.customer.pinCode, "6-digit pin", KeyboardType.Number, onValueChange = viewModel::onPinCodeChange)
+                LabeledField(
+                    "Pin Code", true, uiState.customer.pinCode, "6-digit pin",
+                    KeyboardType.Number, digitsOnly = true, maxLength = 6,
+                    onValueChange = viewModel::onPinCodeChange
+                )
                 LabeledField(
                     label = "Site Address",
                     required = true,
@@ -517,13 +566,24 @@ private fun LabeledField(
     placeholder: String,
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
+    maxLength: Int? = null,          // 🔒 NEW: max character limit
+    digitsOnly: Boolean = false,     // 🔒 NEW: allow only 0-9
     onValueChange: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel(label, required)
         OutlinedTextField(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = { newValue ->
+                var filtered = newValue
+                if (digitsOnly) {
+                    filtered = filtered.filter { it.isDigit() }
+                }
+                if (maxLength != null && filtered.length > maxLength) {
+                    filtered = filtered.take(maxLength)
+                }
+                onValueChange(filtered)
+            },
             placeholder = { Text(placeholder, color = FieldHint, fontSize = 15.sp) },
             singleLine = singleLine,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -705,6 +765,38 @@ private fun GenderSelector(selected: String, onSelected: (String) -> Unit) {
                 colors = RadioButtonDefaults.colors(selectedColor = LabelBlue)
             )
             Text("Female", color = FieldText)
+        }
+    }
+}
+
+/**
+ * "Employee Office Level" — Block / SPMU / BPCU. Matches the reference
+ * screenshot's inline radio group. Drives whether "Block of Posting" is
+ * shown further down (only relevant when "Block" is selected).
+ */
+@Composable
+private fun EmployeeOfficeLevelSelector(selected: String, onSelected: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel("Employee Office Level", true)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(
+                selected = selected == "Block",
+                onClick = { onSelected("Block") },
+                colors = RadioButtonDefaults.colors(selectedColor = LabelBlue)
+            )
+            Text("Block", modifier = Modifier.padding(end = 16.dp), color = FieldText)
+            RadioButton(
+                selected = selected == "SPMU",
+                onClick = { onSelected("SPMU") },
+                colors = RadioButtonDefaults.colors(selectedColor = LabelBlue)
+            )
+            Text("SPMU", modifier = Modifier.padding(end = 16.dp), color = FieldText)
+            RadioButton(
+                selected = selected == "BPCU",
+                onClick = { onSelected("BPCU") },
+                colors = RadioButtonDefaults.colors(selectedColor = LabelBlue)
+            )
+            Text("BPCU", color = FieldText)
         }
     }
 }
