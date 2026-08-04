@@ -11,6 +11,7 @@ import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.db.CustomerProfileEntity
+import com.pci.dewee.ui.data.db.SolarServiceEntity
 import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.Resource
@@ -573,5 +574,12 @@ class Repository(
         db.getDao().updateCustomerProfile(entity)
     }
 
+    suspend fun insertAllSolarService(list: List<SolarServiceEntity>) {
+        db.getDao().insertAllSolarService(list)
+    }
+
+    suspend fun getAllSolarService(): List<SolarServiceEntity> {
+        return db.getDao().getAllSolarService()
+    }
 
 }

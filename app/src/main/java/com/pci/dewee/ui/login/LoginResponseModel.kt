@@ -6,6 +6,7 @@ import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirement
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationCommissionResponse
 import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.ui.data.TypeOfEnterPrise
+import com.pci.dewee.ui.data.db.SolarServiceEntity
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiRoomEntity
@@ -28,5 +29,6 @@ data class LoginResponseModel(
     val LoanSource: List<LoanSourceRoomCredit>?=null,
     val EducationalAttainment: List<EducationalAttainmentEntity>?=null,
     val mstEnterpriseCategory: List<EnterpriseCategoryEntity>?=null,
+    val mstTypeofSolarServices: List<SolarServiceEntity>?=null,
     val Message: String? = null,
 )
