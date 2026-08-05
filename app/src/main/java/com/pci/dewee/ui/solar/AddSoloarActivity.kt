@@ -79,7 +79,6 @@ class AddSoloarActivity : AppCompatActivity() {
     private var stringLatitude = ""
     private var stringLongituide = ""
     private lateinit var binding: ActivityFormSolarBinding
-    private var selectedSolarServiceId: Int? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide() // hide the title bar
