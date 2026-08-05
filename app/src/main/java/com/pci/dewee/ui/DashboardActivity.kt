@@ -54,7 +54,7 @@ class DashboardActivity : AppCompatActivity() {
     private lateinit var appDatabase: AppDatabase
     private lateinit var binding: LayoutDashboardBinding
     private val BACKUP_REQUEST_CODE = 1001
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?)   {
         super.onCreate(savedInstanceState)
 
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
