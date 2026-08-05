@@ -433,9 +433,7 @@ class LoginActivity : AppCompatActivity() {
                         repository.insertAllEnterpriseCategoryData(
                             authResponse.mstEnterpriseCategory!!
                         )
-                        repository.insertAllSolarService(
-                            authResponse.mstTypeofSolarServices!!
-                        )
+
 
                         // ==========================================
                         // SURYA SAKHI

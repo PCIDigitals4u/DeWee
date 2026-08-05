@@ -27,8 +27,6 @@ data class AddSolarDataSaveRoom(
     val Other_TypeofEnterprise: String?,
 
     // New Fields
-    val TypeOfSolarServices: Int?,
-    val OtherTypeOfSolarServices: String?,
 
     val PrimaryMobileNo: String?,
     val SiteAddress: String?,

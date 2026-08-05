@@ -7,8 +7,7 @@ import com.pci.dewee.ui.clf.CLFInfo
 import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.BeneficiaryModelResponse
-import com.pci.dewee.ui.login.CustomerProfileApiRequest
-import com.pci.dewee.ui.login.CustomerProfileApiResponse
+
 import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
@@ -92,19 +91,7 @@ interface MyApi {
         @Query("Langauge") language: String
     ): Response<BeneficiaryModelResponse>
 
-    @Headers("Content-Type: application/json")
-    @POST("APIStateBihar/PostCustomer")
-    suspend fun postCustomer(
-        @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
-        @Body body: CustomerProfileApiRequest
-    ): Response<CustomerProfileApiResponse>
 
-    @Headers("Content-Type: application/json")
-    @POST("APIStateBihar/PostProgramBFYCustomer")
-    suspend fun postCustomerJeevika(
-        @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
-        @Body body: CustomerProfileApiRequest
-    ): Response<CustomerProfileApiResponse>
 
     companion object {
         operator fun invoke(

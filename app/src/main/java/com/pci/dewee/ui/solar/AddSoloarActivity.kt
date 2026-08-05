@@ -163,12 +163,6 @@ class AddSoloarActivity : AppCompatActivity() {
                     TypeofEnterprise = 0,
 
                     // New
-                    TypeOfSolarServices = selectedSolarServiceId,
-                    OtherTypeOfSolarServices =
-                        if (binding.layoutOtherSolarService.visibility == View.VISIBLE)
-                            binding.etOtherSolarService.text.toString().trim()
-                        else
-                            "",
 
                     PrimaryMobileNo = binding.etMobileNumber.text.toString(),
                     SiteAddress = binding.etVillage.text.toString(),
@@ -215,12 +209,6 @@ class AddSoloarActivity : AppCompatActivity() {
                     TypeofEnterprise = 0,
 
                     // New
-                    TypeOfSolarServices = selectedSolarServiceId,
-                    OtherTypeOfSolarServices =
-                        if (binding.layoutOtherSolarService.visibility == View.VISIBLE)
-                            binding.etOtherSolarService.text.toString().trim()
-                        else
-                            "",
 
                     PrimaryMobileNo = binding.etMobileNumber.text.toString(),
                     SiteAddress = binding.etVillage.text.toString(),
@@ -347,49 +335,7 @@ class AddSoloarActivity : AppCompatActivity() {
                 }
             }
         }
-        lifecycleScope.launch {
 
-            val solarServiceList = repository.getAllSolarService()
-
-            val serviceNames = solarServiceList.map { it.TypeofSolarServicesName }   // serviceName apne field ka naam use karein
-
-            val adapter = ArrayAdapter(
-                this@AddSoloarActivity,
-                android.R.layout.simple_spinner_item,
-                serviceNames
-            )
-
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            binding.spinnerSolarServices.adapter = adapter
-
-            binding.spinnerSolarServices.onItemSelectedListener =
-                object : AdapterView.OnItemSelectedListener {
-
-                    override fun onItemSelected(
-                        parent: AdapterView<*>?,
-                        view: View?,
-                        position: Int,
-                        id: Long
-                    ) {
-
-                        val item = solarServiceList[position]
-                        selectedSolarServiceId = item.TypeofSolarSId
-
-                        if (item.TypeofSolarServicesName.equals("Others Specify", true) ||
-                            item.TypeofSolarServicesName.equals("Other", true)) {
-
-                            binding.layoutOtherSolarService.visibility = View.VISIBLE
-
-                        } else {
-
-                            binding.layoutOtherSolarService.visibility = View.GONE
-                            binding.etOtherSolarService.setText("")
-                        }
-                    }
-
-                    override fun onNothingSelected(parent: AdapterView<*>?) {}
-                }
-        }
 
     }
 
@@ -713,19 +659,7 @@ class AddSoloarActivity : AppCompatActivity() {
         }
 
         // Solar Service Spinner Validation
-        if (binding.spinnerSolarServices.selectedItemPosition == 0) {
-            Toast.makeText(this, "Please select Type of Solar Services", Toast.LENGTH_SHORT).show()
-            isValid = false
-        }
 
-// Other Solar Service Validation
-         if (binding.layoutOtherSolarService.isVisible &&
-            binding.etOtherSolarService.text.toString().trim().isEmpty()) {
-
-            binding.etOtherSolarService.error = "Please enter Other Type of Solar Service"
-            binding.etOtherSolarService.requestFocus()
-            isValid = false
-        }
 
         val mobile = binding.etMobileNumber.text.toString()
         if (mobile.isEmpty() || mobile.length != 10) {
