@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Base64
@@ -149,7 +150,7 @@ class FormActitvity : AppCompatActivity() {
             null
         }
 
-        val gpsTracker = GPSTracker(this)
+       /* val gpsTracker = GPSTracker(this)
         if (gpsTracker.isGPSTrackingEnabled) {
             val latitude = gpsTracker.latitude
             val longitude = gpsTracker.longitude
@@ -170,6 +171,35 @@ class FormActitvity : AppCompatActivity() {
             }
         } else {
             gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
+        }*/
+        val gpsTracker = GPSTracker(this)
+
+        if (gpsTracker.isGPSTrackingEnabled) {
+
+            val latitude = gpsTracker.latitude
+            val longitude = gpsTracker.longitude
+
+            if (latitude != 0.0 && longitude != 0.0) {
+
+                val formatter = DecimalFormat("##.#######")
+                stringLatitude = formatter.format(latitude)
+                stringLongituide = formatter.format(longitude)
+
+                lifecycleScope.launch {
+                    val addressString = getFormattedAddress(
+                        this@FormActitvity,
+                        stringLatitude.toDouble(),
+                        stringLongituide.toDouble()
+                    )
+                    binding?.tvLocation?.text = addressString
+                }
+
+            } else {
+                showLocationDialog()
+            }
+
+        } else {
+            showLocationDialog()
         }
         setupLanguageSpinner()
         Coroutines.main {
@@ -1079,7 +1109,20 @@ class FormActitvity : AppCompatActivity() {
         })
 
     }
-
+    private fun showLocationDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("Location Required")
+            .setMessage("Please enable GPS to continue.")
+            .setCancelable(false)
+            .setPositiveButton("Settings") { _, _ ->
+                startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                finish()
+            }
+            .setNegativeButton("Close") { _, _ ->
+                finish()
+            }
+            .show()
+    }
     private var cachedJsonArray: JSONArray? = null
 
 
@@ -3686,7 +3729,9 @@ class FormActitvity : AppCompatActivity() {
 
 
     private fun isValidPhoneNumber(phone: String): Boolean {
-        return phone.length == 10 && phone.all { it.isDigit() }
+        return phone.length == 10 &&
+                phone.all { it.isDigit() } &&
+                phone.first() in '6'..'9'
     }
 
     @SuppressLint("SetTextI18n")
