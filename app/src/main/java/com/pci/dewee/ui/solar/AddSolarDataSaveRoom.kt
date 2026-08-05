@@ -4,27 +4,39 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "solar_data", indices = [Index(value = ["uuid"], unique = true)])
+@Entity(
+    tableName = "solar_data",
+    indices = [Index(value = ["uuid"], unique = true)]
+)
 data class AddSolarDataSaveRoom(
+
     val StateId: Int? = null,
     val BlockId: Int?,
-    val CreatedBy: String?,             // Nullable in case it's not provided
+    val CreatedBy: String?,
     val DistrictId: Int?,
     val Iflinked: String?,
-    val IsMobile: Boolean?,            // Could be nullable
+    val IsMobile: Boolean?,
     val Latitude: Double?,
     val Location: String?,
     val Longitude: Double?,
     val NameofEnterprise: String?,
     val NameofOwner: String?,
-    val Other_TypeofEnterprise: String?, // NULL in your sample
+
+    // Existing Fields
+    val TypeofEnterprise: Int?,
+    val Other_TypeofEnterprise: String?,
+
+    // New Fields
+    val TypeOfSolarServices: Int?,
+    val OtherTypeOfSolarServices: String?,
+
     val PrimaryMobileNo: String?,
     val SiteAddress: String?,
-    val SolarShopEnterprisebase64: String?, // NULL in your sample; adjust if using base64 instead of path
-    val SynDate: String?,              // Might be missing or null
-    val TypeofEnterprise: Int?,
-    val Version: String?,              // Might not be included
-    var isExported: Int,           // Default to 0 if not in JSON
+    val SolarShopEnterprisebase64: String?,
+    val SynDate: String?,
+    val Version: String?,
+    var isExported: Int,
+
     @PrimaryKey
-    val uuid: String
+    val uuid: String,
 )

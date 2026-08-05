@@ -70,6 +70,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import androidx.core.view.isVisible
 
 class AddSoloarActivity : AppCompatActivity() {
     private lateinit var repository: Repository
@@ -78,7 +79,7 @@ class AddSoloarActivity : AppCompatActivity() {
     private var stringLatitude = ""
     private var stringLongituide = ""
     private lateinit var binding: ActivityFormSolarBinding
-
+    private var selectedSolarServiceId: Int? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide() // hide the title bar
@@ -108,7 +109,7 @@ class AddSoloarActivity : AppCompatActivity() {
         repository = Repository(api, appDatabase)
         bindStateSpinner()
         bindDistrictSpinner()
-        setupSpinners()
+//        setupSpinners()
         getVersion()
         binding.backB.setOnClickListener {
             finish()
@@ -156,12 +157,23 @@ class AddSoloarActivity : AppCompatActivity() {
                     Longitude = stringLongituide.toDouble(),
                     NameofEnterprise = binding.etEnterpriseName.text.toString(),
                     NameofOwner = binding.etOwnerName.text.toString(),
+
+                    // Existing
                     Other_TypeofEnterprise = "",
+                    TypeofEnterprise = 0,
+
+                    // New
+                    TypeOfSolarServices = selectedSolarServiceId,
+                    OtherTypeOfSolarServices =
+                        if (binding.layoutOtherSolarService.visibility == View.VISIBLE)
+                            binding.etOtherSolarService.text.toString().trim()
+                        else
+                            "",
+
                     PrimaryMobileNo = binding.etMobileNumber.text.toString(),
                     SiteAddress = binding.etVillage.text.toString(),
                     SolarShopEnterprisebase64 = adarImageName,
                     SynDate = currentDateTime,
-                    TypeofEnterprise = binding.spinnerEnterpriseType.selectedItemPosition,
                     Version = getVersionReturn(),
                     isExported = 0,
                     uuid = uuid
@@ -197,12 +209,23 @@ class AddSoloarActivity : AppCompatActivity() {
                     Longitude = stringLongituide.toDouble(),
                     NameofEnterprise = binding.etEnterpriseName.text.toString(),
                     NameofOwner = binding.etOwnerName.text.toString(),
+
+                    // Existing
                     Other_TypeofEnterprise = currentDateTime,
+                    TypeofEnterprise = 0,
+
+                    // New
+                    TypeOfSolarServices = selectedSolarServiceId,
+                    OtherTypeOfSolarServices =
+                        if (binding.layoutOtherSolarService.visibility == View.VISIBLE)
+                            binding.etOtherSolarService.text.toString().trim()
+                        else
+                            "",
+
                     PrimaryMobileNo = binding.etMobileNumber.text.toString(),
                     SiteAddress = binding.etVillage.text.toString(),
                     SolarShopEnterprisebase64 = adarImageName,
                     SynDate = "",
-                    TypeofEnterprise = binding.spinnerEnterpriseType.selectedItemPosition,
                     Version = getVersionReturn(),
                     isExported = 0,
                     uuid = uuid
@@ -323,6 +346,49 @@ class AddSoloarActivity : AppCompatActivity() {
                     binding.linkedojastext.text = "Linked to SHG? / क्या एसएचजी से जुड़े हैं? *"
                 }
             }
+        }
+        lifecycleScope.launch {
+
+            val solarServiceList = repository.getAllSolarService()
+
+            val serviceNames = solarServiceList.map { it.TypeofSolarServicesName }   // serviceName apne field ka naam use karein
+
+            val adapter = ArrayAdapter(
+                this@AddSoloarActivity,
+                android.R.layout.simple_spinner_item,
+                serviceNames
+            )
+
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            binding.spinnerSolarServices.adapter = adapter
+
+            binding.spinnerSolarServices.onItemSelectedListener =
+                object : AdapterView.OnItemSelectedListener {
+
+                    override fun onItemSelected(
+                        parent: AdapterView<*>?,
+                        view: View?,
+                        position: Int,
+                        id: Long
+                    ) {
+
+                        val item = solarServiceList[position]
+                        selectedSolarServiceId = item.TypeofSolarSId
+
+                        if (item.TypeofSolarServicesName.equals("Others Specify", true) ||
+                            item.TypeofSolarServicesName.equals("Other", true)) {
+
+                            binding.layoutOtherSolarService.visibility = View.VISIBLE
+
+                        } else {
+
+                            binding.layoutOtherSolarService.visibility = View.GONE
+                            binding.etOtherSolarService.setText("")
+                        }
+                    }
+
+                    override fun onNothingSelected(parent: AdapterView<*>?) {}
+                }
         }
 
     }
@@ -525,7 +591,7 @@ class AddSoloarActivity : AppCompatActivity() {
     var selectedTypeOfEnterPriseId = 0
     var selectedDistrictId = 0
     var selectedBlockId = 0
-    private fun setupSpinners() {
+    /*private fun setupSpinners() {
         Coroutines.main {
             val stateList = repository.getAllTypeOfEnterPrise()
             val districtNames =
@@ -549,7 +615,7 @@ class AddSoloarActivity : AppCompatActivity() {
                     override fun onNothingSelected(parent: AdapterView<*>) {}
                 }
         }
-    }
+    }*/
 
     private fun bindDistrictSpinner() {
         Coroutines.main {
@@ -646,8 +712,18 @@ class AddSoloarActivity : AppCompatActivity() {
             isValid = false
         }
 
-        if (binding.spinnerEnterpriseType.selectedItemPosition == 0) {
-            Toast.makeText(this, "Please select Type of Enterprise", Toast.LENGTH_SHORT).show()
+        // Solar Service Spinner Validation
+        if (binding.spinnerSolarServices.selectedItemPosition == 0) {
+            Toast.makeText(this, "Please select Type of Solar Services", Toast.LENGTH_SHORT).show()
+            isValid = false
+        }
+
+// Other Solar Service Validation
+         if (binding.layoutOtherSolarService.isVisible &&
+            binding.etOtherSolarService.text.toString().trim().isEmpty()) {
+
+            binding.etOtherSolarService.error = "Please enter Other Type of Solar Service"
+            binding.etOtherSolarService.requestFocus()
             isValid = false
         }
 
