@@ -40,6 +40,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +52,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -71,8 +73,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -159,6 +165,63 @@ private suspend fun reverseGeocodeAddress(context: android.content.Context, lat:
     }
 
 // ---------------------------------------------------------------------------
+// Verhoeff algorithm — used by UIDAI to generate the last check-digit of
+// every Aadhaar number. Lets us validate a 12-digit Aadhaar locally, without
+// hitting any server.
+// ---------------------------------------------------------------------------
+private object VerhoeffValidator {
+    private val d = arrayOf(
+        intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+        intArrayOf(1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+        intArrayOf(2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+        intArrayOf(3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+        intArrayOf(4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+        intArrayOf(5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+        intArrayOf(6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+        intArrayOf(7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+        intArrayOf(8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+        intArrayOf(9, 8, 7, 6, 5, 4, 3, 2, 1, 0)
+    )
+
+    private val p = arrayOf(
+        intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+        intArrayOf(1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+        intArrayOf(5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+        intArrayOf(8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+        intArrayOf(9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+        intArrayOf(4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+        intArrayOf(2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+        intArrayOf(7, 0, 4, 6, 9, 1, 3, 2, 5, 8)
+    )
+
+    /** true only if [number] is exactly 12 digits AND passes the Verhoeff checksum. */
+    fun isValid(number: String): Boolean {
+        if (number.length != 12 || !number.all { it.isDigit() }) return false
+        var c = 0
+        number.reversed().forEachIndexed { i, ch ->
+            val digit = ch - '0'
+            c = d[c][p[i % 8][digit]]
+        }
+        return c == 0
+    }
+}
+
+// PAN has no public checksum algorithm like Verhoeff — only the structural
+// format (5 letters, 4 digits, 1 letter) can be validated client-side.
+private fun isValidPanFormat(pan: String): Boolean =
+    Regex("^[A-Z]{5}[0-9]{4}[A-Z]$").matches(pan)
+
+// Shows dots instead of the actual characters while typing — used for
+// Aadhaar / Confirm Aadhaar / PAN fields so the value never appears on
+// screen once entered.
+private val MaskTransformation = VisualTransformation { text ->
+    TransformedText(
+        AnnotatedString("•".repeat(text.text.length)),
+        OffsetMapping.Identity
+    )
+}
+
+// ---------------------------------------------------------------------------
 // Palette (matches the reference design)
 // ---------------------------------------------------------------------------
 
@@ -204,6 +267,15 @@ fun JeevikaStaffFormScreen(
     }
     val handleCancel: () -> Unit = onCancel ?: handleBack
 
+    // Confirm-Aadhaar is intentionally local-only state — it never touches
+    // the ViewModel/uiState/DB. It exists purely so we can cross-check the
+    // user typed the same Aadhaar twice before allowing Save.
+    var confirmAadhaar by remember { mutableStateOf("") }
+    var confirmAadhaarError by remember { mutableStateOf<String?>(null) }
+    var aadhaarLocalError by remember { mutableStateOf<String?>(null) }
+    var panLocalError by remember { mutableStateOf<String?>(null) }
+    var isOtherRelationship by remember { mutableStateOf(false) }
+    var customRelationshipText by remember { mutableStateOf("") }
     // Prefill when editing — or RESET when this is a fresh "Add" entry, so
     // leftover state from a previous edit session (editingUuid + form data)
     // doesn't leak into a new form when "+" is tapped. Same fix as
@@ -214,6 +286,21 @@ fun JeevikaStaffFormScreen(
             viewModel.loadProfileForEdit(editProfile)
         } else {
             viewModel.resetForNewEntry()
+        }
+        // Reset the local confirm-Aadhaar state too, otherwise leftover
+        // text from a previous session could sit in this field.
+        confirmAadhaar = ""
+        confirmAadhaarError = null
+        aadhaarLocalError = null
+        panLocalError = null
+        val savedRelation = uiState.customer.relationshipWithEmployee
+        val isKnownOption = relationshipOptions.any { it.TypeOfRelative == savedRelation }
+        if (savedRelation.isNotBlank() && !isKnownOption) {
+            isOtherRelationship = true
+            customRelationshipText = savedRelation
+        } else {
+            isOtherRelationship = false
+            customRelationshipText = ""
         }
     }
 
@@ -279,7 +366,30 @@ fun JeevikaStaffFormScreen(
                     Text("Cancel", fontWeight = FontWeight.SemiBold)
                 }
                 Button(
-                    onClick = viewModel::onSave,
+                    onClick = {
+                        val aadhaar = uiState.customer.aadhaarNumber
+                        val pan = uiState.customer.panNumber
+                        when {
+                            !VerhoeffValidator.isValid(aadhaar) -> {
+                                aadhaarLocalError = "Enter a valid 12-digit Aadhaar number"
+                            }
+                            !VerhoeffValidator.isValid(confirmAadhaar) -> {
+                                confirmAadhaarError = "Enter a valid 12-digit Aadhaar number"
+                            }
+                            aadhaar != confirmAadhaar -> {
+                                confirmAadhaarError = "Aadhaar numbers do not match"
+                            }
+                            !pan.isNullOrEmpty() && !isValidPanFormat(pan) -> {
+                                panLocalError = "Enter a valid PAN (e.g. ABCDE1234F)"
+                            }
+                            else -> {
+                                aadhaarLocalError = null
+                                confirmAadhaarError = null
+                                panLocalError = null
+                                viewModel.onSave()
+                            }
+                        }
+                    },
                     enabled = !uiState.isSaving,
                     modifier = Modifier
                         .weight(1f)
@@ -381,7 +491,13 @@ fun JeevikaStaffFormScreen(
             // Customer Profile
             // -----------------------------------------------------------
             FormCard(title = "Customer Profile") {
-                DatePickerField("Application Date", true, uiState.customer.applicationDate, onValueChange = viewModel::onApplicationDateChange)
+                DatePickerField(
+                    "Date of Birth",
+                    true,
+                    uiState.customer.dateOfBirth,
+                    onValueChange = viewModel::onDateOfBirthChange,
+                    disableFutureDates = true
+                )
                 LabeledField("Applicant Name", true, uiState.customer.applicantName, "Applicant Name", onValueChange = viewModel::onApplicantNameChange)
                 LabeledField("Father's / Husband's Name", true, uiState.customer.fatherHusbandName, "Father / Husband Name", onValueChange = viewModel::onFatherHusbandNameChange)
                 DatePickerField("Date of Birth", true, uiState.customer.dateOfBirth, onValueChange = viewModel::onDateOfBirthChange)
@@ -391,16 +507,65 @@ fun JeevikaStaffFormScreen(
                     label = "Relationship with employee",
                     required = true,
                     items = relationshipOptions,
-                    selectedLabel = uiState.customer.relationshipWithEmployee.ifBlank { null },
+                    selectedLabel = if (isOtherRelationship) "Other" else uiState.customer.relationshipWithEmployee.ifBlank { null },
                     itemLabel = { it.TypeOfRelative },
-                    onItemSelected = { viewModel.onRelationshipChange(it.TypeOfRelative) }
+                    onItemSelected = { selected ->
+                        val isOther = selected.TypeOfRelative == "Other"
+                        isOtherRelationship = isOther
+                        customRelationshipText = ""
+                        viewModel.onRelationshipChange(selected.TypeOfRelative)      // "Other" ya normal name
+                        viewModel.onRelationshipIdChange(selected.TypeOfRelativeId_pk) // Other=26, ya real ID
+                        viewModel.onOtherRelationshipTextChange(null)                 // <-- reset, cleared on every selection
+                    }
                 )
+
+                AnimatedVisibility(visible = isOtherRelationship) {
+                    LabeledField(
+                        label = "Specify Relationship",
+                        required = true,
+                        value = customRelationshipText,
+                        placeholder = "e.g. Nephew, Neighbor",
+                        onValueChange = {
+                            customRelationshipText = it
+                            viewModel.onOtherRelationshipTextChange(it.ifBlank { null })  // <-- actual custom text, null when empty
+                        }
+                    )
+                }
                 LabeledField(
                     "Aadhaar Number", true, uiState.customer.aadhaarNumber, "12-digit Aadhaar",
                     KeyboardType.Number, digitsOnly = true, maxLength = 12,
-                    onValueChange = viewModel::onAadhaarChange
+                    visualTransformation = MaskTransformation,
+                    error = aadhaarLocalError,
+                    onValueChange = {
+                        viewModel.onAadhaarChange(it)
+                        aadhaarLocalError = null
+                        confirmAadhaarError = null
+                    }
                 )
-                LabeledField("PAN Number (Optional)", false, uiState.customer.panNumber, "Optional", onValueChange = viewModel::onPanChange)
+                LabeledField(
+                    "Confirm Aadhaar Number", true, confirmAadhaar, "Re-enter Aadhaar",
+                    KeyboardType.Number, digitsOnly = true, maxLength = 12,
+                    visualTransformation = MaskTransformation,
+                    error = confirmAadhaarError,
+                    onValueChange = {
+                        confirmAadhaar = it
+                        confirmAadhaarError = null
+                    }
+                )
+                LabeledField(
+                    "PAN Number (Optional)", false, uiState.customer.panNumber, "Optional",
+                    visualTransformation = MaskTransformation,
+                    error = panLocalError,
+                    onValueChange = { input ->
+                        val upper = input.uppercase()
+                        viewModel.onPanChange(upper)
+                        panLocalError = if (upper.isNotEmpty() && !isValidPanFormat(upper)) {
+                            "Enter a valid PAN (e.g. ABCDE1234F)"
+                        } else {
+                            null
+                        }
+                    }
+                )
                 LabeledField(
                     "Mobile Number", true, uiState.customer.mobileNumber, "10-digit mobile",
                     KeyboardType.Phone, digitsOnly = true, maxLength = 10,
@@ -566,8 +731,10 @@ private fun LabeledField(
     placeholder: String,
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
-    maxLength: Int? = null,          // 🔒 NEW: max character limit
-    digitsOnly: Boolean = false,     // 🔒 NEW: allow only 0-9
+    maxLength: Int? = null,          // 🔒 max character limit
+    digitsOnly: Boolean = false,     // 🔒 allow only 0-9
+    visualTransformation: VisualTransformation = VisualTransformation.None,  // 🔒 NEW: masking (Aadhaar/PAN)
+    error: String? = null,                                                    // 🔒 NEW: inline validation message
     onValueChange: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -586,11 +753,14 @@ private fun LabeledField(
             },
             placeholder = { Text(placeholder, color = FieldHint, fontSize = 15.sp) },
             singleLine = singleLine,
+            isError = error != null,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = visualTransformation,
             shape = RoundedCornerShape(10.dp),
             colors = flatFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
+        error?.let { Text(it, color = RequiredRed, fontSize = 11.sp) }
     }
 }
 
@@ -604,7 +774,8 @@ private fun DatePickerField(
     label: String,
     required: Boolean,
     value: String,
-    onValueChange: (String) -> Unit
+    onValueChange: (String) -> Unit,
+    disableFutureDates: Boolean = false   // <-- NEW: pass true only for Date of Birth
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val formatter = remember {
@@ -613,6 +784,7 @@ private fun DatePickerField(
         }
     }
     val interactionSource = remember { MutableInteractionSource() }
+    val todayMillis = remember { todayAsUtcMillis() }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel(label, required)
@@ -647,7 +819,20 @@ private fun DatePickerField(
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = runCatching { formatter.parse(value)?.time }
                 .getOrNull()
-                ?: todayAsUtcMillis()
+                ?: todayMillis,
+            selectableDates = if (disableFutureDates) {
+                object : SelectableDates {
+                    // Grays out / blocks any date after today in the calendar UI
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                        return utcTimeMillis <= todayMillis
+                    }
+                    override fun isSelectableYear(year: Int): Boolean {
+                        return year <= Calendar.getInstance().get(Calendar.YEAR)
+                    }
+                }
+            } else {
+                DatePickerDefaults.AllDates
+            }
         )
         DatePickerDialog(
             onDismissRequest = { showDialog = false },

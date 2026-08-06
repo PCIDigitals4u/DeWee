@@ -38,7 +38,7 @@
                     android:layout_gravity="center"
                     android:layout_margin="10dp"
                     android:contentDescription="PCI Logo"
-                    android:src="@drawable/pci_lgog" />
+                    android:src="@drawable/login_logo_jwire" />
 
                 <TextView
                     android:layout_width="match_parent"

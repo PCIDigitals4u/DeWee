@@ -31,8 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -41,6 +45,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.pci.dewee.ui.data.db.CustomerProfileEntity
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.utill.VerhoeffAlgorithm
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Calendar
@@ -55,7 +60,23 @@ private val AccentBlue = Color(0xFF1976D2)
 private val FieldBg = Color(0xFFF7F9FC)
 private val CardBg = Color(0xFFFFFFFF)
 private val BorderGrey = Color(0xFFE3E7ED)
-
+// Shows dots instead of the actual digits while typing — used for both
+// Aadhaar Number and Confirm Aadhaar Number so the number never appears
+// on screen once entered.
+private val AadhaarMaskTransformation = VisualTransformation { text ->
+    val masked = "•".repeat(text.text.length)
+    TransformedText(
+        AnnotatedString(masked),
+        OffsetMapping.Identity
+    )
+}
+// Standard PAN format: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F).
+// No official checksum algorithm exists for PAN like Verhoeff for Aadhaar,
+// so this only validates the structural pattern.
+private fun isValidPanFormat(pan: String): Boolean {
+    val panRegex = Regex("^[A-Z]{5}[0-9]{4}[A-Z]$")
+    return panRegex.matches(pan)
+}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerProfileScreen(
@@ -136,12 +157,15 @@ fun CustomerProfileScreen(
         }
     }
 
+    var confirmAadhaar by remember { mutableStateOf("") }
+    var confirmAadhaarError by remember { mutableStateOf<String?>(null) }
+    var aadhaarLocalError by remember { mutableStateOf<String?>(null) }
     val state by viewModel.uiState.collectAsState()
     val stateOptions by viewModel.states.collectAsState()
     val districtOptions by viewModel.districts.collectAsState()
     val blockOptions by viewModel.blocks.collectAsState()
     val gramPanchayatOptions by viewModel.gramPanchayats.collectAsState()
-
+    var panLocalError by remember { mutableStateOf<String?>(null) }
     // Auto-fetch location as soon as the screen loads (same permission flow
     // as the manual "Use Current Location" button). Runs once per screen entry.
     // Skipped when editing an existing profile — an existing record already
@@ -230,7 +254,25 @@ fun CustomerProfileScreen(
                         Text("Cancel")
                     }
                     Button(
-                        onClick = { viewModel.onSaveClicked() },
+                        onClick = {
+                            val aadhaar = state.aadhaarNumber
+                            when {
+                                !VerhoeffAlgorithm.isValid(aadhaar) -> {
+                                    aadhaarLocalError = "Enter a valid 12-digit Aadhaar number"
+                                }
+                                !VerhoeffAlgorithm.isValid(confirmAadhaar) -> {
+                                    confirmAadhaarError = "Enter a valid 12-digit Aadhaar number"
+                                }
+                                aadhaar != confirmAadhaar -> {
+                                    confirmAadhaarError = "Aadhaar numbers do not match"
+                                }
+                                else -> {
+                                    aadhaarLocalError = null
+                                    confirmAadhaarError = null
+                                    viewModel.onSaveClicked()
+                                }
+                            }
+                        },
                         enabled = !state.isSaving,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
@@ -318,16 +360,48 @@ fun CustomerProfileScreen(
                     required = true,
                     placeholder = "12-digit Aadhaar",
                     value = state.aadhaarNumber,
-                    error = state.errors["aadhaarNumber"],
+                    error = state.errors["aadhaarNumber"] ?: aadhaarLocalError,
                     keyboardType = KeyboardType.Number,
-                    onValueChange = viewModel::onAadhaarNumberChange
+                    visualTransformation = AadhaarMaskTransformation,
+                    onValueChange = {
+                        viewModel.onAadhaarNumberChange(it)
+                        aadhaarLocalError = null
+                        confirmAadhaarError = null // re-check match on next attempt
+                    }
+                )
+
+// Confirm-only field — purely local state, never sent to ViewModel/DB.
+                LabeledTextField(
+                    label = "Confirm Aadhaar Number",
+                    required = true,
+                    placeholder = "Re-enter Aadhaar",
+                    value = confirmAadhaar,
+                    error = confirmAadhaarError,
+                    keyboardType = KeyboardType.Number,
+                    visualTransformation = AadhaarMaskTransformation,
+                    onValueChange = {
+                        if (it.length <= 12 && it.all { ch -> ch.isDigit() }) {
+                            confirmAadhaar = it
+                            confirmAadhaarError = null
+                        }
+                    }
                 )
                 LabeledTextField(
                     label = "PAN Number (Optional)",
                     required = false,
                     placeholder = "Optional",
                     value = state.panNumber,
-                    onValueChange = viewModel::onPanNumberChange
+                    error = panLocalError,
+                    visualTransformation = AadhaarMaskTransformation,   // reuse same masking
+                    onValueChange = { input ->
+                        val upper = input.uppercase()
+                        viewModel.onPanNumberChange(upper)
+                        panLocalError = if (upper.isNotEmpty() && !isValidPanFormat(upper)) {
+                            "Enter a valid PAN (e.g. ABCDE1234F)"
+                        } else {
+                            null
+                        }
+                    }
                 )
                 LabeledTextField(
                     label = "Mobile Number",
@@ -651,7 +725,8 @@ private fun LabeledTextField(
     required: Boolean = true,
     placeholder: String? = null,
     error: String? = null,
-    keyboardType: KeyboardType = KeyboardType.Text
+    keyboardType: KeyboardType = KeyboardType.Text,
+    visualTransformation: VisualTransformation = VisualTransformation.None   // <-- NEW
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         RequiredLabel(label, required)
@@ -665,6 +740,7 @@ private fun LabeledTextField(
             shape = RoundedCornerShape(10.dp),
             colors = fieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = visualTransformation,   // <-- NEW
             modifier = Modifier.fillMaxWidth()
         )
         error?.let { ErrorText(it) }

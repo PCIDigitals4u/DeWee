@@ -69,7 +69,9 @@ data class CustomerProfileState(
     val siteAddress: String = "",
     val latitude: String = "",
     val longitude: String = "",
-    val location: String = ""
+    val location: String = "",
+    val relationshipTypeId: Int? = 0,
+    val otherTypeOfRelative: String? = null,
 )
 
 data class JeevikaStaffFormUiState(
@@ -135,9 +137,14 @@ class JeevikaStaffFormViewModel(
     fun onLatitudeChange(v: String) = updateCustomer { copy(latitude = v) }
     fun onLongitudeChange(v: String) = updateCustomer { copy(longitude = v) }
     fun onLocationChange(v: String) = updateCustomer { copy(location = v) }
-
+    fun onRelationshipIdChange(id: Int?) {
+        _uiState.update { it.copy(customer = it.customer.copy(relationshipTypeId = id)) }
+    }
     private inline fun updateCustomer(block: CustomerProfileState.() -> CustomerProfileState) {
         _uiState.update { it.copy(customer = it.customer.block()) }
+    }
+    fun onOtherRelationshipTextChange(text: String?) {
+        _uiState.update { it.copy(customer = it.customer.copy(otherTypeOfRelative = text)) }
     }
 
     // ---------------------------------------------------------------
@@ -451,7 +458,7 @@ class JeevikaStaffFormViewModel(
                     EmailId = s.customer.emailId,
                     TypeOfProgramId = 2, // TODO: wire to a real selector if this varies
                     TypeOfRelative = relationshipId,
-                    Other_TypeOfRelative = null,
+                    Other_TypeOfRelative = s.customer.otherTypeOfRelative,   // null unless "Other" is picked and text typed,
                     IsSHGMember = false, // TODO: wire up if this screen gets an SHG toggle
                     SHGName = null,
                     MemberName = null,
