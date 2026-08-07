@@ -101,6 +101,9 @@ class DashboardActivity : AppCompatActivity() {
                 } else if (user.StateId == 1) {
                     binding.cardApplicant.visibility = View.GONE
                 }
+
+                // StateId == 1 hone par hi baki cards clickable honge, warna disabled rahenge
+                setCardsEnabled(user.StateId == 14)
             }
         }
         binding.cardAddBeneficiary.setOnClickListener {
@@ -191,6 +194,30 @@ class DashboardActivity : AppCompatActivity() {
 
     }
 
+    /**
+     * StateId == 1 hone par hi ye cards clickable/enabled rahenge, else disable ho jayenge.
+     */
+    private fun setCardsEnabled(enabled: Boolean) {
+        val cards = listOf(
+            binding.cardAddBeneficiary,
+            binding.cardAddReferral,
+            binding.cardAddSolar,
+            binding.cardItem,
+            binding.cardAddSuryaSakhi,
+            binding.cardReport,
+            binding.cardAddGP,
+            binding.cardApplicant
+        )
+
+        val alphaValue = if (enabled) 1.0f else 0.4f
+
+        cards.forEach { card ->
+            card.isEnabled = enabled
+            card.isClickable = enabled
+            card.alpha = alphaValue
+        }
+    }
+
     private fun getVersion() {
         try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -213,6 +240,10 @@ class DashboardActivity : AppCompatActivity() {
             user?.let {
                 binding.tvUserName.text = it.UserName
                 binding.tvName.text = it.Name
+
+                // Resume par bhi StateId check karke cards ka enable/disable state sync rakhein
+
+                setCardsEnabled(user.StateId == 14)
             }
         }
 

@@ -602,23 +602,7 @@ class CLFMeetingActivity : AppCompatActivity() {
             }
         }
 
-//        binding.etSecondMeetingDate.setOnClickListener {
-//            val firstDateStr = binding.etFirstMeetingDate.text.toString()
-//            if (firstDateStr.isBlank()) {
-//                showToast("Please select First Meeting Date first")
-//                return@setOnClickListener
-//            }
-//
-//            val minDate = try {
-//                dateFormatter.parse(firstDateStr)
-//            } catch (e: Exception) {
-//                null
-//            }
-//
-//            showDatePicker(minDate) { selectedDate ->
-//                binding.etSecondMeetingDate.setText(dateFormatter.format(selectedDate))
-//            }
-//        }
+
 
         binding.etSecondMeetingDate.setOnClickListener {
             val firstDateStr = binding.etFirstMeetingDate.text.toString()
@@ -637,7 +621,7 @@ class CLFMeetingActivity : AppCompatActivity() {
             // Add 10 days to firstMeetingDate
             val cal = Calendar.getInstance().apply {
                 time = firstMeetingDate
-                add(Calendar.DAY_OF_MONTH, 10)
+                add(Calendar.DAY_OF_MONTH, 1)
             }
 
             val minSecondMeetingDate = cal.time
