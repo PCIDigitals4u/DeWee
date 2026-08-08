@@ -274,6 +274,29 @@ class LoginActivity : AppCompatActivity() {
 
                 Coroutines.main {
 
+                    // ==========================================
+                    // SINGLE USER LOGIN CHECK
+                    // ==========================================
+                    // Agar is device par pehle se koi user local DB mein saved hai
+                    // aur uska username abhi enter kiye gaye username se alag hai,
+                    // to naye/dusre user ko login nahi hone denge.
+                    val existingUser = repository.getUser()
+
+                    if (existingUser != null &&
+                        !existingUser.UserName.equals(username, ignoreCase = true)
+                    ) {
+
+                        AlertDialog.Builder(this@LoginActivity)
+                            .setTitle("Already Logged In")
+                            .setMessage(
+                                "इस डिवाइस में पहले से \"${existingUser.UserName}\" यूज़र लॉगिन है।\n\n" +
+                                        "नए यूज़र से लॉगिन करने से पहले कृपया पहले वाले यूज़र को लॉगआउट करें।"
+                            )
+                            .setPositiveButton("OK", null)
+                            .show()
+
+                        return@main
+                    }
 
                     val localUserCount =
                         repository.getUser(username, password)

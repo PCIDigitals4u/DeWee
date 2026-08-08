@@ -198,34 +198,35 @@ class TblBeneficiaryAdapter(
                                                             beneficiary.uuid!!, 1
                                                         )
                                                     }
-                                                    // ✅ Mark data as exported
                                                     beneficiary.isExported = 1
-                                                    binding.tvDataExported.text =
-                                                        "Data Exported: Yes"
+                                                    binding.tvDataExported.text = "Data Exported: Yes"
                                                     binding.tvDataExported.setTextColor(
-                                                        ContextCompat.getColor(
-                                                            beneficiaryList1, R.color.green
-                                                        )
+                                                        ContextCompat.getColor(beneficiaryList1, R.color.green)
                                                     )
 
                                                     beneficiaryList1.finish()
                                                     beneficiaryList1.startActivity(
-                                                        Intent(
-                                                            beneficiaryList1,
-                                                            TblBeneficiaryActivity::class.java
-                                                        )
+                                                        Intent(beneficiaryList1, TblBeneficiaryActivity::class.java)
                                                     )
 
                                                 } else {
+                                                    // 👇 Ab yaha actual server ka retValue message dikhega
+                                                    val errorMsg = if (tableResponse.table.isNotEmpty()) {
+                                                        tableResponse.table[0].retValue
+                                                    } else {
+                                                        "Data upload failed!"
+                                                    }
+
                                                     Toast.makeText(
                                                         beneficiaryList1,
-                                                        "Data upload failed!",
-                                                        Toast.LENGTH_SHORT
+                                                        errorMsg,
+                                                        Toast.LENGTH_LONG
                                                     ).show()
                                                     progressDialog.dismiss()
                                                 }
                                             }
-                                        } else {
+                                        }
+                                        else {
                                             Toast.makeText(
                                                 beneficiaryList1,
                                                 "Failed to upload data",

@@ -94,6 +94,7 @@ class AddReffralForm : AppCompatActivity() {
             uuid = UUID.randomUUID().toString()
         }
     }
+
     var selectedStateId = 0
 
     private fun bindStateSpinner() {
@@ -446,16 +447,33 @@ class AddReffralForm : AppCompatActivity() {
             Toast.makeText(this, "Please enter Mobile Number", Toast.LENGTH_SHORT).show()
 
             isValid = false
-        } else if (mobile.length != 10) {
+        } /*else if (mobile.length != 10) {
             binding.etMobileNumber.error = "Enter valid 10-digit Mobile Number"
             Toast.makeText(this, "Enter valid 10-digit Mobile Number", Toast.LENGTH_SHORT).show()
 
             isValid = false
         } else {
             binding.etMobileNumber.error = null
+        }*/
+        else if (!isValidPhoneNumber(
+                binding.etMobileNumber.text.toString()
+            )
+        ) {
+            binding.etMobileNumber.error = "Enter valid 10-digit Mobile Number"
+            Toast.makeText(this, "Enter valid 10-digit Mobile Number", Toast.LENGTH_SHORT).show()
+            isValid = false
+
+        } else {
+            binding.etMobileNumber.error = null
         }
 
         return isValid
+    }
+
+    private fun isValidPhoneNumber(phone: String): Boolean {
+        return phone.length == 10 &&
+                phone.all { it.isDigit() } &&
+                phone.first() in '6'..'9'
     }
 
 }
