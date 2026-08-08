@@ -126,11 +126,11 @@ class DashboardActivity : AppCompatActivity() {
             val intent = Intent(this, ClfListActivity::class.java)
             startActivity(intent)
         }
-        binding.cardAddSuryaSakhi.setOnClickListener {
-            val intent = Intent(this, SuryaSakhiListActivity::class.java)
-            startActivity(intent)
-
-        }
+//        binding.cardAddSuryaSakhi.setOnClickListener {
+//            val intent = Intent(this, SuryaSakhiListActivity::class.java)
+//            startActivity(intent)
+//
+//        }
         binding.cardReport.setOnClickListener {
             val intent = Intent(this, ReportDashboardActivity::class.java)
             startActivity(intent)
@@ -171,7 +171,7 @@ class DashboardActivity : AppCompatActivity() {
 
         }
         binding.logout.setOnClickListener {
-
+          print("dfjkvhjsdk")
             AlertDialog.Builder(this)
                 .setTitle("Logout")
                 .setMessage("क्या आप सच में लॉगआउट करना चाहते हैं?\n\nलॉगआउट करने के बाद आपका सारा लोकल डेटा और सेव जानकारी डिलीट हो जाएगी।")
@@ -203,7 +203,7 @@ class DashboardActivity : AppCompatActivity() {
             binding.cardAddReferral,
             binding.cardAddSolar,
             binding.cardItem,
-            binding.cardAddSuryaSakhi,
+//            binding.cardAddSuryaSakhi,
             binding.cardReport,
             binding.cardAddGP,
             binding.cardApplicant
