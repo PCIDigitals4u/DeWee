@@ -256,13 +256,13 @@ ORDER BY
     suspend fun insert(data: EnergyRequirnmentRoom)
 
     @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryID Limit 1")
-    suspend fun getByEnergyBeneficiaryID(beneficiaryID: String): EnergyRequirnmentRoom
+    suspend fun getByEnergyBeneficiaryID(beneficiaryID: String): EnergyRequirnmentRoom?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertInstallment(form: InstalltionEntity)
 
     @Query("SELECT * FROM InstalltionEntity where beneficiaryID=:beneficiaryUuid LIMIT 1")
-    suspend fun getAllInstallnmentData(beneficiaryUuid: String): InstalltionEntity
+    suspend fun getAllInstallnmentData(beneficiaryUuid: String): InstalltionEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLoanFormsList(forms: List<CreditProfileEntity>)
