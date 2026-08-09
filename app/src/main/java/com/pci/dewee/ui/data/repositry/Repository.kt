@@ -330,7 +330,7 @@ class Repository(
         db.getDao().insert(form)
     }
 
-    suspend fun getFormByUuid(beneficiaryuuid: String): CreditProfileEntity {
+    suspend fun getFormByUuid(beneficiaryuuid: String): CreditProfileEntity? {
         return db.getDao().getByUuid(beneficiaryuuid)
     }
 
