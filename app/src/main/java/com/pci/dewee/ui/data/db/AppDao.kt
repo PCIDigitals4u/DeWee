@@ -262,7 +262,7 @@ ORDER BY
     suspend fun insertInstallment(form: InstalltionEntity)
 
     @Query("SELECT * FROM InstalltionEntity where beneficiaryID=:beneficiaryUuid LIMIT 1")
-    suspend fun getAllInstallnmentData(beneficiaryUuid: String): InstalltionEntity
+    suspend fun getAllInstallnmentData(beneficiaryUuid: String): InstalltionEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLoanFormsList(forms: List<CreditProfileEntity>)

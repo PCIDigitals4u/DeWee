@@ -147,6 +147,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 binding.textLoanSourceLabel.visibility = View.GONE
                 binding.spinnerLoanSourceNoShg.setSelection(0)
             }
+            updateLoanAmountDisbursedVisibility()
         }
 
         var previousPosition = -1
@@ -775,9 +776,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
         getVersion()
-        binding.radioLoanTaken.setOnCheckedChangeListener { _, _ ->
-            updateLoanAmountDisbursedVisibility()
-        }
+
     }
     // Common function to decide visibility
     fun updateLoanAmountDisbursedVisibility() {
@@ -1263,6 +1262,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             binding.radioLoanTaken.check(
                 if (form.DidYouTakeAnyLoanForSolarInstallation == "Yes") R.id.radioLoanYes else R.id.radioLoanNo
             )
+            binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
             if (form.FromWhereDidYouTakeTheLoan != null && form.FromWhereDidYouTakeTheLoan != "")
                 setSpinnerSelectionById(
                     binding.spinnerLoanSourceNoShg,
