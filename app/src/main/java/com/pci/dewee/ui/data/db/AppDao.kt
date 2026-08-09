@@ -250,7 +250,7 @@ ORDER BY
     suspend fun insert(form: CreditProfileEntity)
 
     @Query("SELECT * FROM credit_profile where beneficiaryId=:beneficiaryuuid LIMIT 1")
-    suspend fun getByUuid(beneficiaryuuid: String): CreditProfileEntity
+    suspend fun getByUuid(beneficiaryuuid: String): CreditProfileEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(data: EnergyRequirnmentRoom)
