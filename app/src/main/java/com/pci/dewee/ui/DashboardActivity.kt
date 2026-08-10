@@ -13,12 +13,14 @@ import android.os.Environment
 import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Toast
 
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -146,7 +148,11 @@ class DashboardActivity : AppCompatActivity() {
             val dialogView = layoutInflater.inflate(R.layout.dialog_program_type, null)
 
             val radioGroup = dialogView.findViewById<RadioGroup>(R.id.rgProgramType)
-
+            val rbJeevika = dialogView.findViewById<RadioButton>(R.id.rbJeevika)
+            val rbApplicant = dialogView.findViewById<RadioButton>(R.id.rbApplicant)
+            radioGroup.setOnCheckedChangeListener { _, checkedId ->
+                updateColors(checkedId, rbJeevika, rbApplicant)
+            }
             val dialog = AlertDialog.Builder(this)
                 .setView(dialogView)
                 .setPositiveButton("OK") { _, _ ->
@@ -170,6 +176,7 @@ class DashboardActivity : AppCompatActivity() {
 
 
         }
+
         binding.logout.setOnClickListener {
           print("dfjkvhjsdk")
             AlertDialog.Builder(this)
@@ -197,6 +204,18 @@ class DashboardActivity : AppCompatActivity() {
     /**
      * StateId == 1 hone par hi ye cards clickable/enabled rahenge, else disable ho jayenge.
      */
+    private fun updateColors(checkedId: Int, rbJeevika: RadioButton, rbApplicant: RadioButton) {
+        val selectedColor = ContextCompat.getColor(this, R.color.main_blue_color)
+        val unselectedColor = Color.parseColor("#616161")
+
+        if (checkedId == R.id.rbJeevika) {
+            rbJeevika.setTextColor(selectedColor)
+            rbApplicant.setTextColor(unselectedColor)
+        } else {
+            rbApplicant.setTextColor(selectedColor)
+            rbJeevika.setTextColor(unselectedColor)
+        }
+    }
     private fun setCardsEnabled(enabled: Boolean) {
         val cards = listOf(
             binding.cardAddBeneficiary,
