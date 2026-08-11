@@ -1,0 +1,141 @@
+package com.pci.dewee_bihar.ui.clf
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Bundle
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.pci.dewee_bihar.databinding.ActivityClfListBinding
+import com.pci.dewee_bihar.ui.data.db.AppDatabase
+import com.pci.dewee_bihar.ui.data.network.MyApi
+import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
+import com.pci.dewee_bihar.ui.data.repositry.Repository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class ClfListActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityClfListBinding
+    private lateinit var adapter: CLFInfoAdapter
+    private var beneficiaryList = mutableListOf<CLFWithLocation>()
+    private lateinit var repository: Repository
+    private lateinit var appDatabase: AppDatabase
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
+        val api = MyApi(networkConnectionInterceptor)
+        appDatabase = AppDatabase(this)
+        repository = Repository(api, appDatabase)
+        binding = ActivityClfListBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.show(WindowInsetsCompat.Type.statusBars())
+        insetsController.isAppearanceLightStatusBars = false // false = white icons
+
+        // Fully transparent status bar to see content behind it
+        window.statusBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+
+
+        // Adjust top UI element to avoid overlap with status bar
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { view, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            view.setPadding(0, top, 0, 0)
+            insets
+        }
+        setupRecyclerView()
+        binding.fabAdd.setOnClickListener {
+            startActivity(Intent(this, CLFMeetingActivity::class.java))
+        }
+
+        binding.backB.setOnClickListener {
+            finish()
+        }
+        getVersion()
+    }
+
+    private fun getVersion() {
+        try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            val versionString = pInfo.versionName
+            binding.imageView5.text = "v$versionString"
+        } catch (e: PackageManager.NameNotFoundException) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun setupRecyclerView() {
+        adapter = CLFInfoAdapter(repository, this, beneficiaryList) { beneficiary ->
+            Toast.makeText(this, "Selected: ${beneficiary.NameofCLF}", Toast.LENGTH_SHORT)
+                .show()
+        }
+        binding.recyclerView.layoutManager = LinearLayoutManager(this)
+        binding.recyclerView.adapter = adapter
+    }
+
+    private fun loadBeneficiaries() {
+        // Fetch data from Room database (Example)
+        CoroutineScope(Dispatchers.IO).launch {
+            val data = repository.getAllCLFWithLocation()
+            withContext(Dispatchers.Main) {
+                beneficiaryList.clear()
+                beneficiaryList.addAll(data)
+                adapter.notifyDataSetChanged()
+            }
+        }
+    }
+
+    private fun uploadData() {
+        Toast.makeText(this, "Uploading data...", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadBeneficiaries()
+        binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener,
+            android.widget.SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(p0: String?): Boolean {
+                return false
+            }
+
+            override fun onQueryTextChange(msg: String): Boolean {
+                if (msg.isNotEmpty() && msg.length > 2) {
+                    filter(msg)
+                } else {
+                    setupRecyclerView()
+                }
+                return false
+            }
+        })
+    }
+
+    private fun filter(text: String) {
+
+        val filteredlist: ArrayList<CLFWithLocation> = ArrayList()
+        for (item in beneficiaryList) {
+            if (item.clfInfo.NameofCLF!!.lowercase()
+                    .contains(text.lowercase()) ||
+                item.clfInfo.BookKeeperContactNo!!.lowercase()
+                    .contains(text.lowercase()) ||
+                item.clfInfo.BMMContactNo!!.lowercase()
+                    .contains(text.lowercase())) {
+                filteredlist.add(item)
+            }
+        }
+        if (filteredlist.isNotEmpty()) {
+            adapter.filterList(filteredlist)
+        } else {
+            adapter.filterList(filteredlist)
+        }
+    }
+}
