@@ -940,12 +940,14 @@ class InstallationFormActivity : AppCompatActivity() {
             onDateSelected(sdf.format(selectedCalendar.time))
         }, year, month, day)
 
-        // 🚨 Ensure commissioning date cannot be before installation date
-//        datePickerDialog.datePicker.maxDate = installationCalendar.timeInMillis
-        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
+        // ✅ Commissioning date installation date se pehle nahi ho sakti
+        datePickerDialog.datePicker.minDate = installationCalendar.timeInMillis
+
+        // ✅ (Optional) Commissioning date future mein bhi nahi honi chahiye
+//        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
+
         datePickerDialog.show()
     }
-
     private fun setupDynamicFieldVisibility() {
         // Show Vendor Name when Installation Date is filled
         binding.editInstallationDate.doAfterTextChanged {

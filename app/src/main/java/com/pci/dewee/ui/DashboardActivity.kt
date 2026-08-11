@@ -85,13 +85,7 @@ class DashboardActivity : AppCompatActivity() {
                     binding.cardAddGP.visibility = View.GONE
                 }
             }
-            user?.let {
-                if (user.StateId == 14) {
-                    binding.cardApplicant.visibility = View.VISIBLE
-                } else if (user.StateId == 1) {
-                    binding.cardApplicant.visibility = View.GONE
-                }
-            }
+
         }
         binding.cardAddBeneficiary.setOnClickListener {
             val intent = Intent(this, TblBeneficiaryActivity::class.java)
