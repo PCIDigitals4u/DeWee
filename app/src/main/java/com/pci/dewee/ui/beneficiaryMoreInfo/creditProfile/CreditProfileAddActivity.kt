@@ -786,7 +786,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         } else {
             // SHG == 1 case
             val selected = binding.spinnerPurchaseMode.selectedItem?.toString()
-            selected == "Pay full cash / online transfer" ||
+            selected == "Get a loan" ||
                     selected == "Pay full cash / online transfer or Get a loan"
         }
 
