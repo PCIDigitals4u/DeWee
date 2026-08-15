@@ -306,7 +306,6 @@ private fun JeevikaProfileCard(
                     }
 
                     // -- Customer / applicant extras --
-                    InfoRow(icon = Icons.Filled.CreditCard, text = "Aadhaar: ${maskAadhaar(profile.AadhaarNumber)}")
                     Spacer(modifier = Modifier.height(4.dp))
                     if (!profile.PANNumber.isNullOrBlank()) {
                         InfoRow(icon = Icons.Filled.Badge, text = "PAN: ${profile.PANNumber}")
