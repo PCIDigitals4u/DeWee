@@ -1588,6 +1588,15 @@ fun JeevikaStaffFormScreen(
                 // more recent date, and dobLocalError is a fallback message
                 // in case an invalid value reaches this field another way
                 // (e.g. an edit-profile prefill).
+
+                DatePickerField(
+                    "Application Date",
+                    true,
+                    uiState.customer.applicationDate,
+                    onValueChange = viewModel::onApplicationDateChange
+                )
+                LabeledField("Applicant Name", true, uiState.customer.applicantName, "Applicant Name", onValueChange = viewModel::onApplicantNameChange)
+                LabeledField("Father's / Husband's Name", true, uiState.customer.fatherHusbandName, "Father / Husband Name", onValueChange = viewModel::onFatherHusbandNameChange)
                 DatePickerField(
                     label = "Date of Birth",
                     required = true,
@@ -1603,8 +1612,6 @@ fun JeevikaStaffFormScreen(
                         }
                     }
                 )
-                LabeledField("Applicant Name", true, uiState.customer.applicantName, "Applicant Name", onValueChange = viewModel::onApplicantNameChange)
-                LabeledField("Father's / Husband's Name", true, uiState.customer.fatherHusbandName, "Father / Husband Name", onValueChange = viewModel::onFatherHusbandNameChange)
                 GenderSelector(selected = uiState.customer.gender, onSelected = viewModel::onGenderChange)
 //                LabeledField("Relationship with employee", true, uiState.customer.relationshipWithEmployee, "Select", onValueChange = viewModel::onRelationshipChange)
                 LocationDropdown(

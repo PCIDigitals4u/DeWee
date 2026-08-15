@@ -337,11 +337,11 @@ class JeevikaStaffFormViewModel(
         if (s.customer.gender.isBlank()) errors += "Gender is required"
         if (s.customer.relationshipWithEmployee.isBlank()) errors += "Relationship with employee is required"
 
-        if (s.customer.aadhaarNumber.isBlank()) {
-            errors += "Aadhaar Number is required"
-        } else if (s.customer.aadhaarNumber.length != 12 || !s.customer.aadhaarNumber.all { it.isDigit() }) {
-            errors += "Aadhaar Number must be 12 digits"
-        }
+//        if (s.customer.aadhaarNumber.isBlank()) {
+//            errors += "Aadhaar Number is required"
+//        } else if (s.customer.aadhaarNumber.length != 12 || !s.customer.aadhaarNumber.all { it.isDigit() }) {
+//            errors += "Aadhaar Number must be 12 digits"
+//        }
         // PAN Number is optional — no check.
 
         if (s.customer.mobileNumber.isBlank()) {
@@ -451,7 +451,7 @@ class JeevikaStaffFormViewModel(
                     Age = calculateAge(s.customer.dateOfBirth),
                     Gender = s.customer.gender,
                     FatherHusbandName = s.customer.fatherHusbandName,
-                    AadhaarNumber = s.customer.aadhaarNumber,
+                    AadhaarNumber = "",
                     PANNumber = s.customer.panNumber.ifBlank { null },
                     MobileNumber = s.customer.mobileNumber,
                     AlternateMobileNumber = s.customer.alternateMobileNumber.ifBlank { null },
