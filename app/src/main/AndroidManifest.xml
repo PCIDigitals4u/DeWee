@@ -51,35 +51,35 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name="com.pci.dewee.ui.login.FormActitvity" />
-        <activity android:name="com.pci.dewee.ui.login.TblBeneficiaryActivity" />
-        <activity android:name="com.pci.dewee.ui.refral.AddReffralForm" />
-        <activity android:name="com.pci.dewee.ui.DashboardActivity" />
-        <activity android:name="com.pci.dewee.ui.refral.ReffralListActivity" />
-        <activity android:name="com.pci.dewee.ui.solar.SolarListActivity" />
-        <activity android:name="com.pci.dewee.ui.solar.AddSoloarActivity" />
-        <activity android:name="com.pci.dewee.ui.clf.CLFMeetingActivity" />
-        <activity android:name="com.pci.dewee.ui.clf.ClfListActivity" />
-        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileAddActivity" />
-        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.DashboardActivityBeneficiary" />
-        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentForm" />
-        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivity" />
-        <activity android:name="com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity" />
-        <activity android:name="com.pci.dewee.ui.suryaSakhi.SuryaSakhiAddActivity" />
-        <activity android:name="com.pci.dewee.ui.suryaSakhi.AddSuryaSakhiActivity" />
-        <activity android:name="com.pci.dewee.ui.ReportDashboardActivity" />
-        <activity android:name="com.pci.dewee.ui.reportBeniciaryChildNaviagtion.installingAndComminsiong.InstallationActivityReport" />
-        <activity android:name="com.pci.dewee.ui.reportBeniciaryChildNaviagtion.creditProfileReport.CreditProfileActivityReport" />
-        <activity android:name="com.pci.dewee.ui.reportBeniciaryChildNaviagtion.energyReport.EnergyActivityReport" />
-        <activity android:name="com.pci.dewee.ui.gp.GPAddActivity" />
-        <activity android:name="com.pci.dewee.ui.login.FormActitvityNewCamera" />
-        <activity android:name="com.pci.dewee.ui.login.CustomerProfileActivity" />
-        <activity android:name="com.pci.dewee.ui.login.JeevikaProfileActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.login.FormActitvity" />
+        <activity android:name="com.pci.dewee_bihar.ui.login.TblBeneficiaryActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.refral.AddReffralForm" />
+        <activity android:name="com.pci.dewee_bihar.ui.DashboardActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.refral.ReffralListActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.solar.SolarListActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.solar.AddSoloarActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.clf.CLFMeetingActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.clf.ClfListActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.CreditProfileAddActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.beneficiaryMoreInfo.DashboardActivityBeneficiary" />
+        <activity android:name="com.pci.dewee_bihar.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentForm" />
+        <activity android:name="com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiListActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiAddActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.suryaSakhi.AddSuryaSakhiActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.ReportDashboardActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.reportBeniciaryChildNaviagtion.installingAndComminsiong.InstallationActivityReport" />
+        <activity android:name="com.pci.dewee_bihar.ui.reportBeniciaryChildNaviagtion.creditProfileReport.CreditProfileActivityReport" />
+        <activity android:name="com.pci.dewee_bihar.ui.reportBeniciaryChildNaviagtion.energyReport.EnergyActivityReport" />
+        <activity android:name="com.pci.dewee_bihar.ui.gp.GPAddActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.login.FormActitvityNewCamera" />
+        <activity android:name="com.pci.dewee_bihar.ui.login.CustomerProfileActivity" />
+        <activity android:name="com.pci.dewee_bihar.ui.login.JeevikaProfileActivity" />
 
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.pci.dewee.fileprovider"
+            android:authorities="com.pci.dewee_bihar.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

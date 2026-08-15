@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.pci.dewee"
+    namespace = "com.pci.dewee_bihar"
     compileSdk = 37
     buildFeatures {
         compose = true
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.pci.dewee"
+        applicationId = "com.pci.dewee_bihar"
         minSdk = 24
         targetSdk = 37
         versionCode = 45
