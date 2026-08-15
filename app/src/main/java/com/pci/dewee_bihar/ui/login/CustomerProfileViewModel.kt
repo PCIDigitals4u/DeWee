@@ -299,8 +299,8 @@ class CustomerProfileViewModel(
         if (s.fatherHusbandName.isBlank()) errors["fatherHusbandName"] = "Required"
         if (s.dateOfBirth.isBlank()) errors["dateOfBirth"] = "Required"
         if (s.gender.isBlank()) errors["gender"] = "Required"
-        if (s.aadhaarNumber.length != 12) errors["aadhaarNumber"] = "Enter 12-digit Aadhaar"
-        if (s.mobileNumber.length != 10) errors["mobileNumber"] = "Enter 10-digit mobile"
+//        if (s.aadhaarNumber.length != 12) errors["aadhaarNumber"] = "Enter 12-digit Aadhaar"
+//        if (s.mobileNumber.length != 10) errors["mobileNumber"] = "Enter 10-digit mobile"
         if (s.emailId.isBlank() || !Patterns.EMAIL_ADDRESS.matcher(s.emailId).matches()) {
             errors["emailId"] = "Enter a valid email"
         }
