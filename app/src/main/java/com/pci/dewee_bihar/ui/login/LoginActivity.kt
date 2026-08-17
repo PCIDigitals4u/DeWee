@@ -458,6 +458,7 @@ class LoginActivity : AppCompatActivity() {
                             authResponse.mstTypeofSolarServices!!
                         )
 
+
                         // ==========================================
                         // SURYA SAKHI
                         // ==========================================
@@ -573,6 +574,14 @@ class LoginActivity : AppCompatActivity() {
                         repository.saveUser1(
                             User(username, password)
                         )
+
+                        authResponse.CustomerProfile
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.let { responses ->
+                                repository.saveCustomerProfile(
+                                    responses.toCustomerProfileEntities()
+                                )
+                            }
 
                         Prefs.putString("username", username)
                         Prefs.putString("password", password)

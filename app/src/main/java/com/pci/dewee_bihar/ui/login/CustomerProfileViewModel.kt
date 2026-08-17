@@ -98,7 +98,7 @@ class CustomerProfileViewModel(
         viewModelScope.launch {
             _states.value = repository.getAllStates()
         }
-        loadProfiles(1)
+        loadProfiles(3)
     }
     private val _uploadingUuids = MutableStateFlow<Set<String>>(emptySet())
     val uploadingUuids: StateFlow<Set<String>> = _uploadingUuids.asStateFlow()
@@ -137,7 +137,7 @@ class CustomerProfileViewModel(
             _uploadingUuids.update { it + uuid }
             try {
                 uploadOne(uuid)
-                loadProfiles(1)
+                loadProfiles(3)
             } finally {
                 _uploadingUuids.update { it - uuid }
             }
@@ -180,7 +180,7 @@ class CustomerProfileViewModel(
             } catch (e: Exception) {
                 update { it.copy(errors = mapOf("general" to (e.message ?: "Delete failed"))) }
                 // Fall back to a full reload in case the optimistic removal was wrong
-                loadProfiles(1)
+                loadProfiles(3)
             }
         }
     }
@@ -201,7 +201,7 @@ class CustomerProfileViewModel(
                         failCount++
                     }
                 }
-                loadProfiles(1)
+                loadProfiles(3)
                 _uploadEvent.value = if (failCount == 0) {
                     UploadEvent.Success("Uploaded $successCount profile(s)")
                 } else {
@@ -373,7 +373,7 @@ class CustomerProfileViewModel(
                     MobileNumber = current.mobileNumber,
                     AlternateMobileNumber = current.alternateMobileNumber.ifBlank { null },
                     EmailId = current.emailId,
-                    TypeOfProgramId = 1,
+                    TypeOfProgramId = 3,
                     TypeOfRelative = 0,
                     Other_TypeOfRelative = null,
                     IsSHGMember = current.shgMember,
@@ -404,7 +404,7 @@ class CustomerProfileViewModel(
                 // Refresh so the list screen (whether it's the same ViewModel
                 // instance or a fresh one) shows the newly saved/updated record
                 // immediately instead of stale data.
-                loadProfiles(1)
+                loadProfiles(3)
 
                 update { it.copy(isSaving = false, saveSuccess = true) }
             } catch (e: Exception) {

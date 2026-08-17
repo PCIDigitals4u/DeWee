@@ -6,6 +6,7 @@ import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequi
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationCommissionResponse
 import com.pci.dewee_bihar.ui.clf.CLFInfo
 import com.pci.dewee_bihar.ui.data.TypeOfEnterPrise
+import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
 import com.pci.dewee_bihar.ui.data.db.SolarServiceEntity
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
@@ -30,5 +31,6 @@ data class LoginResponseModel(
     val EducationalAttainment: List<EducationalAttainmentEntity>?=null,
     val mstEnterpriseCategory: List<EnterpriseCategoryEntity>?=null,
     val mstTypeofSolarServices: List<SolarServiceEntity>?=null,
+    val CustomerProfile: List<CustomerProfileResponse>?=null,
     val Message: String? = null,
 )

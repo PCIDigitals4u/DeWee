@@ -580,5 +580,10 @@ class Repository(
     suspend fun getAllSolarService(): List<SolarServiceEntity> {
         return db.getDao().getAllSolarService()
     }
+    suspend fun saveCustomerProfile(profiles: List<CustomerProfileEntity>) {
+        db.getDao().insertAllCustomerProfile(profiles)
+    }
+    suspend fun getPendingCustomerProfileCount(): Int =
+        db.getDao().getPendingCustomerProfileCount()
 
 }
