@@ -1560,6 +1560,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         // ✅ These two go only if shgId == 1
         json.put("DidYouTakeAnyLoanForSolarInstallation", JSONObject.NULL)
         json.put("FromFhereDidYouTakeTheLoan", JSONObject.NULL)
+        json.put("LoanAmountDisbursed", form.LoanAmountDisbursed)
 
         return json
     }
