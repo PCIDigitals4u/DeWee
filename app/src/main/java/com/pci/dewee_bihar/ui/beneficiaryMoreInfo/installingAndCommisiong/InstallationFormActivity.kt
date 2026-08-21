@@ -1493,11 +1493,11 @@ class InstallationFormActivity : AppCompatActivity() {
             put("NameofLocalProvider", form.NameofLocalProvider)
             put("Latitude", form.Latitude)
             put("Longitude", form.Longitude)
-            put("Location ", form.Location)
+            put("Location", form.Location)
             put("MonthlyAmountSaved", form.MonthlyAmountSaved)
-            put("UpdatedBy ", form.UpdatedBy)
-            put("ID ", form.ID)
-            put("SolarPowerVInstalledkw ", form.SolarPowerVInstalledkw)
+            put("UpdatedBy", form.UpdatedBy)
+            put("ID", form.ID)
+            put("SolarPowerVInstalledkw", form.SolarPowerVInstalledkw)
 
 
         }
