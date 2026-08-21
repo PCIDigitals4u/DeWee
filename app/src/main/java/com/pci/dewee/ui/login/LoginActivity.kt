@@ -445,7 +445,7 @@ class LoginActivity : AppCompatActivity() {
                         // SAVE MASTER DATA
                         // ==========================================
 
-                        repository.saveDistrict(authResponse.District!!)
+                       /* repository.saveDistrict(authResponse.District!!)
                         repository.saveBlock(authResponse.Block!!)
                         repository.saveState(authResponse.State!!)
                         repository.saveUserMaster(authResponse.User)
@@ -455,7 +455,16 @@ class LoginActivity : AppCompatActivity() {
                         repository.saveEducationData(authResponse.EducationalAttainment!!)
                         repository.insertAllEnterpriseCategoryData(
                             authResponse.mstEnterpriseCategory!!
-                        )
+                        )*/
+                        authResponse.District?.let { repository.saveDistrict(it) }
+                        authResponse.Block?.let { repository.saveBlock(it) }
+                        authResponse.State?.let { repository.saveState(it) }
+                        authResponse.GP?.let { repository.saveGP(it) }
+                        repository.saveUserMaster(authResponse.User)
+                        authResponse.TYPEEnterprise?.let { repository.saveTypeOfEnterprise(it) }
+                        authResponse.LoanSource?.let { repository.saveLoanSourceCredtProfile(it) }
+                        authResponse.EducationalAttainment?.let { repository.saveEducationData(it) }
+                        authResponse.mstEnterpriseCategory?.let { repository.insertAllEnterpriseCategoryData(it) }
 
 
                         // ==========================================
@@ -592,13 +601,22 @@ class LoginActivity : AppCompatActivity() {
 
                         finish()
 
-                    } catch (e: Exception) {
+                    }catch (e: Exception) {
 
                         DialogUtil.stopProgressDisplay()
 
-                        toast(
-                            e.message ?: "Server error, try again"
-                        )
+                        // ── Debug: asli exception Logcat mein dikhao ──────────────
+                        Log.e("LoginActivity", "Login failed: ${e.javaClass.simpleName}", e)
+
+                        val errorMessage = when (e) {
+                            is java.net.SocketTimeoutException -> "Connection timed out, please try again"
+                            is java.net.UnknownHostException -> "No internet connection"
+                            is com.google.gson.JsonSyntaxException -> "Server response error, please contact support"
+                            is NullPointerException -> "Incomplete data received from server (${e.message})"
+                            else -> e.message ?: "Server error, try again"
+                        }
+
+                        toast(errorMessage)
                     }
                 }
             }
