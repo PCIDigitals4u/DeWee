@@ -38,5 +38,5 @@ data class CreditProfileEntity (
     val AreYouAMemberofSHG : String?,
     val DidYouTakeAnyLoanForSolarInstallation  : String?,
     val FromWhereDidYouTakeTheLoan   : String?,
-    val LoanAmountDisbursed   : String?
+    val LoanAmountDisbursed: String?
 )

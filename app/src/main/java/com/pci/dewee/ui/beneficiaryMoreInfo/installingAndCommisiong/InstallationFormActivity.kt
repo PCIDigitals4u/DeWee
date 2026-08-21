@@ -136,8 +136,7 @@ class InstallationFormActivity : AppCompatActivity() {
             } else {
                 gpsTracker.enableLoc() // Prompt user to enable location if GPS data is invalid
             }
-        }
-        else {
+        } else {
             gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
         }
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
@@ -211,7 +210,7 @@ class InstallationFormActivity : AppCompatActivity() {
                             ID = 0,
                             MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                             UpdatedBy = Prefs.getString("userId"),
-                            EnterpriseImagePathRoot = "" ,
+                            EnterpriseImagePathRoot = "",
                             SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
 
                         )
@@ -696,8 +695,7 @@ class InstallationFormActivity : AppCompatActivity() {
                     }
 
                     disableAllInstallationForm()
-                }
-                else {
+                } else {
                     if (formData!!.enterpriseImagePath != "") {
                         adarImageName = formData!!.enterpriseImagePath
                         binding.imvGeoTagDisplay.setImageBitmap(fetchImageBase64(formData!!.enterpriseImagePath))
@@ -948,6 +946,7 @@ class InstallationFormActivity : AppCompatActivity() {
 
         datePickerDialog.show()
     }
+
     private fun setupDynamicFieldVisibility() {
         // Show Vendor Name when Installation Date is filled
         binding.editInstallationDate.doAfterTextChanged {
@@ -1114,8 +1113,11 @@ class InstallationFormActivity : AppCompatActivity() {
             showError(binding.layoutMonthlySavedAmount, "Please enter monthly saved amount")
         } else clearError(binding.layoutMonthlySavedAmount)
 
-        if (binding.editMonthlySavedAmount.text.isNullOrBlank()) {
-            showError(binding.layoutSolarPVInstaledLayout, "Please enter Solar PV capacity installed (kW)")
+        if (binding.editCapacityInstalled.text.isNullOrBlank()) {
+            showError(
+                binding.layoutSolarPVInstaledLayout,
+                "Please enter Solar PV capacity installed (kW)"
+            )
         } else clearError(binding.layoutSolarPVInstaledLayout)
 
         // 🔹 Maintenance Due
@@ -1132,6 +1134,7 @@ class InstallationFormActivity : AppCompatActivity() {
         if (binding.editHandoverDate.text.isNullOrBlank()) {
             showError(binding.layoutHandoverDate, "Please select Handover Form Completion Date")
         } else clearError(binding.layoutHandoverDate)
+
 
         // 🔹 Photo
         if (adarImageName.isBlank()) {
@@ -1500,7 +1503,7 @@ class InstallationFormActivity : AppCompatActivity() {
             put("MonthlyAmountSaved", form.MonthlyAmountSaved)
             put("UpdatedBy ", form.UpdatedBy)
             put("ID ", form.ID)
-            put("SolarPowerVInstalledkw ", form.SolarPowerVInstalledkw)
+            put("SolarPowerVInstalledkw", form.SolarPowerVInstalledkw)
 
 
         }

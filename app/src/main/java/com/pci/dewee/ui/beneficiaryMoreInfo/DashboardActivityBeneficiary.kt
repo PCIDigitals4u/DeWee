@@ -286,7 +286,20 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
                     }
                 } else {
                     // SHGMember is NOT 1: skip credit profile check, open installation directly
-                    openInstallationForm(beneficiaryId)
+//                    openInstallationForm(beneficiaryId)
+                    val energyData = repository.getCreditProfileDataById(beneficiaryId)
+
+                    if (energyData != null) {
+                        // Credit profile exists: open installation form
+                        openInstallationForm(beneficiaryId)
+                    } else {
+                        // Credit profile missing: show warning
+                        Toast.makeText(
+                            this@DashboardActivityBeneficiary,
+                            "Please fill and upload credit profile form before proceeding to next.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             } else {
                 Toast.makeText(

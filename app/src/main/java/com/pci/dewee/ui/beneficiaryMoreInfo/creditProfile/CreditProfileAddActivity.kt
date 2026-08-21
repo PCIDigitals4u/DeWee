@@ -969,7 +969,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 return false
             }
             return true
-        } else {
+        }
+        else {
             val selectedLoanTakenId = binding.radioLoanTaken.checkedRadioButtonId
 
             if (selectedLoanTakenId == -1) {
@@ -987,6 +988,10 @@ class CreditProfileAddActivity : AppCompatActivity() {
             if (selectedLoanTakenText == "Yes") {
                 if (binding.spinnerLoanSourceNoShg.selectedItemPosition == 0) {
                     Toast.makeText(this, "Please select a loan source", Toast.LENGTH_SHORT).show()
+                    return false
+                }
+                else if (binding.editLoanAmountDisbursed.text.toString().trim().isEmpty()) {
+                    Toast.makeText(this, "Please enter the loan amount disbursed", Toast.LENGTH_SHORT).show()
                     return false
                 }
             }
@@ -1465,6 +1470,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 form.DidYouTakeAnyLoanForSolarInstallation
             )
             json.put("FromWhereDidYouTakeTheLoan", form.FromWhereDidYouTakeTheLoan)
+            json.put("LoanAmountDisbursed", form.LoanAmountDisbursed)
             return json
         }
 
@@ -1560,6 +1566,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         // ✅ These two go only if shgId == 1
         json.put("DidYouTakeAnyLoanForSolarInstallation", JSONObject.NULL)
         json.put("FromFhereDidYouTakeTheLoan", JSONObject.NULL)
+        json.put("LoanAmountDisbursed", form.LoanAmountDisbursed)
 
         return json
     }

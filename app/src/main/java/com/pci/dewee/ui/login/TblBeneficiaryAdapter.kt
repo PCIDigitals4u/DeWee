@@ -3,8 +3,10 @@ package com.pci.dewee.ui.login
 import android.app.AlertDialog
 import android.app.ProgressDialog
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -20,6 +22,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.chip.Chip
 import com.google.gson.Gson
 import com.pci.dewee.R
 import com.pci.dewee.databinding.ItemBeneficiaryBinding
@@ -46,6 +49,35 @@ class TblBeneficiaryAdapter(
     private val onItemClick: (TblBeneficiary) -> Unit
 ) : RecyclerView.Adapter<TblBeneficiaryAdapter.ViewHolder>() {
 
+    companion object {
+        // ── Chip color tokens — shared across all status pills ──────────
+        private const val GREEN_BG = "#F0FDF4"
+        private const val GREEN_TEXT = "#15803D"
+        private const val RED_BG = "#FEF2F2"
+        private const val RED_TEXT = "#DC2626"
+
+        /**
+         * Styles a status Chip consistently: text, pill background, text
+         * color and leading icon all flip together based on [isYes].
+         */
+        fun styleStatusChip(context: Context, chip: Chip, label: String, isYes: Boolean) {
+            chip.text = "$label: ${if (isYes) "Yes" else "No"}"
+
+            val bgColor = Color.parseColor(if (isYes) GREEN_BG else RED_BG)
+            val textColor = Color.parseColor(if (isYes) GREEN_TEXT else RED_TEXT)
+
+            chip.chipBackgroundColor = ColorStateList.valueOf(bgColor)
+            chip.setTextColor(textColor)
+
+            chip.chipIcon = ContextCompat.getDrawable(
+                context,
+                if (isYes) android.R.drawable.checkbox_on_background
+                else android.R.drawable.ic_delete
+            )
+            chip.chipIconTint = ColorStateList.valueOf(textColor)
+        }
+    }
+
     inner class ViewHolder(val binding: ItemBeneficiaryBinding) :
         RecyclerView.ViewHolder(binding.root) {
         fun bind(beneficiary: TblBeneficiary) {
@@ -53,7 +85,7 @@ class TblBeneficiaryAdapter(
             binding.tvEnterpriseName.text = beneficiary.NameofEnterprise
             binding.tvOwnerName.text = "Owner: ${beneficiary.NameofEnterpriseOwner}"
             binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
-            binding.tvFullLocation.text = "Location: ${beneficiary.Location}"
+            binding.tvFullLocation.text = " ${beneficiary.Location}"
             binding.tventrydate.text = "Entry Date: ${beneficiary.CreatedOn}"
             if (beneficiary.stateName != null && beneficiary.stateName.isNotEmpty()) {
                 binding.tvStateName.text = beneficiary.stateName
@@ -127,10 +159,16 @@ class TblBeneficiaryAdapter(
             }
 
             binding.root.setOnClickListener { onItemClick(beneficiary) }
-            binding.tvDataExported.text =
-                if (beneficiary.isExported == 1) "Data Exported: Yes" else "Data Exported: No"
-            binding.tvImageExported.text =
-                if (beneficiary.isExportedImage == 1) "Image Exported: Yes" else "Image Exported: No"
+
+            // ── Data / Image exported chips — styled on initial bind ────
+            styleStatusChip(
+                beneficiaryList1, binding.tvDataExported, "Data",
+                beneficiary.isExported == 1
+            )
+            styleStatusChip(
+                beneficiaryList1, binding.tvImageExported, "Image",
+                beneficiary.isExportedImage == 1
+            )
 
             binding.btnUploadData.setOnClickListener {
                 if (beneficiary.isExported == 1) {
@@ -199,9 +237,9 @@ class TblBeneficiaryAdapter(
                                                         )
                                                     }
                                                     beneficiary.isExported = 1
-                                                    binding.tvDataExported.text = "Data Exported: Yes"
-                                                    binding.tvDataExported.setTextColor(
-                                                        ContextCompat.getColor(beneficiaryList1, R.color.green)
+                                                    styleStatusChip(
+                                                        beneficiaryList1, binding.tvDataExported,
+                                                        "Data", true
                                                     )
 
                                                     beneficiaryList1.finish()
@@ -310,11 +348,9 @@ class TblBeneficiaryAdapter(
                                 if (imageResponse.isSuccessful) {
                                     val responseBody = imageResponse.body()
                                     if (responseBody != null && responseBody.Table.isNotEmpty() && responseBody.Table[0].statuscode == "200") {
-                                        binding.tvImageExported.text = "Image Exported: Yes"
-                                        binding.tvImageExported.setTextColor(
-                                            ContextCompat.getColor(
-                                                beneficiaryList1, R.color.green
-                                            )
+                                        styleStatusChip(
+                                            beneficiaryList1, binding.tvImageExported,
+                                            "Image", true
                                         )
                                         withContext(Dispatchers.IO) {
                                             repository.updateIsExportedImage(beneficiary.uuid!!, 1)
@@ -414,42 +450,38 @@ class TblBeneficiaryAdapter(
                     }
                 }
             }
-            if (beneficiary.SHGMember == 1) binding.tvShgdata.text = "Yes"
-            else binding.tvShgdata.text = "No"
 
-            binding.tvShgdata.setTextColor(
-                Color.parseColor(if (beneficiary.SHGMember == 1) "#4CAF50" else "#009688")
+            // ── SHG Member chip ──────────────────────────────────────
+            styleStatusChip(
+                beneficiaryList1, binding.tvShgdata, "SHG",
+                beneficiary.SHGMember == 1
             )
 
             Coroutines.main {
                 val counts = repository.getFinalStatus(beneficiary)
 
                 // ── Credit Profile ────────────────────────────────────
-                val creditUploaded = counts.creditCount > 0
-                binding.tvCreditProfile.text = if (creditUploaded) "Yes" else "No"
-                binding.tvCreditProfile.setTextColor(
-                    Color.parseColor(if (creditUploaded) "#4CAF50" else "#FF9800")
+                styleStatusChip(
+                    beneficiaryList1, binding.tvCreditProfile, "Credit",
+                    counts.creditCount > 0
                 )
 
                 // ── Energy Data ───────────────────────────────────────
-                val energyUploaded = counts.energyCount > 0
-                binding.tvEnergyData.text = if (energyUploaded) "Yes" else "No"
-                binding.tvEnergyData.setTextColor(
-                    Color.parseColor(if (energyUploaded) "#4CAF50" else "#3F51B5")
+                styleStatusChip(
+                    beneficiaryList1, binding.tvEnergyData, "Energy",
+                    counts.energyCount > 0
                 )
 
                 // ── Solar Data ────────────────────────────────────────
-                val solarUploaded = counts.installCount > 0
-                binding.tvSolarData.text = if (solarUploaded) "Yes" else "No"
-                binding.tvSolarData.setTextColor(
-                    Color.parseColor(if (solarUploaded) "#4CAF50" else "#009688")
+                styleStatusChip(
+                    beneficiaryList1, binding.tvSolarData, "Install data",
+                    counts.installCount > 0
                 )
 
                 // ── Solar Image ───────────────────────────────────────
-                val solarImageUploaded = counts.installImageCount > 0
-                binding.tvSolarDataImage.text = if (solarImageUploaded) "Yes" else "No"
-                binding.tvSolarDataImage.setTextColor(
-                    Color.parseColor(if (solarImageUploaded) "#4CAF50" else "#009688")
+                styleStatusChip(
+                    beneficiaryList1, binding.tvSolarDataImage, "Install image",
+                    counts.installImageCount > 0
                 )
             }
 
