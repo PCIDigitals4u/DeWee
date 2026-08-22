@@ -97,160 +97,6 @@ class LoginActivity : AppCompatActivity() {
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
         val api = MyApi(networkConnectionInterceptor)
         repository = Repository(api, appDatabase)
-        // Login Button Click
-        /* btnLogin.setOnClickListener {
-             val username = etUsername.text.toString().trim()
-             val password = etPassword.text.toString().trim()
-
-             if (username.isEmpty()) {
-                 etUsername.error = "Enter Username"
-                 return@setOnClickListener
-             }
-
-             if (password.isEmpty()) {
-                 etPassword.error = "Enter Password"
-                 return@setOnClickListener
-             }
-             if (!isPermissionGranted()) {
-                 showPermissionDialog()
-             } else {
-                 // Proceed with login
-                 Coroutines.main {
-                     val getUser = repository.getUser(
-                         username, password
-                     )
-                     if (getUser < 1) {
-
-                         DialogUtil.displayProgress(
-                             this,
-                             getString(R.string.please_wait_logging_in_to_app)
-                         )
-                         user = username
-                         passwordd = password
-                         if (NetworkUtils.isNetworkAvailable(this)) {
- //                            try {
-                             val loginRequestModel = LoginRequestModel(
-                                 passwordd, true, user
-                             )
-                             val authResponse =
-                                 repository.userLoginNewPhase3(
-                                     loginRequestModel
-                                 )
-                             if (!authResponse.Message.isNullOrEmpty()) {
-
-                                 if (authResponse.Message == "Invalid credentials.") {
-                                     // logout / session expire
-                                     toast("Invalid credentials, please login again")
-                                     DialogUtil.stopProgressDisplay()
- //                                    return@main
-                                 }else{
-                                     toast("Server Error")
-                                     DialogUtil.stopProgressDisplay()
-                                 }
-                             }
-                             else {
-                                 if (authResponse.User.isNullOrEmpty()) {
-                                     toast("यूज़र नहीं मिला। कृपया सही लॉगिन करें")
-                                     DialogUtil.stopProgressDisplay()
-                                 }else {
-
-                                     repository.saveDistrict(authResponse.District!!)
-                                     repository.saveBlock(authResponse.Block!!)
-                                     repository.saveState(authResponse.State!!)
-                                     repository.saveUserMaster(authResponse.User!!)
-                                     repository.saveGP(authResponse.GP!!)
-                                     repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
-                                     repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
-                                     repository.saveEducationData(authResponse.EducationalAttainment!!)
-                                     repository.insertAllEnterpriseCategoryData(authResponse.mstEnterpriseCategory!!)
-                                     authResponse.SuryaSakhi.let { list ->
-                                         val updatedList = list!!.map { it.copy(IsExported = 1) }
-                                         repository.saveSuryaSakhiLoginData(updatedList)
-                                     }
-
-                                     if (authResponse.BFYD != null && authResponse.BFYD.isNotEmpty()) {
-                                         for (i in authResponse.BFYD) {
-                                             i.isExported = 1
-                                             i.isExportedImage = 1
-                                         }
-                                         repository.saveBeneficaryMaster(authResponse.BFYD)
-                                     }
-                                     authResponse.CLFMeeting!!.forEach { item ->
-                                         if (!item.uuid.isNullOrEmpty()) {
-                                             item.isExported = 1
-                                             repository.saveCLFInfo(item)
-                                         } else {
-                                             Log.w(
-                                                 "CLF_INSERT",
-                                                 "Skipped item with null or empty uuid: $item"
-                                             )
-                                         }
-                                     }
-                                     authResponse.SolarShop!!.forEach { item ->
-                                         item.isExported = 1
-                                         repository.insertSolarData(item) // Save each item to the database
-                                     }
-                                     authResponse.Referral!!.forEach { item ->
-                                         item.isExported = 1
-                                         repository.saveReffralLocalData(item) // Save each item to the database
-                                     }
-
-                                     authResponse.CreditProfile.takeIf { it!!.isNotEmpty() }
-                                         ?.let { list ->
-                                             val creditEntities = list.map { it.toEntity() }
-                                             repository.insertLoanFormList(creditEntities) // Should accept List<CreditProfileEntity>
-                                         }
-
-                                     authResponse.EnergyRequirement.takeIf { it!!.isNotEmpty() }
-                                         ?.let { list ->
-                                             val energyEntities = list.map { it.toEntity() }
-                                             repository.insertEnergyRequirementsList(energyEntities) // Should accept List<EnergyRequirementEntity>
-                                         }
-
-                                     authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
-                                         ?.let { list ->
-                                             val installEntities = list.map { it.toEntity() }
-                                             repository.insertInstallmentsList(installEntities) // Should accept List<InstallationCommissionEntity>
-                                         }
-
-
-                                     val user = User(
-                                         username,
-                                         password,
-                                     )
-                                     repository.saveUser1(user)
-                                     DialogUtil.stopProgressDisplay()
-                                     Prefs.putString("username", username.toString())
-                                     Prefs.putString("password", password.toString())
-                                     Prefs.putString("userId", authResponse.User[0].Id)
-                                     val intent = Intent(this, DashboardActivity::class.java)
-                                     startActivity(intent)
-                                 }
-                             }
-                             *//*}
-                            catch (e: Exception) {
-                                DialogUtil.stopProgressDisplay()
-                                toast("Server error, try again")
-                            }*//*
-                        } else {
-                            toast("Please ensure that you have active internet connection")
-
-                        }
-                    } else {
-                        user = username.toString()
-                        passwordd = password.toString()
-                        Prefs.putString("userStatus", "1")
-                        Prefs.putString("username", username.toString())
-                        Prefs.putString("password", password.toString())
-                        val intent = Intent(this, DashboardActivity::class.java)
-                        startActivity(intent)
-                        finish()
-                    }
-                }
-            }
-
-
-        }*/
         btnLogin.setOnClickListener {
 
             val username = etUsername.text.toString().trim()
@@ -422,6 +268,7 @@ class LoginActivity : AppCompatActivity() {
 
                             } else {
 
+                                Log.e("LoginActivity", "Server message: ${authResponse.Message}")
                                 toast("Server Error")
                             }
 
@@ -443,28 +290,46 @@ class LoginActivity : AppCompatActivity() {
 
                         // ==========================================
                         // SAVE MASTER DATA
+                        // ──────────────────────────────────────────
+                        // NOTE: switched from `!!` (force-unwrap) to safe
+                        // `?.let {}`. Some devices/users were crashing here
+                        // with a NullPointerException whenever the server
+                        // omitted one of these fields in the response
+                        // (e.g. already-onboarded users, partial responses,
+                        // server-side conditional payloads). That NPE was
+                        // being swallowed by the catch block below and
+                        // shown as a generic "Server error, try again"
+                        // toast — which is why login worked on some
+                        // devices/accounts and silently failed on others
+                        // with the exact same code path.
                         // ==========================================
 
-                       /* repository.saveDistrict(authResponse.District!!)
-                        repository.saveBlock(authResponse.Block!!)
-                        repository.saveState(authResponse.State!!)
-                        repository.saveUserMaster(authResponse.User)
-                        repository.saveGP(authResponse.GP!!)
-                        repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
-                        repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
-                        repository.saveEducationData(authResponse.EducationalAttainment!!)
-                        repository.insertAllEnterpriseCategoryData(
-                            authResponse.mstEnterpriseCategory!!
-                        )*/
                         authResponse.District?.let { repository.saveDistrict(it) }
+                            ?: Log.w("LoginActivity", "District missing in response, skipped")
+
                         authResponse.Block?.let { repository.saveBlock(it) }
+                            ?: Log.w("LoginActivity", "Block missing in response, skipped")
+
                         authResponse.State?.let { repository.saveState(it) }
-                        authResponse.GP?.let { repository.saveGP(it) }
+                            ?: Log.w("LoginActivity", "State missing in response, skipped")
+
                         repository.saveUserMaster(authResponse.User)
+
+                        authResponse.GP?.let { repository.saveGP(it) }
+                            ?: Log.w("LoginActivity", "GP missing in response, skipped")
+
                         authResponse.TYPEEnterprise?.let { repository.saveTypeOfEnterprise(it) }
+                            ?: Log.w("LoginActivity", "TYPEEnterprise missing in response, skipped")
+
                         authResponse.LoanSource?.let { repository.saveLoanSourceCredtProfile(it) }
+                            ?: Log.w("LoginActivity", "LoanSource missing in response, skipped")
+
                         authResponse.EducationalAttainment?.let { repository.saveEducationData(it) }
-                        authResponse.mstEnterpriseCategory?.let { repository.insertAllEnterpriseCategoryData(it) }
+                            ?: Log.w("LoginActivity", "EducationalAttainment missing in response, skipped")
+
+                        authResponse.mstEnterpriseCategory?.let {
+                            repository.insertAllEnterpriseCategoryData(it)
+                        } ?: Log.w("LoginActivity", "mstEnterpriseCategory missing in response, skipped")
 
 
                         // ==========================================
@@ -511,6 +376,11 @@ class LoginActivity : AppCompatActivity() {
                                 item.isExported = 1
 
                                 repository.saveCLFInfo(item)
+                            } else {
+                                Log.w(
+                                    "CLF_INSERT",
+                                    "Skipped item with null or empty uuid: $item"
+                                )
                             }
                         }
 
@@ -601,18 +471,27 @@ class LoginActivity : AppCompatActivity() {
 
                         finish()
 
-                    }catch (e: Exception) {
+                    } catch (e: Exception) {
 
                         DialogUtil.stopProgressDisplay()
 
-                        // ── Debug: asli exception Logcat mein dikhao ──────────────
+                        // ── Debug: asli exception ab Logcat mein dikhega ──
+                        // Filter karne ke liye: adb logcat | grep LoginActivity
                         Log.e("LoginActivity", "Login failed: ${e.javaClass.simpleName}", e)
 
                         val errorMessage = when (e) {
-                            is java.net.SocketTimeoutException -> "Connection timed out, please try again"
-                            is java.net.UnknownHostException -> "No internet connection"
-                            is com.google.gson.JsonSyntaxException -> "Server response error, please contact support"
-                            is NullPointerException -> "Incomplete data received from server (${e.message})"
+                            is java.net.SocketTimeoutException ->
+                                "Connection timed out, please try again"
+
+                            is java.net.UnknownHostException ->
+                                "No internet connection"
+
+                            is com.google.gson.JsonSyntaxException ->
+                                "Server response error, please contact support"
+
+                            is NullPointerException ->
+                                "Incomplete data received from server (${e.message})"
+
                             else -> e.message ?: "Server error, try again"
                         }
 
@@ -634,7 +513,11 @@ class LoginActivity : AppCompatActivity() {
     private fun showPermissionDialog() {
         val builder = AlertDialog.Builder(this)
         builder.setTitle("Permission Required")
-        builder.setMessage("Phone state permission is required for login. Please grant the permission.")
+        // ── FIX: purana text "Phone state permission is required" kehta
+        // tha, lekin PERMISSIONS array mein READ_PHONE_STATE hai hi nahi —
+        // ye location, storage, camera permissions maangta hai. Message
+        // ab sahi permissions describe karta hai.
+        builder.setMessage("Location, storage and camera permissions are required to continue. Please grant the permissions.")
 
         builder.setPositiveButton("Grant Permission") { _, _ ->
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -657,7 +540,15 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun isPermissionGranted(): Boolean {
-        return Prefs.getString("phone_state_permission", "false") == "true"
+        // ── FIX: ab actual runtime permission state check hoti hai,
+        // stale "phone_state_permission" pref flag ke bajaye. Pehle
+        // agar permissions app-install ke time hi granted ho jaati
+        // thi, to askDynamicPermission() kabhi requestPermissions()
+        // call nahi karta tha, isliye onRequestPermissionsResult()
+        // kabhi fire nahi hota tha, aur ye flag hamesha "false" reh
+        // jaati thi — login button hamesha "Permission Required"
+        // dialog dikhata rehta tha chahe permissions already granted hon.
+        return hasPermissions(this, *PERMISSIONS)
     }
 
     var user = ""
@@ -687,11 +578,17 @@ class LoginActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
-            1 -> {
-                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    //read phone state permission
+            PERMISSION_ALL -> {
+                // ── FIX: pehle sirf grantResults[0] check hota tha, matlab
+                // agar pehli permission (location) allow ho aur baaki
+                // (camera/storage) deny ho jaayein, tab bhi "Permission
+                // Granted" dikha deta tha. Ab saari requested permissions
+                // check hoti hain.
+                val allGranted = grantResults.isNotEmpty() &&
+                        grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+
+                if (allGranted) {
                     toast("Permission Granted")
-                    Prefs.putString("phone_state_permission", "true")
                 } else {
                     toast("Permission Denied")
                 }
