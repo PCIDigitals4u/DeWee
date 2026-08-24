@@ -1508,9 +1508,9 @@ class InstallationFormActivity : AppCompatActivity() {
 
         return JSONObject().apply {
 
-            put("MonthlyAmountSaved ", form.MonthlyAmountSaved)
-            put("UpdatedBy ", form.UpdatedBy)
-            put("ID ", form.ID)
+            put("MonthlyAmountSaved", form.MonthlyAmountSaved)
+            put("UpdatedBy", form.UpdatedBy)
+            put("ID", form.ID)
 
 
         }

@@ -395,7 +395,9 @@ SELECT
     @Query("SELECT * FROM customer_profile WHERE uuid = :uuid LIMIT 1")
     suspend fun getCustomerProfileByUuid(uuid: String): CustomerProfileEntity?
 
-    @Query("SELECT * FROM customer_profile where TypeOfProgramId=:value")
+    //    @Query("SELECT * FROM customer_profile where TypeOfProgramId=:value")
+//    suspend fun getAllCustomerProfiles(value: Int): List<CustomerProfileEntity>
+    @Query("SELECT * FROM customer_profile WHERE TypeOfProgramId = :value ORDER BY rowid DESC")
     suspend fun getAllCustomerProfiles(value: Int): List<CustomerProfileEntity>
 
     @Query("SELECT * FROM customer_profile WHERE isExported = 0")
@@ -418,8 +420,10 @@ SELECT
 
     @Query("SELECT * FROM solar_service_table")
     suspend fun getAllSolarService(): List<SolarServiceEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllCustomerProfile(profiles: List<CustomerProfileEntity>)
+
     @Query("SELECT COUNT(*) FROM customer_profile WHERE isExported = 0")
     suspend fun getPendingCustomerProfileCount(): Int
 }

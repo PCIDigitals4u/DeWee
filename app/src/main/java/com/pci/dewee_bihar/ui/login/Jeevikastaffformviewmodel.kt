@@ -357,11 +357,11 @@ class JeevikaStaffFormViewModel(
             errors += "Alternate Mobile Number must be 10 digits"
         }
 
-        if (s.customer.emailId.isBlank()) {
-            errors += "Email ID is required"
-        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(s.customer.emailId).matches()) {
-            errors += "Email ID is invalid"
-        }
+//        if (s.customer.emailId.isBlank()) {
+//            errors += "Email ID is required"
+//        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(s.customer.emailId).matches()) {
+//            errors += "Email ID is invalid"
+//        }
 
         if (s.customerLocation.selectedState == null) errors += "State is required"
         if (s.customerLocation.selectedDistrict == null) errors += "District is required"

@@ -84,21 +84,37 @@ fun CustomerProfileListScreen(
     val viewModel: CustomerProfileViewModel = viewModel(
         factory = CustomerProfileViewModelFactory(application, locationRepository)
     )
-
+    val uploadEvent by viewModel.uploadEvent.collectAsState()   // 👈 naya
     val profiles by viewModel.profiles.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
-    // NOTE: requires isUploading / uploadingUuids StateFlows + uploadPendingProfiles()
-    // / uploadSingleProfile() in the ViewModel — see the follow-up snippet after this file.
     val isUploading by viewModel.isUploading.collectAsState()
     val uploadingUuids by viewModel.uploadingUuids.collectAsState()
 
+
     var pendingDeleteUuid by remember { mutableStateOf<String?>(null) }
+    var isErrorSnackbar by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }        // 👈 naya
+
+    // Message aate hi Snackbar dikhao, fir clear kar do
+    LaunchedEffect(uploadEvent) {
+        val event = uploadEvent
+        if (event != null) {
+            isErrorSnackbar = event is CustomerProfileViewModel.UploadEvent.Failure
+            val message = when (event) {
+                is CustomerProfileViewModel.UploadEvent.Success -> event.message
+                is CustomerProfileViewModel.UploadEvent.Failure -> event.message
+            }
+            snackbarHostState.showSnackbar(message)
+            viewModel.consumeUploadEvent()
+        }
+    }
 
     val pendingCount = profiles.count { it.isExported != 1 }
     val syncedCount = profiles.size - pendingCount
 
     Scaffold(
         containerColor = PaperBg,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
