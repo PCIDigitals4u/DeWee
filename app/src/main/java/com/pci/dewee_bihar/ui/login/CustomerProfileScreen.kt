@@ -407,7 +407,8 @@ fun CustomerProfileScreen(
                     required = true,
                     value = state.applicationDate,
                     error = state.errors["applicationDate"],
-                    onValueChange = viewModel::onApplicationDateChange
+                    onValueChange = viewModel::onApplicationDateChange,
+                    maxDateMillis = remember { System.currentTimeMillis() }
                 )
                 LabeledTextField(
                     label = "Applicant Name",
