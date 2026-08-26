@@ -42,12 +42,13 @@
                     android:id="@+id/textView3"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Beneficiary Form"
+                    android:layout_marginStart="15dp"
+                    android:text="Beneficiary (Enterprise) Form"
                     android:textColor="@color/white"
-                    android:textSize="20sp"
+                    android:textSize="16sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/imageView5"
                     app:layout_constraintStart_toEndOf="@+id/backB"
                     app:layout_constraintTop_toTopOf="parent" />
 

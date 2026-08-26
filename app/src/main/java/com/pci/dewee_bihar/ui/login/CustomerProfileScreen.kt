@@ -314,7 +314,7 @@ fun CustomerProfileScreen(
                                 if (state.dateOfBirth.isBlank()) add("Date of Birth")
                                 if (state.gender.isBlank()) add("Gender")
                                 if (state.mobileNumber.isBlank()) add("Mobile Number")
-                                if (state.emailId.isBlank()) add("Email ID")
+//                                if (state.emailId.isBlank()) add("Email ID")
                                 if (state.state == null) add("State")
                                 if (state.district == null) add("District")
                                 if (state.block == null) add("Block")
@@ -509,7 +509,7 @@ fun CustomerProfileScreen(
                 )
                 LabeledTextField(
                     label = "Email ID",
-                    required = true,
+                    required = false,
                     placeholder = "Email",
                     value = state.emailId,
                     error = state.errors["emailId"],
@@ -518,7 +518,7 @@ fun CustomerProfileScreen(
                 )
 
                 Column {
-                    RequiredLabel("Registered in PMSGY")
+                    RequiredLabel("Registered in PMSGY",false)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
