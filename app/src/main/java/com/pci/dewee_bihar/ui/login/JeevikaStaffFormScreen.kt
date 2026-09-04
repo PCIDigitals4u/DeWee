@@ -1,5 +1,3 @@
-
-
 package com.pci.dewee_bihar.ui.login
 
 import android.Manifest
@@ -351,6 +349,12 @@ fun JeevikaStaffFormScreen(
                         // --- 1) Required-field check -----------------------------------
                         // Immediate feedback on which mandatory (*) fields are still
                         // empty, instead of waiting for a server round-trip.
+                        //
+                        // BUG FIX (1 - PM SGY optional): "Registered in PMSGY" is
+                        // intentionally NOT in this list — it's an optional checkbox,
+                        // not a required field. The label below was fixed to match
+                        // (asterisk removed) so the UI stops promising a validation
+                        // that never happens.
                         val missingRequiredFields = buildList {
                             if (uiState.employee.name.isBlank()) add("Name of Employee")
                             if (uiState.employee.employeeOfficeId.isBlank()) add("Employee Office ID")
@@ -449,7 +453,7 @@ fun JeevikaStaffFormScreen(
             FormCard(title = "Employee Details (Program BFY)") {
                 LabeledField("Name of Employee", true, uiState.employee.name, "Enter Full Name", onValueChange = viewModel::onEmployeeNameChange)
                 LabeledField("Employee Office ID", true, uiState.employee.employeeOfficeId, "Employee Office ID", onValueChange = viewModel::onEmployeeOfficeIdChange)
-                DatePickerField("Date of Joining", true, uiState.employee.dateOfJoining, onValueChange = viewModel::onDateOfJoiningChange,true)
+                DatePickerField("Date of Joining", true, uiState.employee.dateOfJoining, onValueChange = viewModel::onDateOfJoiningChange, disableFutureDates = true)
                 LabeledField("Designation", true, uiState.employee.designation, "Designation", onValueChange = viewModel::onDesignationChange)
 
                 LocationDropdown(
@@ -476,6 +480,15 @@ fun JeevikaStaffFormScreen(
                 // only makes sense for staff posted at Block level. SPMU/BPCU
                 // staff aren't tied to a single block, so that field is
                 // hidden entirely for those two options.
+                //
+                // BUG 4 (Block dropdown empty on 2nd "Block" selection):
+                // This UI only *displays* uiState.postingLocation.blocks —
+                // it does not own the fetch. See onEmployeeOfficeLevelChange
+                // in the ViewModel: it must NOT clear `blocks` (or must
+                // re-fetch them) whenever employeeOfficeLevel is switched
+                // back to "Block" with a district already selected. See the
+                // suggested ViewModel fix at the bottom of this file's
+                // accompanying notes.
                 EmployeeOfficeLevelSelector(
                     selected = uiState.employee.employeeOfficeLevel,
                     onSelected = viewModel::onEmployeeOfficeLevelChange
@@ -523,11 +536,16 @@ fun JeevikaStaffFormScreen(
                 // in case an invalid value reaches this field another way
                 // (e.g. an edit-profile prefill).
 
+                // BUG FIX (2 - Application Date allows future date):
+                // disableFutureDates = true added below. Previously this
+                // param was omitted and defaulted to false, so the calendar
+                // let the user pick tomorrow, next month, next year, etc.
                 DatePickerField(
                     "Application Date",
                     true,
                     uiState.customer.applicationDate,
-                    onValueChange = viewModel::onApplicationDateChange
+                    onValueChange = viewModel::onApplicationDateChange,
+                    disableFutureDates = true   // <-- FIX: block future dates
                 )
                 LabeledField("Applicant Name", true, uiState.customer.applicantName, "Applicant Name", onValueChange = viewModel::onApplicantNameChange)
                 LabeledField("Father's / Husband's Name", true, uiState.customer.fatherHusbandName, "Father / Husband Name", onValueChange = viewModel::onFatherHusbandNameChange)
@@ -606,7 +624,11 @@ fun JeevikaStaffFormScreen(
                 LabeledField("Email ID(Optional)", false, uiState.customer.emailId, "Email", KeyboardType.Email, onValueChange = viewModel::onCustomerEmailChange)
 
                 Column {
-                    Text("Registered in PMSGY *", color = LabelBlue, fontSize = 14.sp)
+                    // BUG FIX (1 - PM SGY optional): asterisk removed from the
+                    // label so it stops claiming to be required. This field
+                    // was already excluded from missingRequiredFields above,
+                    // so behavior now matches what the label says.
+                    Text("Registered in PMSGY", color = LabelBlue, fontSize = 14.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
                             checked = uiState.customer.registeredInPmsgy,
@@ -617,6 +639,14 @@ fun JeevikaStaffFormScreen(
                     }
                 }
 
+                // BUG 3 (Same State multiple times in dropdown):
+                // This UI only renders uiState.customerLocation.states as-is.
+                // The duplicates are coming from wherever the ViewModel loads
+                // /assigns that list (API call or DB query). See the
+                // suggested ViewModel fix in the accompanying notes — the
+                // short version is: dedupe with `.distinctBy { it.StateId }`
+                // (or StateName, whichever is the true unique key) right
+                // before assigning the list into uiState.
                 LocationDropdown(
                     label = "State",
                     required = true,

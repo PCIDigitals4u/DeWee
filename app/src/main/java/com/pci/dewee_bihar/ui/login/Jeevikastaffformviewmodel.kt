@@ -154,7 +154,16 @@ class JeevikaStaffFormViewModel(
     private fun loadStatesFor(target: LocationTarget) {
         viewModelScope.launch {
             try {
-                val states = repository.getAllStates()
+                // BUG FIX (3 - Same State multiple times in dropdown):
+                // repository.getAllStates() was returning duplicate rows
+                // (e.g. from repeated seed/sync inserts on the states table
+                // or an API response with dupes) and they were assigned
+                // straight into `states` with no dedup, so the dropdown
+                // rendered "Bihar", "Bihar", "Bihar"... distinctBy on the PK
+                // collapses those down to one entry per real state. If your
+                // State entity's unique id field isn't StateId_pk, swap it
+                // for the correct one (or use StateName if there's no id).
+                val states = repository.getAllStates().distinctBy { it.StateId_pk }
                 setLocationState(target) { copy(states = states) }
             } catch (e: Exception) {
                 // Previously this had no try/catch — any exception here (DB not
@@ -190,18 +199,27 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
+    // BUG FIX (4 - Block dropdown empty the 2nd time "Block" is selected):
+    // Previously, switching AWAY from "Block" (to SPMU/BPCU) cleared
+    // postingLocation.blocks to emptyList() and never refilled it. Since the
+    // District selection doesn't change when the user flips the radio button
+    // back to "Block", onDistrictSelected (the only place that fetched
+    // blocks) never re-fires — so the dropdown stayed empty forever after
+    // the first switch-away. Fix: when switching back to "Block" with a
+    // district already selected and blocks currently empty, re-fetch them.
     fun onEmployeeOfficeLevelChange(v: String) {
         _uiState.update {
             it.copy(
                 employee = it.employee.copy(
-                    employeeOfficeLevel = v,
-                    // Clear any previously-picked Block of Posting the moment
-                    // the level moves away from "Block" — SPMU/BPCU staff
-                    // shouldn't carry a stale block selection into the payload.
+                    employeeOfficeLevel = v
                 )
             )
         }
         if (v != "Block") {
+            // Clear any previously-picked Block of Posting the moment the
+            // level moves away from "Block" — SPMU/BPCU staff shouldn't
+            // carry a stale block selection into the payload.
             _uiState.update {
                 it.copy(
                     postingLocation = it.postingLocation.copy(
@@ -210,8 +228,21 @@ class JeevikaStaffFormViewModel(
                     )
                 )
             }
+        } else {
+            val district = _uiState.value.postingLocation.selectedDistrict
+            val blocksAlreadyLoaded = _uiState.value.postingLocation.blocks.isNotEmpty()
+            if (district != null && !blocksAlreadyLoaded) {
+                setLocationState(LocationTarget.POSTING) { copy(isLoadingBlocks = true) }
+                viewModelScope.launch {
+                    val blocks = repository.getBlocksByDistrict(district.DistrictId_pk)
+                    setLocationState(LocationTarget.POSTING) {
+                        copy(blocks = blocks, isLoadingBlocks = false)
+                    }
+                }
+            }
         }
     }
+
     fun onDistrictSelected(target: LocationTarget, district: District) {
         setLocationState(target) {
             copy(
@@ -330,7 +361,18 @@ class JeevikaStaffFormViewModel(
         if (s.employee.jeevikaOfficeNameAddress.isBlank()) errors += "Jeevika Office Name & Address is required"
 
         // ---- Customer Profile ----
-        if (s.customer.applicationDate.isBlank()) errors += "Application Date is required"
+        // BUG FIX (2 - Application Date future date not allowed): the actual
+        // date-picker restriction lives in the UI (DatePickerField's
+        // disableFutureDates flag on JeevikaStaffFormScreen.kt), so a user
+        // can no longer pick a future date from the calendar. This is a
+        // server-side-equivalent safety net so a bad value can't sneak
+        // through some other path (e.g. a future edit flow) without being
+        // caught here too.
+        if (s.customer.applicationDate.isBlank()) {
+            errors += "Application Date is required"
+        } else if (isFutureDate(s.customer.applicationDate)) {
+            errors += "Application Date cannot be a future date"
+        }
         if (s.customer.applicantName.isBlank()) errors += "Applicant Name is required"
         if (s.customer.fatherHusbandName.isBlank()) errors += "Father's / Husband's Name is required"
         if (s.customer.dateOfBirth.isBlank()) errors += "Date of Birth is required"
@@ -381,10 +423,33 @@ class JeevikaStaffFormViewModel(
         if (s.customer.longitude.isBlank()) errors += "Longitude is required"
         if (s.customer.location.isBlank()) errors += "Location is required"
 
-        // Registered in PMSGY is a checkbox with a valid default (false) — no
-        // validation needed despite the "*" in its label text.
+        // BUG FIX (1 - PM SGY optional): Registered in PMSGY is a checkbox
+        // with a valid default (false) — no validation needed. The UI label's
+        // stray "*" has been removed (JeevikaStaffFormScreen.kt) so the field
+        // no longer claims to be required when it isn't.
 
         return errors
+    }
+
+    /** "dd/MM/yyyy" string is strictly after today -> true. Blank/invalid -> false (let the blank/required check catch it). */
+    private fun isFutureDate(ddMmYyyy: String): Boolean = try {
+        val parts = ddMmYyyy.split("/")
+        val day = parts[0].toInt()
+        val month = parts[1].toInt()
+        val year = parts[2].toInt()
+        val entered = java.util.Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, day)
+        }
+        val today = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        entered.after(today)
+    } catch (e: Exception) {
+        false
     }
 
     // ---------------------------------------------------------------
@@ -491,7 +556,7 @@ class JeevikaStaffFormViewModel(
 
         viewModelScope.launch {
             // --- Posting location: State -> District -> (Block, only if "Block" level) ---
-            val allStates = repository.getAllStates()
+            val allStates = repository.getAllStates().distinctBy { it.StateId_pk }
             val postingState = allStates.find { it.StateId_pk == entity.stateOfPostingId }
             val postingDistricts = if (postingState != null) repository.getDistrictsByState() else emptyList()
             val postingDistrict = postingDistricts.find { it.DistrictId_pk == entity.districtOfPostingId }

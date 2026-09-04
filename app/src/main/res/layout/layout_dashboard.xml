@@ -205,7 +205,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="10dp"
-                                android:text="Beneficiary"
+                                android:text="Enterprises "
                                 android:textColor="#212121"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -413,7 +413,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="10dp"
-                                android:text="Applicant"
+                                android:text="PM-SGY"
                                 android:textColor="#212121"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />

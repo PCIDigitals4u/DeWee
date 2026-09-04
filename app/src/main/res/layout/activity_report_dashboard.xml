@@ -384,6 +384,7 @@
                     android:layout_columnWeight="1"
                     android:layout_rowWeight="1"
                     android:layout_margin="8dp"
+                    android:visibility="gone"
                     android:backgroundTint="#FF5722"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="6dp">
