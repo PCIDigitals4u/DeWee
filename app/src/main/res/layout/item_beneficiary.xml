@@ -16,16 +16,45 @@
             android:orientation="vertical"
             android:padding="12dp">
 
-            <!-- Enterprise Name -->
-            <TextView
-                android:id="@+id/tvEnterpriseName"
+            <!-- Enterprise Name + More Info Row -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Enterprise Name"
-                android:textColor="@color/black"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                tools:text="ABC Enterprises" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tvEnterpriseName"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Enterprise Name"
+                    android:textColor="@color/black"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    tools:text="ABC Enterprises" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMoreInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="More Info"
+                    android:textSize="11sp"
+                    android:textColor="#1E40AF"
+                    android:textStyle="bold"
+                    app:backgroundTint="#EFF6FF"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="#1E40AF"
+                    app:strokeWidth="1dp"
+                    app:icon="@android:drawable/ic_menu_info_details"
+                    app:iconTint="#1E40AF"
+                    app:iconSize="12dp"
+                    app:iconPadding="2dp" />
+
+            </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
@@ -84,7 +113,6 @@
                 android:background="#F0F0F0" />
 
             <!-- Location Section Header -->
-            <!-- Location Section Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -97,12 +125,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="0.8"
-                    android:text="📍 Location Details"
+                    android:text="Location Details"
                     android:textColor="#1E2A38"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <!-- Optional — show full address in one line -->
+                <!-- Optional - show full address in one line -->
                 <TextView
                     android:id="@+id/tvFullLocation"
                     android:layout_width="0dp"
@@ -110,7 +138,7 @@
                     android:textColor="#94A3B8"
                     android:layout_weight="1.2"
                     android:textSize="11sp"
-                    tools:text="UP › FATEHPUR › BHITAURA" />
+                    tools:text="UP > FATEHPUR > BHITAURA" />
 
             </LinearLayout>
 
@@ -269,12 +297,11 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
-            <!-- Status Section -->
             <!-- Status Section Header -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="📊 Upload Status"
+                android:text="Upload Status"
                 android:textColor="#1E2A38"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -477,6 +504,7 @@
                         tools:text="No" />
                 </LinearLayout>
             </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -504,6 +532,7 @@
                     android:textStyle="bold"
                     tools:text="No" />
             </LinearLayout>
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
@@ -513,77 +542,77 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-
                 android:background="#F0F0F0" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="🏷 Enterprise Category"
+                android:text="Enterprise Category"
                 android:textColor="#1E2A38"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:paddingBottom="8dp" />
-           <LinearLayout
-               android:layout_width="match_parent"
-               android:layout_height="wrap_content"
-               android:orientation="horizontal"
-               android:gravity="center"
-               android:weightSum="2">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_status_chip"
-                android:padding="8dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Category"
-                    android:textColor="#94A3B8"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvEnterpriseCategory"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Others"
-                    android:textColor="#1E2A38"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
 
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:weightSum="2">
 
-                android:background="@drawable/bg_status_chip"
-                android:padding="8dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="Approval Status"
-                    android:textColor="#94A3B8"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_status_chip"
+                    android:padding="8dp">
 
-                <TextView
-                    android:id="@+id/tvApprovalStatus"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Category"
+                        android:textColor="#94A3B8"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvEnterpriseCategory"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Others"
+                        android:textColor="#1E2A38"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="Pending"
-                    android:textColor="#FF9800"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_status_chip"
+                    android:padding="8dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Approval Status"
+                        android:textColor="#94A3B8"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvApprovalStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Pending"
+                        android:textColor="#FF9800"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
-           </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -610,13 +639,14 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
-            <!-- ── Action Buttons ─────────────────────────────────── -->
+
 
             <!-- Row 1: Upload Data + Upload Image -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
+                android:layout_marginTop="8dp"
                 android:layout_marginBottom="6dp">
 
                 <com.google.android.material.button.MaterialButton
@@ -655,54 +685,26 @@
 
             </LinearLayout>
 
-            <!-- Row 2: Edit Data + More Info -->
-            <LinearLayout
+            <!-- Row 2: Edit Data (full width - More Info moved to top) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditData"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="6dp">
+                android:layout_height="48dp"
+                android:layout_marginBottom="6dp"
+                android:text="Edit Data"
+                android:textSize="12sp"
+                android:textColor="#7C3AED"
+                android:textStyle="bold"
+                app:backgroundTint="#F3F0FF"
+                app:cornerRadius="10dp"
+                app:strokeColor="#7C3AED"
+                app:strokeWidth="1dp"
+                app:icon="@android:drawable/ic_menu_edit"
+                app:iconTint="#7C3AED"
+                app:iconSize="14dp"
+                app:iconPadding="4dp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEditData"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    android:text="Edit Data"
-                    android:textSize="12sp"
-                    android:textColor="#7C3AED"
-                    android:textStyle="bold"
-                    app:backgroundTint="#F3F0FF"
-                    app:cornerRadius="10dp"
-                    app:strokeColor="#7C3AED"
-                    app:strokeWidth="1dp"
-                    app:icon="@android:drawable/ic_menu_edit"
-                    app:iconTint="#7C3AED"
-                    app:iconSize="14dp"
-                    app:iconPadding="4dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnMoreInfo"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:text="More Info"
-                    android:textSize="12sp"
-                    android:textColor="#1E40AF"
-                    android:textStyle="bold"
-                    app:backgroundTint="#EFF6FF"
-                    app:cornerRadius="10dp"
-                    app:strokeColor="#1E40AF"
-                    app:strokeWidth="1dp"
-                    app:icon="@android:drawable/ic_menu_info_details"
-                    app:iconTint="#1E40AF"
-                    app:iconSize="14dp"
-                    app:iconPadding="4dp" />
-
-            </LinearLayout>
-
-            <!-- Row 3: Delete Button — full width red -->
+            <!-- Row 3: Delete Button - full width red -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/deleteRecord"
                 android:layout_width="match_parent"

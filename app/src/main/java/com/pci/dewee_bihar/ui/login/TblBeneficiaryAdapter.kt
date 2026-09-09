@@ -181,11 +181,14 @@ class TblBeneficiaryAdapter(
 
                                         if (dataResponse.isSuccessful) {
                                             val responseBody = dataResponse.body()
-                                            responseBody?.let {
+                                            if (responseBody != null) {
                                                 val tableResponse = Gson().fromJson(
-                                                    it.message, TableResponse::class.java
+                                                    responseBody.message, TableResponse::class.java
                                                 )
+
                                                 if (tableResponse.table.isNotEmpty() && tableResponse.table[0].retValue == "Success") {
+
+                                                    progressDialog.dismiss()
 
                                                     Toast.makeText(
                                                         beneficiaryList1,
@@ -200,8 +203,7 @@ class TblBeneficiaryAdapter(
                                                     }
                                                     // ✅ Mark data as exported
                                                     beneficiary.isExported = 1
-                                                    binding.tvDataExported.text =
-                                                        "Data Exported: Yes"
+                                                    binding.tvDataExported.text = "Data Exported: Yes"
                                                     binding.tvDataExported.setTextColor(
                                                         ContextCompat.getColor(
                                                             beneficiaryList1, R.color.green
@@ -217,29 +219,43 @@ class TblBeneficiaryAdapter(
                                                     )
 
                                                 } else {
+                                                    // ✅ Show the actual error/reason from the server
+                                                    val errorMsg = if (tableResponse.table.isNotEmpty()) {
+                                                        tableResponse.table[0].retValue
+                                                    } else {
+                                                        "Data upload failed!"
+                                                    }
+
+                                                    progressDialog.dismiss()
                                                     Toast.makeText(
                                                         beneficiaryList1,
-                                                        "Data upload failed!",
-                                                        Toast.LENGTH_SHORT
+                                                        errorMsg,
+                                                        Toast.LENGTH_LONG
                                                     ).show()
-                                                    progressDialog.dismiss()
                                                 }
+                                            } else {
+                                                progressDialog.dismiss()
+                                                Toast.makeText(
+                                                    beneficiaryList1,
+                                                    "Empty response from server",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
                                             }
                                         } else {
+                                            progressDialog.dismiss()
                                             Toast.makeText(
                                                 beneficiaryList1,
                                                 "Failed to upload data",
                                                 Toast.LENGTH_SHORT
                                             ).show()
-                                            progressDialog.dismiss()
                                         }
                                     } catch (e: Exception) {
+                                        progressDialog.dismiss()
                                         Toast.makeText(
                                             beneficiaryList1,
                                             "Error: ${e.message}",
                                             Toast.LENGTH_SHORT
                                         ).show()
-                                        progressDialog.dismiss()
                                     }
                                 }
                             } else {
