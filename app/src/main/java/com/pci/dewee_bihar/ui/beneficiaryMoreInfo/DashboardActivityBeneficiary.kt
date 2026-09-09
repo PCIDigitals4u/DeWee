@@ -288,7 +288,7 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
                     // SHGMember is NOT 1: skip credit profile check, open installation directly
 //                    openInstallationForm(beneficiaryId)
                     if (energyData != null) {
-                        startInstallationForm(beneficiaryId)
+                        openInstallationForm(beneficiaryId)
                     } else {
                         Toast.makeText(
                             this@DashboardActivityBeneficiary,

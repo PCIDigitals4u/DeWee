@@ -96,8 +96,8 @@ class TblBeneficiaryActivity : AppCompatActivity() {
             filterVisible = !filterVisible
         }
         binding.fabAdd.setOnClickListener {
-//            startActivity(Intent(this, FormActitvity::class.java))
-            startActivity(Intent(this, FormComposeActivity::class.java))
+            startActivity(Intent(this, FormActitvity::class.java))
+//            startActivity(Intent(this, FormComposeActivity::class.java))
         }
 
         binding.backB.setOnClickListener {
