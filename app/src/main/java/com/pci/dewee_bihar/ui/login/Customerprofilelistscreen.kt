@@ -69,6 +69,11 @@ private val PendingAmber = Color(0xFFC97A2B)
 private val PendingAmberBg = Color(0xFFF7E9D6)
 private val DangerRed = Color(0xFFB3413A)
 
+// Location chip accent — a soft teal-tinted "place" tag distinct from the
+// sync-status colors, so District/Block/Panchayat reads as geography, not status.
+private val LocationChipBg = Color(0xFFEAF1EF)
+private val LocationChipFg = Color(0xFF2E6E5F)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerProfileListScreen(
@@ -94,7 +99,9 @@ fun CustomerProfileListScreen(
     var pendingDeleteUuid by remember { mutableStateOf<String?>(null) }
     var isErrorSnackbar by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }        // 👈 naya
-
+    val districtNameMap by viewModel.districtNameMap.collectAsState()
+    val blockNameMap by viewModel.blockNameMap.collectAsState()
+    val panchayatNameMap by viewModel.panchayatNameMap.collectAsState()
     // Message aate hi Snackbar dikhao, fir clear kar do
     LaunchedEffect(uploadEvent) {
         val event = uploadEvent
@@ -187,6 +194,9 @@ fun CustomerProfileListScreen(
                             items(profiles, key = { it.uuid }) { profile ->
                                 CustomerProfileCard(
                                     profile = profile,
+                                    districtName = districtNameMap[profile.DistrictId] ?: "District ${profile.DistrictId}",
+                                    blockName = blockNameMap[profile.BlockId] ?: "Block ${profile.BlockId}",
+                                    panchayatName = panchayatNameMap[profile.PanchayatId] ?: "Panchayat ${profile.PanchayatId}",
                                     isUploading = uploadingUuids.contains(profile.uuid),
                                     onClick = { onItemClick(profile) },
                                     onEditClick = { onEditClick(profile) },
@@ -355,6 +365,9 @@ private fun EmptyState(modifier: Modifier = Modifier) {
 @Composable
 private fun CustomerProfileCard(
     profile: CustomerProfileEntity,
+    districtName: String,     // 👈 naya
+    blockName: String,        // 👈 naya
+    panchayatName: String,
     isUploading: Boolean,
     onClick: () -> Unit,
     onEditClick: () -> Unit,
@@ -416,6 +429,15 @@ private fun CustomerProfileCard(
             Spacer(modifier = Modifier.height(4.dp))
             InfoRow(icon = Icons.Filled.LocationOn, text = "${profile.VillageWard} · PIN ${profile.PinCode}")
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // ---- District / Block / Panchayat — shown as small location chips ----
+            LocationChipRow(
+                districtName = districtName,
+                blockName = blockName,
+                panchayatName = panchayatName
+            )
+
             // ---- Expanded details: Aadhaar, PAN, email, DOB, gender, address, SHG info ----
             AnimatedVisibility(
                 visible = expanded,
@@ -423,8 +445,7 @@ private fun CustomerProfileCard(
                 exit = shrinkVertically() + fadeOut()
             ) {
                 Column {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     if (!profile.PANNumber.isNullOrBlank()) {
                         InfoRow(icon = Icons.Filled.Badge, text = "PAN: ${profile.PANNumber}")
                         Spacer(modifier = Modifier.height(4.dp))
@@ -595,6 +616,73 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text:
         Icon(icon, contentDescription = null, tint = SubInkText, modifier = Modifier.size(14.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(text, fontSize = 13.sp, color = SubInkText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Location chips — District / Block / Panchayat, wrapped in a scroll-free
+// row of small pills so the card stays readable even on narrow screens.
+// Currently shows raw IDs (entity only stores Int ids); swap the label
+// builder for a name lookup once District/Block/Panchayat name maps are
+// available from the repository.
+// ---------------------------------------------------------------------------
+@Composable
+private fun LocationChipRow(districtName: String, blockName: String, panchayatName: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        // District + Block share the row — usually short names
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            LocationChip(label = "Dist", value = districtName, modifier = Modifier.weight(1f))
+            LocationChip(label = "Block", value = blockName, modifier = Modifier.weight(1f))
+        }
+
+        // Panchayat gets the full width — names here tend to run longer
+        LocationChip(
+            label = "Panchayat",
+            value = panchayatName,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun LocationChip(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(LocationChipBg)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Filled.LocationOn,
+            contentDescription = null,
+            tint = LocationChipFg,
+            modifier = Modifier.size(11.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(
+                label,
+                fontSize = 9.sp,
+                color = LocationChipFg.copy(alpha = 0.75f),
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+            Text(
+                value,
+                fontSize = 12.sp,
+                color = LocationChipFg,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,                          // 👈 1 se 2 kiya
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

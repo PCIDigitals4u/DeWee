@@ -67,6 +67,12 @@ private val PendingAmber = Color(0xFFC97A2B)
 private val PendingAmberBg = Color(0xFFF7E9D6)
 private val DangerRed = Color(0xFFB3413A)
 
+// NEW: colors for the District/Block/Panchayat chips (mint pill + teal text,
+// matching the screenshot).
+private val ChipBg = Color(0xFFE3F1EA)
+private val ChipLabel = Color(0xFF5E8B78)
+private val ChipValue = Color(0xFF0F6B5C)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JeevikaStaffListScreen(
@@ -88,6 +94,7 @@ fun JeevikaStaffListScreen(
     val isLoading by viewModel.isLoadingList.collectAsState()
     val isUploading by viewModel.isBulkUploading.collectAsState()
     val uploadingUuids by viewModel.uploadingUuids.collectAsState()
+    val locationNames by viewModel.profileLocationNames.collectAsState()
 
     val uploadMessage by viewModel.uploadMessage.collectAsState()
 
@@ -196,6 +203,8 @@ fun JeevikaStaffListScreen(
                             items(profiles, key = { it.uuid }) { profile ->
                                 JeevikaProfileCard(
                                     profile = profile,
+                                    locationNames = locationNames[profile.uuid]
+                                        ?: JeevikaStaffFormViewModel.ProfileLocationNames(),
                                     isUploading = uploadingUuids.contains(profile.uuid),
                                     onEditClick = { onEditClick(profile) },
                                     onDeleteClick = { pendingDeleteUuid = profile.uuid },
@@ -238,6 +247,7 @@ private fun StatItem(label: String, value: Int, color: Color) {
 @Composable
 private fun JeevikaProfileCard(
     profile: CustomerProfileEntity,
+    locationNames: JeevikaStaffFormViewModel.ProfileLocationNames,
     isUploading: Boolean,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
@@ -246,6 +256,10 @@ private fun JeevikaProfileCard(
     val isSynced = profile.isExported == 1
     val accent = if (isSynced) SyncedGreen else PendingAmber
     var expanded by remember { mutableStateOf(false) }
+
+    val hasDist = locationNames.districtName.isNotBlank()
+    val hasBlock = locationNames.blockName.isNotBlank()
+    val hasGp = locationNames.gpName.isNotBlank()
 
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg)
@@ -273,6 +287,40 @@ private fun JeevikaProfileCard(
             InfoRow(icon = Icons.Filled.LocationOn, text = "${profile.VillageWard} · PIN ${profile.PinCode}")
             Spacer(modifier = Modifier.height(4.dp))
             InfoRow(icon = Icons.Filled.Work, text = "${profile.designation} · ${profile.BlockSPMUBPCU}")
+
+            // ---- District / Block / Panchayat chips (matches the mint-pill
+            // design: Dist + Block side by side, Panchayat below spanning
+            // full width). Only shown once names are resolved. ----
+            if (hasDist || hasBlock || hasGp) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (hasDist || hasBlock) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (hasDist) {
+                                LocationChip(
+                                    label = "Dist",
+                                    value = locationNames.districtName,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (hasBlock) {
+                                LocationChip(
+                                    label = "Block",
+                                    value = locationNames.blockName,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                    if (hasGp) {
+                        LocationChip(
+                            label = "Panchayat",
+                            value = locationNames.gpName,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
 
             // ---- Expanded details: employee/posting info + customer extras ----
             AnimatedVisibility(
@@ -405,6 +453,46 @@ private fun JeevikaProfileCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Small mint-green pill used for Dist / Block / Panchayat, matching the
+ * reference screenshot: a location-pin icon + small muted label on the
+ * first line, bold value on the second line.
+ */
+@Composable
+private fun LocationChip(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(ChipBg)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Icon(
+            Icons.Filled.LocationOn,
+            contentDescription = null,
+            tint = ChipValue,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Column {
+            Text(label, fontSize = 10.sp, color = ChipLabel, fontWeight = FontWeight.Medium)
+            Spacer(modifier = Modifier.height(1.dp))
+            Text(
+                value,
+                fontSize = 12.sp,
+                color = ChipValue,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

@@ -154,22 +154,9 @@ class JeevikaStaffFormViewModel(
     private fun loadStatesFor(target: LocationTarget) {
         viewModelScope.launch {
             try {
-                // BUG FIX (3 - Same State multiple times in dropdown):
-                // repository.getAllStates() was returning duplicate rows
-                // (e.g. from repeated seed/sync inserts on the states table
-                // or an API response with dupes) and they were assigned
-                // straight into `states` with no dedup, so the dropdown
-                // rendered "Bihar", "Bihar", "Bihar"... distinctBy on the PK
-                // collapses those down to one entry per real state. If your
-                // State entity's unique id field isn't StateId_pk, swap it
-                // for the correct one (or use StateName if there's no id).
                 val states = repository.getAllStates().distinctBy { it.StateId_pk }
                 setLocationState(target) { copy(states = states) }
             } catch (e: Exception) {
-                // Previously this had no try/catch — any exception here (DB not
-                // ready, query error, etc.) would silently kill the coroutine
-                // and `states` would stay emptyList() forever with zero visible
-                // error, which matches "dropdown never populates" exactly.
                 _uiState.update { it.copy(error = "Failed to load states: ${e.message}") }
             }
         }
@@ -189,10 +176,6 @@ class JeevikaStaffFormViewModel(
             )
         }
         viewModelScope.launch {
-            // TODO: getDistrictsByState() currently takes no stateId parameter in Repository,
-            // so it cannot truly filter by the selected state yet. Once you add
-            // `getDistrictsByState(stateId: Int)` to the DAO/Repository, pass state.StateId_pk here
-            // (or whatever the actual PK field on State is called).
             val districts = repository.getDistrictsByState()
             setLocationState(target) {
                 copy(districts = districts, isLoadingDistricts = false)
@@ -200,14 +183,6 @@ class JeevikaStaffFormViewModel(
         }
     }
 
-    // BUG FIX (4 - Block dropdown empty the 2nd time "Block" is selected):
-    // Previously, switching AWAY from "Block" (to SPMU/BPCU) cleared
-    // postingLocation.blocks to emptyList() and never refilled it. Since the
-    // District selection doesn't change when the user flips the radio button
-    // back to "Block", onDistrictSelected (the only place that fetched
-    // blocks) never re-fires — so the dropdown stayed empty forever after
-    // the first switch-away. Fix: when switching back to "Block" with a
-    // district already selected and blocks currently empty, re-fetch them.
     fun onEmployeeOfficeLevelChange(v: String) {
         _uiState.update {
             it.copy(
@@ -217,9 +192,6 @@ class JeevikaStaffFormViewModel(
             )
         }
         if (v != "Block") {
-            // Clear any previously-picked Block of Posting the moment the
-            // level moves away from "Block" — SPMU/BPCU staff shouldn't
-            // carry a stale block selection into the payload.
             _uiState.update {
                 it.copy(
                     postingLocation = it.postingLocation.copy(
@@ -271,7 +243,6 @@ class JeevikaStaffFormViewModel(
                 isLoadingGps = target == LocationTarget.CUSTOMER
             )
         }
-        // GP is only relevant for the Customer Profile section (per the form).
         if (target == LocationTarget.CUSTOMER) {
             viewModelScope.launch {
                 val gps = repository.getGPsByBlock(block.BlockId_pk)
@@ -329,7 +300,6 @@ class JeevikaStaffFormViewModel(
     private fun validate(s: JeevikaStaffFormUiState): List<String> {
         val errors = mutableListOf<String>()
 
-        // ---- Employee Details ----
         if (s.employee.name.isBlank()) errors += "Name of Employee is required"
         if (s.employee.employeeOfficeId.isBlank()) errors += "Employee Office ID is required"
         if (s.employee.dateOfJoining.isBlank()) errors += "Date of Joining is required"
@@ -341,8 +311,6 @@ class JeevikaStaffFormViewModel(
         if (s.employee.employeeOfficeLevel.isBlank()) {
             errors += "Employee Office Level is required"
         } else if (s.employee.employeeOfficeLevel == "Block" && s.postingLocation.selectedBlock == null) {
-            // Only required when level == "Block" — matches the UI, which hides
-            // this field entirely for SPMU/BPCU.
             errors += "Block of Posting is required"
         }
 
@@ -360,14 +328,6 @@ class JeevikaStaffFormViewModel(
 
         if (s.employee.jeevikaOfficeNameAddress.isBlank()) errors += "Jeevika Office Name & Address is required"
 
-        // ---- Customer Profile ----
-        // BUG FIX (2 - Application Date future date not allowed): the actual
-        // date-picker restriction lives in the UI (DatePickerField's
-        // disableFutureDates flag on JeevikaStaffFormScreen.kt), so a user
-        // can no longer pick a future date from the calendar. This is a
-        // server-side-equivalent safety net so a bad value can't sneak
-        // through some other path (e.g. a future edit flow) without being
-        // caught here too.
         if (s.customer.applicationDate.isBlank()) {
             errors += "Application Date is required"
         } else if (isFutureDate(s.customer.applicationDate)) {
@@ -379,31 +339,16 @@ class JeevikaStaffFormViewModel(
         if (s.customer.gender.isBlank()) errors += "Gender is required"
         if (s.customer.relationshipWithEmployee.isBlank()) errors += "Relationship with employee is required"
 
-//        if (s.customer.aadhaarNumber.isBlank()) {
-//            errors += "Aadhaar Number is required"
-//        } else if (s.customer.aadhaarNumber.length != 12 || !s.customer.aadhaarNumber.all { it.isDigit() }) {
-//            errors += "Aadhaar Number must be 12 digits"
-//        }
-        // PAN Number is optional — no check.
-
         if (s.customer.mobileNumber.isBlank()) {
             errors += "Mobile Number is required"
         } else if (s.customer.mobileNumber.length != 10 || !s.customer.mobileNumber.all { it.isDigit() }) {
             errors += "Mobile Number must be 10 digits"
         }
-        // Alternate Mobile Number is optional, but validate its format if the
-        // user did type something in.
         if (s.customer.alternateMobileNumber.isNotBlank() &&
             (s.customer.alternateMobileNumber.length != 10 || !s.customer.alternateMobileNumber.all { it.isDigit() })
         ) {
             errors += "Alternate Mobile Number must be 10 digits"
         }
-
-//        if (s.customer.emailId.isBlank()) {
-//            errors += "Email ID is required"
-//        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(s.customer.emailId).matches()) {
-//            errors += "Email ID is invalid"
-//        }
 
         if (s.customerLocation.selectedState == null) errors += "State is required"
         if (s.customerLocation.selectedDistrict == null) errors += "District is required"
@@ -423,15 +368,9 @@ class JeevikaStaffFormViewModel(
         if (s.customer.longitude.isBlank()) errors += "Longitude is required"
         if (s.customer.location.isBlank()) errors += "Location is required"
 
-        // BUG FIX (1 - PM SGY optional): Registered in PMSGY is a checkbox
-        // with a valid default (false) — no validation needed. The UI label's
-        // stray "*" has been removed (JeevikaStaffFormScreen.kt) so the field
-        // no longer claims to be required when it isn't.
-
         return errors
     }
 
-    /** "dd/MM/yyyy" string is strictly after today -> true. Blank/invalid -> false (let the blank/required check catch it). */
     private fun isFutureDate(ddMmYyyy: String): Boolean = try {
         val parts = ddMmYyyy.split("/")
         val day = parts[0].toInt()
@@ -453,16 +392,12 @@ class JeevikaStaffFormViewModel(
     }
 
     // ---------------------------------------------------------------
-// Save
+    // Save
     fun onSave() {
         val s = _uiState.value
 
         val validationErrors = validate(s)
         if (validationErrors.isNotEmpty()) {
-            // Combined into one message since the field composables on this
-            // screen don't currently take a per-field `error` param — shows via
-            // your existing Snackbar path. First few shown to avoid an
-            // enormous wall of text if many fields are missing at once.
             val message = validationErrors.take(3).joinToString("\n") +
                     if (validationErrors.size > 3) "\n+${validationErrors.size - 3} more" else ""
             _uiState.update { it.copy(error = message) }
@@ -477,17 +412,11 @@ class JeevikaStaffFormViewModel(
                     .find { it.TypeOfRelative == s.customer.relationshipWithEmployee }
                     ?.TypeOfRelativeId_pk ?: 0
 
-                // Computed once and reused below for both `uuid` and
-                // `uuidPostinguuid` — the original code called
-                // `editingUuid ?: UUID.randomUUID().toString()` separately in
-                // two places, which on a NEW save would generate two DIFFERENT
-                // random UUIDs instead of the same one. Fixed here.
                 val rowUuid = editingUuid ?: UUID.randomUUID().toString()
 
                 val entity = CustomerProfileEntity(
                     uuid = rowUuid,
 
-                    // ---- Employee / Posting (merged into CustomerProfileEntity) ----
                     nameofEmployee = s.employee.name,
                     employeeOfficeId = s.employee.employeeOfficeId,
                     doj = toIsoDate(s.employee.dateOfJoining),
@@ -502,7 +431,6 @@ class JeevikaStaffFormViewModel(
                     officeAddress = s.employee.jeevikaOfficeNameAddress,
                     uuidPostinguuid = rowUuid,
 
-                    // ---- Customer Profile ----
                     CustomerId = "00000000-0000-0000-0000-000000000000",
                     ApplicationDate = toIsoDate(s.customer.applicationDate),
                     StateId = s.customerLocation.selectedState?.StateId_pk ?: 0,
@@ -521,10 +449,10 @@ class JeevikaStaffFormViewModel(
                     MobileNumber = s.customer.mobileNumber,
                     AlternateMobileNumber = s.customer.alternateMobileNumber.ifBlank { null },
                     EmailId = s.customer.emailId,
-                    TypeOfProgramId = 2, // TODO: wire to a real selector if this varies
+                    TypeOfProgramId = 2,
                     TypeOfRelative = relationshipId,
-                    Other_TypeOfRelative = s.customer.otherTypeOfRelative,   // null unless "Other" is picked and text typed,
-                    IsSHGMember = false, // TODO: wire up if this screen gets an SHG toggle
+                    Other_TypeOfRelative = s.customer.otherTypeOfRelative,
+                    IsSHGMember = false,
                     SHGName = null,
                     MemberName = null,
                     VOName = null,
@@ -534,7 +462,7 @@ class JeevikaStaffFormViewModel(
                     Latitude = s.customer.latitude,
                     Longitude = s.customer.longitude,
                     Location = s.customer.location,
-                    ProgramBFYId = 0, // TODO: wire to a real selector
+                    ProgramBFYId = 0,
 
                     CreatedBy = Prefs.getString("userId"),
                     SysDate = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(java.util.Date()),
@@ -555,7 +483,6 @@ class JeevikaStaffFormViewModel(
         editingUuid = entity.uuid
 
         viewModelScope.launch {
-            // --- Posting location: State -> District -> (Block, only if "Block" level) ---
             val allStates = repository.getAllStates().distinctBy { it.StateId_pk }
             val postingState = allStates.find { it.StateId_pk == entity.stateOfPostingId }
             val postingDistricts = if (postingState != null) repository.getDistrictsByState() else emptyList()
@@ -564,7 +491,6 @@ class JeevikaStaffFormViewModel(
                 repository.getBlocksByDistrict(postingDistrict.DistrictId_pk) else emptyList()
             val postingBlock = postingBlocks.find { it.BlockId_pk == entity.blockOfPostingId }
 
-            // --- Customer location: State -> District -> Block -> GP ---
             val customerState = allStates.find { it.StateId_pk == entity.StateId }
             val customerDistricts = if (customerState != null) repository.getDistrictsByState() else emptyList()
             val customerDistrict = customerDistricts.find { it.DistrictId_pk == entity.DistrictId }
@@ -580,10 +506,6 @@ class JeevikaStaffFormViewModel(
             _uiState.update {
                 it.copy(
                     employee = it.employee.copy(
-                        // All of these are nullable on the merged CustomerProfileEntity
-                        // now (a record saved without employee context has them null),
-                        // so fall back to blank/false rather than crashing on a
-                        // non-null assignment.
                         name = entity.nameofEmployee ?: "",
                         employeeOfficeId = entity.employeeOfficeId ?: "",
                         dateOfJoining = entity.doj?.let { doj -> fromIsoDate(doj) } ?: "",
@@ -641,12 +563,6 @@ class JeevikaStaffFormViewModel(
     fun resetForNewEntry() {
         editingUuid = null
         _uiState.update { current ->
-            // Was: _uiState.value = JeevikaStaffFormUiState() — that wiped
-            // postingLocation/customerLocation back to LocationPickerState()'s
-            // default (empty `states` list too), permanently losing whatever
-            // init { loadStatesFor(...) } had just fetched, since nothing
-            // reloads states after this point. Preserving `states` here while
-            // still clearing selections/downstream lists like a real reset should.
             JeevikaStaffFormUiState(
                 postingLocation = current.postingLocation.copy(
                     selectedState = null,
@@ -656,7 +572,6 @@ class JeevikaStaffFormViewModel(
                     districts = emptyList(),
                     blocks = emptyList(),
                     gps = emptyList()
-                    // states intentionally kept as-is
                 ),
                 customerLocation = current.customerLocation.copy(
                     selectedState = null,
@@ -666,14 +581,13 @@ class JeevikaStaffFormViewModel(
                     districts = emptyList(),
                     blocks = emptyList(),
                     gps = emptyList()
-                    // states intentionally kept as-is
                 )
             )
         }
     }
     // ----------------------------------------------------------------------
-// 5. List support — same shape as CustomerProfileViewModel's list additions.
-// ----------------------------------------------------------------------
+    // 5. List support — same shape as CustomerProfileViewModel's list additions.
+    // ----------------------------------------------------------------------
     private val _profiles = MutableStateFlow<List<CustomerProfileEntity>>(emptyList())
     val profiles: StateFlow<List<CustomerProfileEntity>> = _profiles.asStateFlow()
 
@@ -685,15 +599,68 @@ class JeevikaStaffFormViewModel(
 
     private val _isBulkUploading = MutableStateFlow(false)
     val isBulkUploading: StateFlow<Boolean> = _isBulkUploading.asStateFlow()
+
+    // ---------------------------------------------------------------
+    // NEW: District / Block / GP name lookup for the list screen.
+    // The list only stores DistrictId/BlockId/PanchayatId as raw ints on
+    // CustomerProfileEntity, so we resolve them to display names here,
+    // once per loadProfiles() call, and cache the district->blocks and
+    // block->gps lookups so we don't refetch the same one repeatedly.
+    // ---------------------------------------------------------------
+    data class ProfileLocationNames(
+        val districtName: String = "",
+        val blockName: String = "",
+        val gpName: String = ""
+    )
+
+    private val _profileLocationNames = MutableStateFlow<Map<String, ProfileLocationNames>>(emptyMap())
+    val profileLocationNames: StateFlow<Map<String, ProfileLocationNames>> = _profileLocationNames.asStateFlow()
+
+    private suspend fun resolveLocationNames(
+        list: List<CustomerProfileEntity>
+    ): Map<String, ProfileLocationNames> {
+        // getDistrictsByState() currently returns all districts unfiltered
+        // (same limitation noted on onStateSelected), so one call covers
+        // every entity regardless of which state it belongs to.
+        val allDistricts = repository.getDistrictsByState()
+        val districtNameById = allDistricts.associateBy({ it.DistrictId_pk }, { it.DistrictName })
+
+        val blocksByDistrict = mutableMapOf<Int, List<Block>>()
+        val gpsByBlock = mutableMapOf<Int, List<GP>>()
+
+        val result = mutableMapOf<String, ProfileLocationNames>()
+
+        for (p in list) {
+            val districtName = districtNameById[p.DistrictId] ?: ""
+
+            val blocks = blocksByDistrict.getOrPut(p.DistrictId) {
+                repository.getBlocksByDistrict(p.DistrictId)
+            }
+            val blockName = blocks.find { it.BlockId_pk == p.BlockId }?.BlockName ?: ""
+
+            val gps = gpsByBlock.getOrPut(p.BlockId) {
+                repository.getGPsByBlock(p.BlockId)
+            }
+            val gpName = gps.find { it.GPId_pk == p.PanchayatId }?.GPName ?: ""
+
+            result[p.uuid] = ProfileLocationNames(
+                districtName = districtName,
+                blockName = blockName,
+                gpName = gpName
+            )
+        }
+
+        return result
+    }
+
     fun loadProfiles(programBFYId: Int) {
         viewModelScope.launch {
             _isLoadingList.value = true
             try {
-                // getAllJeevikaProfiles() no longer exists — Jeevika records now
-                // live in the same customer_profile table as Customer records,
-                // distinguished only by ProgramBFYId (2 = Jeevika).
                 val all = repository.getAllCustomerProfiles(programBFYId)
                 _profiles.value = all
+                // Resolve District/Block/GP names for display in the list.
+                _profileLocationNames.value = resolveLocationNames(all)
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message ?: "Failed to load profiles") }
             } finally {
@@ -728,24 +695,18 @@ class JeevikaStaffFormViewModel(
             val result = repository.uploadJeevikaData(profile)
             result.onSuccess { apiResponse ->
                 repository.updateIsExportedCustomerProfile(uuid, exported = 1)
-                // Persist the server-assigned CustomerId too, same as onSaveClicked does.
                 apiResponse.CustomerId?.let { serverCustomerId ->
                     repository.updateCustomerIdForProfile(uuid, serverCustomerId)
                 }
 
-                // 🔔 NEW: success message
                 _uploadMessage.value = "Profile uploaded successfully"
 
             }.onFailure { e ->
-                // Rethrow so the outer catch below records it in `errors` — keeps
-                // both success and failure paths going through one place.
                 throw e
             }
         } catch (e: Exception) {
             val message = e.message ?: "Upload failed for $uuid"
 
-            // 🔔 NEW: failure message (same text also kept in error state,
-            // in case something else in the UI still reads uiState.error)
             _uploadMessage.value = message
             _uiState.update { it.copy(error = message) }
         }
@@ -767,6 +728,7 @@ class JeevikaStaffFormViewModel(
             try {
                 repository.deleteCustomerProfile(uuid)
                 _profiles.update { list -> list.filterNot { it.uuid == uuid } }
+                _profileLocationNames.update { it - uuid }
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message ?: "Delete failed") }
                 loadProfiles(2)

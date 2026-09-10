@@ -109,7 +109,14 @@ class CustomerProfileViewModel(
 
     private val _uploadEvent = MutableStateFlow<UploadEvent?>(null)
     val uploadEvent: StateFlow<UploadEvent?> = _uploadEvent.asStateFlow()
+    private val _districtNameMap = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val districtNameMap: StateFlow<Map<Int, String>> = _districtNameMap.asStateFlow()
 
+    private val _blockNameMap = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val blockNameMap: StateFlow<Map<Int, String>> = _blockNameMap.asStateFlow()
+
+    private val _panchayatNameMap = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val panchayatNameMap: StateFlow<Map<Int, String>> = _panchayatNameMap.asStateFlow()
     fun consumeUploadEvent() {
         _uploadEvent.value = null
     }
@@ -121,12 +128,52 @@ class CustomerProfileViewModel(
                 // e.g. repository.getAllCustomerProfiles() returning List<CustomerProfileEntity>
                 val all = repository.getAllCustomerProfiles(programBFYId)
                 _profiles.value = all
+                loadLocationNames(all)
             } catch (e: Exception) {
                 // Keep previous list on failure rather than wiping the screen;
                 // surface the error via uiState if you want a visible message.
                 update { it.copy(errors = mapOf("general" to (e.message ?: "Failed to load profiles"))) }
             } finally {
                 _isLoading.value = false
+            }
+        }
+    }
+    private fun loadLocationNames(profiles: List<CustomerProfileEntity>) {
+        if (profiles.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                // ---- District names ----
+                val allDistricts = repository.getDistrictsByState()
+                _districtNameMap.value = allDistricts.associate {
+                    it.DistrictId_pk to it.DistrictName   // 👈 field name confirm kar lena
+                }
+
+                // ---- Block names: distinct DistrictId per profile ----
+                val blockMap = mutableMapOf<Int, String>()
+                profiles.map { it.DistrictId }.distinct().forEach { districtId ->
+                    try {
+                        repository.getBlocksByDistrict(districtId).forEach { block ->
+                            blockMap[block.BlockId_pk] = block.BlockName   // 👈 field name confirm kar lena
+                        }
+                    } catch (_: Exception) {
+                        // ek district fail ho to baaki resolve hote rahein
+                    }
+                }
+                _blockNameMap.value = blockMap
+
+                // ---- Panchayat names: distinct BlockId per profile ----
+                val gpMap = mutableMapOf<Int, String>()
+                profiles.map { it.BlockId }.distinct().forEach { blockId ->
+                    try {
+                        repository.getGPsByBlock(blockId).forEach { gp ->
+                            gpMap[gp.GPId_pk] = gp.GPName   // 👈 field name confirm kar lena
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+                _panchayatNameMap.value = gpMap
+            } catch (e: Exception) {
+                // Naam resolve fail ho bhi jaaye to list screen IDs par gracefully fallback karega
             }
         }
     }
