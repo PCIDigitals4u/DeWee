@@ -282,7 +282,10 @@ private fun JeevikaProfileCard(
             HorizontalDivider(color = HairlineGrey, thickness = 1.dp)
             Spacer(modifier = Modifier.height(10.dp))
 
-            InfoRow(icon = Icons.Filled.Phone, text = profile.MobileNumber)
+            InfoRow(
+                icon = Icons.Filled.Phone,
+                text = maskMobileNumberJeevika(profile.MobileNumber)
+            )
             Spacer(modifier = Modifier.height(4.dp))
             InfoRow(icon = Icons.Filled.LocationOn, text = "${profile.VillageWard} · PIN ${profile.PinCode}")
             Spacer(modifier = Modifier.height(4.dp))
@@ -341,7 +344,10 @@ private fun JeevikaProfileCard(
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                     if (!profile.officialMobileNo.isNullOrBlank()) {
-                        InfoRow(icon = Icons.Filled.Phone, text = "Official: ${profile.officialMobileNo}")
+                        InfoRow(
+                            icon = Icons.Filled.Phone,
+                            text = "Official: ${maskMobileNumberJeevika(profile.officialMobileNo)}"
+                        )
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                     if (!profile.officialEmailId.isNullOrBlank()) {
@@ -501,6 +507,19 @@ private fun LocationChip(
 private fun maskAadhaar(aadhaar: String): String {
     if (aadhaar.length < 4) return aadhaar
     return "XXXX-XXXX-" + aadhaar.takeLast(4)
+}
+fun maskMobileNumberJeevika(number: String?): String {
+    if (number.isNullOrBlank()) return ""
+
+    val digitsOnly = number.filter { it.isDigit() }
+
+    return if (digitsOnly.length <= 4) {
+        digitsOnly // agar 4 ya usse kam digits hain, mask karne ki zaroorat nahi
+    } else {
+        val lastFour = digitsOnly.takeLast(4)
+        val maskedPart = "X".repeat(digitsOnly.length - 4)
+        "$maskedPart$lastFour"
+    }
 }
 
 @Composable

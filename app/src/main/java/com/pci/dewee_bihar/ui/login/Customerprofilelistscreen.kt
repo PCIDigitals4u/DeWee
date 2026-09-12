@@ -425,7 +425,10 @@ private fun CustomerProfileCard(
             HorizontalDivider(color = HairlineGrey, thickness = 1.dp)
             Spacer(modifier = Modifier.height(10.dp))
 
-            InfoRow(icon = Icons.Filled.Phone, text = profile.MobileNumber)
+            InfoRow(
+                icon = Icons.Filled.Phone,
+                text = maskMobileNumber(profile.MobileNumber)
+            )
             Spacer(modifier = Modifier.height(4.dp))
             InfoRow(icon = Icons.Filled.LocationOn, text = "${profile.VillageWard} · PIN ${profile.PinCode}")
 
@@ -455,7 +458,12 @@ private fun CustomerProfileCard(
                     InfoRow(icon = Icons.Filled.Wc, text = "${profile.Gender} · DOB ${profile.DOB}")
                     if (!profile.AlternateMobileNumber.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        InfoRow(icon = Icons.Filled.Phone, text = "Alt: ${profile.AlternateMobileNumber}")
+                        InfoRow(
+                            icon = Icons.Filled.Phone,
+                            text = profile.AlternateMobileNumber?.takeIf { it.isNotBlank() }
+                                ?.let { "Alt: ${maskMobileNumber(it)}" }
+                                ?: "Alt: Not available"
+                        )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     InfoRow(icon = Icons.Filled.Home, text = profile.SiteAddress)
@@ -589,6 +597,19 @@ private fun maskAadhaar(aadhaar: String): String {
     if (aadhaar.length < 4) return aadhaar
     return "XXXX-XXXX-" + aadhaar.takeLast(4)
 }
+fun maskMobileNumber(number: String?): String {
+    if (number.isNullOrBlank()) return ""
+
+    val digitsOnly = number.filter { it.isDigit() }
+
+    return if (digitsOnly.length <= 4) {
+        digitsOnly // agar 4 ya usse kam digits hain, mask karne ki zaroorat nahi
+    } else {
+        val lastFour = digitsOnly.takeLast(4)
+        val maskedPart = "X".repeat(digitsOnly.length - 4)
+        "$maskedPart$lastFour"
+    }
+}
 
 @Composable
 private fun InitialsAvatar(name: String, color: Color) {
@@ -649,6 +670,7 @@ private fun LocationChipRow(districtName: String, blockName: String, panchayatNa
         )
     }
 }
+
 
 @Composable
 private fun LocationChip(label: String, value: String, modifier: Modifier = Modifier) {

@@ -1,13 +1,19 @@
 package com.pci.dewee_bihar.ui.login
 
 import android.app.Application
+import android.content.ContentValues
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import com.google.gson.Gson
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pixplicity.easyprefs.library.Prefs
@@ -16,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.UUID
@@ -190,7 +197,7 @@ class CustomerProfileViewModel(
             }
         }
     }
-    private suspend fun uploadOne(uuid: String) {
+   /* private suspend fun uploadOne(uuid: String) {
         try {
             val profile = repository.getCustomerProfileByUuid(uuid)
                 ?: throw Exception("No local record found for $uuid")
@@ -210,6 +217,70 @@ class CustomerProfileViewModel(
             val msg = e.message ?: "Upload failed for $uuid"
             update { it.copy(errors = mapOf("general" to msg)) }
             _uploadEvent.value = UploadEvent.Failure(msg)
+        }
+    }*/
+   private suspend fun uploadOne(uuid: String) {
+       var profile: CustomerProfileEntity? = null
+       try {
+           profile = repository.getCustomerProfileByUuid(uuid)
+               ?: throw Exception("No local record found for $uuid")
+
+           val result = repository.uploadJeevikaData(profile)
+
+           result.onSuccess { apiResponse ->
+               repository.updateIsExportedCustomerProfile(uuid, exported = 1)
+               apiResponse.CustomerId?.let { serverCustomerId ->
+                   repository.updateCustomerIdForProfile(uuid, serverCustomerId)
+               }
+               _uploadEvent.value = UploadEvent.Success("Profile uploaded successfully")
+           }.onFailure { e ->
+               throw e
+           }
+       } catch (e: Exception) {
+           val msg = e.message ?: "Upload failed for $uuid"
+
+           // Fail hone par JSON local Downloads folder me save karo
+           profile?.let {
+               val json = Gson().toJson(it) // apni JSON lib ke hisaab se adjust karna
+               saveTextLocally(json, "failed_upload_$uuid.json")
+           }
+
+           update { it.copy(errors = mapOf("general" to msg)) }
+           _uploadEvent.value = UploadEvent.Failure(msg)
+       }
+   }
+    private fun saveTextLocally(textData: String, fileName: String) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // ✅ Scoped Storage - Save in Downloads Folder (Android 10+)
+                val contentValues = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+
+                val uri = application.contentResolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues
+                )
+
+                uri?.let {
+                    application.contentResolver.openOutputStream(it)?.use { outputStream ->
+                        outputStream.write(textData.toByteArray())
+                        outputStream.flush()
+                    }
+                    Log.d("TXT_SAVE", "TXT saved at: $it")
+                } ?: Log.e("TXT_SAVE_ERROR", "Failed to create file")
+            } else {
+                // ✅ Older Android Versions (Below 10)
+                val file = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    fileName
+                )
+                file.writeText(textData, Charsets.UTF_8)
+                Log.d("TXT_SAVE", "TXT saved at: ${file.absolutePath}")
+            }
+        } catch (e: Exception) {
+            Log.e("TXT_SAVE_ERROR", "Error saving TXT: ${e.message}")
         }
     }
     private val _isUploading = MutableStateFlow(false)
