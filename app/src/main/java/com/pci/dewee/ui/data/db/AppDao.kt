@@ -316,7 +316,7 @@ ORDER BY
     suspend fun getBenefisheryNameById(beneficiaryId: String): String
 
     @Query("SELECT * FROM meeting_session_held tb WHERE CLFId_fk = :beneficiaryId")
-    suspend fun getSessionHeldData(beneficiaryId: Int): MeetingSessionHeldEntity
+    suspend fun getSessionHeldData(beneficiaryId: Int): MeetingSessionHeldEntity?
 
     @Query("SELECT * FROM credit_profile ORDER BY recordDateTime DESC")
     suspend fun getAllCreditDataReport(): List<CreditProfileEntity>

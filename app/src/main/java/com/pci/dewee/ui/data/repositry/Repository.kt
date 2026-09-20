@@ -414,7 +414,7 @@ class Repository(
         return db.getDao().getBenefisheryNameById(beneficiaryId)
     }
 
-    suspend fun getSessionHeldData(clfId: String): MeetingSessionHeldEntity {
+    suspend fun getSessionHeldData(clfId: String): MeetingSessionHeldEntity? {
         return db.getDao().getSessionHeldData(clfId.toInt())
     }
 
