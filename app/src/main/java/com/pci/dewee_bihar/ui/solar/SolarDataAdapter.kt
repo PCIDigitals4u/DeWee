@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.pci.dewee_bihar.R
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.utill.Coroutines
+import com.pci.dewee_bihar.utill.maskMobileNumber
 
 class SolarDataAdapter(
     private val activity: SolarListActivity,
@@ -43,7 +44,7 @@ class SolarDataAdapter(
         val item = solarDataList[position]
         holder.tvEnterpriseName.text = item.NameofEnterprise
         holder.tvOwnerName.text = item.NameofOwner
-        holder.tvMobileNo.text = item.PrimaryMobileNo
+        holder.tvMobileNo.text = maskMobileNumber( item.PrimaryMobileNo)
         holder.tvLocation.text = item.Location
 
         if (item.isExported == 1) {

@@ -52,7 +52,7 @@ class TblBeneficiaryAdapter(
             println("yuguffhj" + Gson().toJson(beneficiary))
             binding.tvEnterpriseName.text = beneficiary.NameofEnterprise
             binding.tvOwnerName.text = "Owner: ${beneficiary.NameofEnterpriseOwner}"
-            binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
+            binding.tvMobile.text = "Mobile: ${maskMobileNumber(beneficiary.PrimaryMobileNo)}"
             binding.tvFullLocation.text = "Location: ${beneficiary.Location}"
             binding.tventrydate.text = "Entry Date: ${beneficiary.CreatedOn}"
             if (beneficiary.stateName != null && beneficiary.stateName.isNotEmpty()) {
@@ -381,7 +381,10 @@ class TblBeneficiaryAdapter(
                 beneficiaryList1.startActivity(intent)
             }
             binding.btnEditData.setOnClickListener {
-                val intent = Intent(beneficiaryList1, FormActitvity::class.java)
+               /* val intent = Intent(beneficiaryList1, FormActitvity::class.java)
+                intent.putExtra("EditData", beneficiary)
+                beneficiaryList1.startActivity(intent)*/
+                val intent = Intent(beneficiaryList1, FormComposeActivity::class.java)
                 intent.putExtra("EditData", beneficiary)
                 beneficiaryList1.startActivity(intent)
             }

@@ -25,6 +25,7 @@ import com.pci.dewee_bihar.utill.Coroutines
 import com.pci.dewee_bihar.utill.DialogUtilNew
 import com.pci.dewee_bihar.utill.NetworkUtils
 import com.pci.dewee_bihar.utill.NoInternetException
+import com.pci.dewee_bihar.utill.maskMobileNumber
 import com.pci.dewee_bihar.utill.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -60,9 +61,9 @@ class CLFInfoAdapter(
             tvFirstMeetingDate.text = "First Meeting Date: ${item.clfInfo.FirstMeetingDate}"
             tvSecondMeetingDate.text = "Second Meeting Date: ${item.clfInfo.SecondMeetingDate}"
             tvNameofBMM.text = "BMM Name: ${item.clfInfo.NameofBMM}"
-            tvBMMContactNo.text = "BMM Contact: ${item.clfInfo.BMMContactNo}"
+            tvBMMContactNo.text = "BMM Contact: ${maskMobileNumber(item.clfInfo.BMMContactNo)}"
             tvNameofBookkeeper.text = "Bookkeeper Name: ${item.clfInfo.NameofBookkeeper}"
-            tvBookKeeperContactNo.text = "Bookkeeper Contact: ${item.clfInfo.BookKeeperContactNo}"
+            tvBookKeeperContactNo.text = "Bookkeeper Contact: ${maskMobileNumber(item.clfInfo.BookKeeperContactNo)}"
             tvLocation.text = "Location: ${item.clfInfo.Location}"
             tvDataExported.text =
                 if (item.clfInfo.isExported == 1) "Data Exported: Yes" else "Data Exported: No"

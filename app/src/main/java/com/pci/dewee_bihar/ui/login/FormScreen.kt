@@ -47,6 +47,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
+
 import kotlinx.coroutines.flow.collectLatest
 import java.io.File
 import java.text.DecimalFormat
@@ -332,11 +333,11 @@ fun FormScreen(
 
                     XmlStyleField(
                         "मुख्य मोबाइल नंबर / Primary Mobile Number *", state.primaryMobileNo, state.primaryMobileError,
-                        keyboardType = KeyboardType.Phone, onValueChange = viewModel::onPrimaryMobileChanged
+                        keyboardType = KeyboardType.Phone, maxLength = 10, digitsOnly = true, onValueChange = viewModel::onPrimaryMobileChanged
                     )
                     XmlStyleField(
                         "वैकल्पिक मोबाइल नंबर / Alternate Mobile Number", state.alternateMobileNo, null,
-                        keyboardType = KeyboardType.Phone, onValueChange = viewModel::onAlternateMobileChanged
+                        keyboardType = KeyboardType.Phone,maxLength = 10, digitsOnly = true, onValueChange = viewModel::onAlternateMobileChanged
                     )
 
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(5.dp)) {
@@ -345,13 +346,13 @@ fun FormScreen(
                     }
                     XmlStyleField(
                         "व्हाट्सएप मोबाइल नंबर / WhatsApp Mobile Number", state.whatsAppMobileNo, null,
-                        keyboardType = KeyboardType.Phone, enabled = !state.whatsAppSameAsPrimary,
+                        keyboardType = KeyboardType.Phone, maxLength = 10, digitsOnly = true, enabled = !state.whatsAppSameAsPrimary,
                         onValueChange = viewModel::onWhatsAppMobileChanged
                     )
 
                     XmlStyleField(
                         "पिन कोड / PIN Code *", state.pincode, state.pincodeError,
-                        keyboardType = KeyboardType.Number, onValueChange = viewModel::onPincodeChanged
+                        keyboardType = KeyboardType.Number,maxLength = 5, onValueChange = viewModel::onPincodeChanged
                     )
 
                     Text("व्यवसाय स्थापना की श्रेणी / Category of Business Installation *", fontSize = 18.sp, modifier = Modifier.padding(5.dp))
@@ -671,6 +672,8 @@ private fun XmlStyleField(
     enabled: Boolean = true,
     singleLine: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
+    maxLength: Int? = null,          // NEW
+    digitsOnly: Boolean = false,
     trailingIcon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     onValueChange: ((String) -> Unit)? = null
@@ -692,7 +695,12 @@ private fun XmlStyleField(
 
     OutlinedTextField(
         value = value,
-        onValueChange = { onValueChange?.invoke(it) },
+        onValueChange = { input ->
+            var filtered = input
+            if (digitsOnly) filtered = filtered.filter { it.isDigit() }
+            if (maxLength != null) filtered = filtered.take(maxLength)
+            onValueChange?.invoke(filtered)
+        },
         label = { Text(label) },
         readOnly = readOnly || onClick != null,
         enabled = enabled,

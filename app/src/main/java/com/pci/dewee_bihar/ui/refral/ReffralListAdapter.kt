@@ -28,6 +28,7 @@ import com.pci.dewee_bihar.ui.login.FormActitvity
 
 import com.pci.dewee_bihar.utill.Coroutines
 import com.pci.dewee_bihar.utill.NetworkUtils
+import com.pci.dewee_bihar.utill.maskMobileNumber
 import id.zelory.compressor.Compressor
 import id.zelory.compressor.constraint.quality
 import id.zelory.compressor.constraint.size
@@ -49,7 +50,7 @@ class ReffralListAdapter(
         RecyclerView.ViewHolder(binding.root) {
         fun bind(beneficiary: AddRefferalSaveModel) {
             binding.tvOwnerName.text = "Owner: ${beneficiary.NameofOwner}"
-            binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
+            binding.tvMobile.text = "Mobile: ${maskMobileNumber( beneficiary.PrimaryMobileNo)}"
             binding.tventrydate.text = "Entry Date: ${beneficiary.SynDate}"
             binding.root.setOnClickListener { onItemClick(beneficiary) }
             binding.tvDataExported.text =
