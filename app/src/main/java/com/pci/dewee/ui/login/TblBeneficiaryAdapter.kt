@@ -84,7 +84,9 @@ class TblBeneficiaryAdapter(
             println("yuguffhj" + Gson().toJson(beneficiary))
             binding.tvEnterpriseName.text = beneficiary.NameofEnterprise
             binding.tvOwnerName.text = "Owner: ${beneficiary.NameofEnterpriseOwner}"
-            binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
+//            binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
+            val mobile = beneficiary.PrimaryMobileNo ?: ""
+            binding.tvMobile.text = "Mobile: ${mobile.takeLast(4).padStart(mobile.length, '*')}"
             binding.tvFullLocation.text = " ${beneficiary.Location}"
             binding.tventrydate.text = "Entry Date: ${beneficiary.CreatedOn}"
             if (beneficiary.stateName != null && beneficiary.stateName.isNotEmpty()) {
@@ -402,7 +404,10 @@ class TblBeneficiaryAdapter(
                 beneficiaryList1.startActivity(intent)
             }
             binding.btnEditData.setOnClickListener {
-                val intent = Intent(beneficiaryList1, FormActitvity::class.java)
+//                val intent = Intent(beneficiaryList1, FormActitvity::class.java)
+//                intent.putExtra("EditData", beneficiary)
+//                beneficiaryList1.startActivity(intent)
+                val intent = Intent(beneficiaryList1, FormComposeActivity::class.java)
                 intent.putExtra("EditData", beneficiary)
                 beneficiaryList1.startActivity(intent)
             }
@@ -410,7 +415,8 @@ class TblBeneficiaryAdapter(
                 binding.btnUploadData.visibility = View.VISIBLE
                 binding.deleteRecord.visibility = View.VISIBLE  // Show delete button
                 binding.btnEditData.visibility = View.VISIBLE
-            } else {
+            }
+            else {
                 binding.btnUploadData.visibility = View.GONE
                 binding.deleteRecord.visibility = View.GONE  // Hide delete button
                 binding.btnEditData.visibility = View.GONE

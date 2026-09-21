@@ -45,7 +45,6 @@ import com.pci.dewee.utill.DialogUtil
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.toast
 import com.pixplicity.easyprefs.library.Prefs
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

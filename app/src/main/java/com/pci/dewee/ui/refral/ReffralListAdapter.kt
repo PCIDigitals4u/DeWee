@@ -49,7 +49,8 @@ class ReffralListAdapter(
         RecyclerView.ViewHolder(binding.root) {
         fun bind(beneficiary: AddRefferalSaveModel) {
             binding.tvOwnerName.text = "Owner: ${beneficiary.NameofOwner}"
-            binding.tvMobile.text = "Mobile: ${beneficiary.PrimaryMobileNo}"
+            binding.tvMobile.text =
+                "Mobile: ${maskMobileNumber(beneficiary.PrimaryMobileNo)}"
             binding.tventrydate.text = "Entry Date: ${beneficiary.SynDate}"
             binding.root.setOnClickListener { onItemClick(beneficiary) }
             binding.tvDataExported.text =
@@ -250,7 +251,15 @@ class ReffralListAdapter(
 
         }
     }
+    private fun maskMobileNumber(mobile: String?): String {
+        if (mobile.isNullOrEmpty()) return ""
 
+        return if (mobile.length > 4) {
+            "*".repeat(mobile.length - 4) + mobile.takeLast(4)
+        } else {
+            mobile
+        }
+    }
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding =
             ItemReffralBinding.inflate(LayoutInflater.from(parent.context), parent, false)

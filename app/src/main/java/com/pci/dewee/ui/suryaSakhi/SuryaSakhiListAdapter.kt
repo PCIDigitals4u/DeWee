@@ -29,6 +29,7 @@ import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.DialogUtilNew
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.NoInternetException
+import com.pci.dewee.utill.maskMobileNumber
 import com.pci.dewee.utill.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -63,7 +64,7 @@ class SuryaSakhiListAdapter(
             tvBlockName.text = "Block: ${item.blockName}"
             tvCLFName.text = "GP Name: ${item.gpname}"
             tvNameofBMM.text = "Name: ${item.clfInfo.Name}"
-            tvBMMContactNo.text = "Mobile No.: ${item.clfInfo.PhoneNumber}"
+            tvBMMContactNo.text = "Mobile No.: ${maskMobileNumber(item.clfInfo.PhoneNumber)}"
             tvNameofBookkeeper.text = "Date: ${item.clfInfo.SynDate}"
             tvDataExported.text =
                 if (item.clfInfo.IsExported == 1) "Data Exported: Yes" else "Data Exported: No"

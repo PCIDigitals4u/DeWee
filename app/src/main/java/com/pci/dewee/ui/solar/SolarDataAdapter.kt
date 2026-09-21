@@ -16,6 +16,7 @@ import com.pci.dewee.R
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.refral.ReffralListActivity
 import com.pci.dewee.utill.Coroutines
+import com.pci.dewee.utill.maskMobileNumber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -48,7 +49,7 @@ class SolarDataAdapter(
         val item = solarDataList[position]
         holder.tvEnterpriseName.text = item.NameofEnterprise
         holder.tvOwnerName.text = item.NameofOwner
-        holder.tvMobileNo.text = item.PrimaryMobileNo
+        holder.tvMobileNo.text = maskMobileNumber(item.PrimaryMobileNo)
         holder.tvLocation.text = item.Location
 
         if (item.isExported == 1) {

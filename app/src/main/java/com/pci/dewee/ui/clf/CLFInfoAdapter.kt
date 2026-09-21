@@ -60,9 +60,14 @@ class CLFInfoAdapter(
             tvFirstMeetingDate.text = "First Meeting Date: ${item.clfInfo.FirstMeetingDate}"
             tvSecondMeetingDate.text = "Second Meeting Date: ${item.clfInfo.SecondMeetingDate}"
             tvNameofBMM.text = "BMM Name: ${item.clfInfo.NameofBMM}"
-            tvBMMContactNo.text = "BMM Contact: ${item.clfInfo.BMMContactNo}"
-            tvNameofBookkeeper.text = "Bookkeeper Name: ${item.clfInfo.NameofBookkeeper}"
-            tvBookKeeperContactNo.text = "Bookkeeper Contact: ${item.clfInfo.BookKeeperContactNo}"
+            tvBMMContactNo.text =
+                "BMM Contact: ${maskMobileNumber(item.clfInfo.BMMContactNo)}"
+
+            tvNameofBookkeeper.text =
+                "Bookkeeper Name: ${item.clfInfo.NameofBookkeeper}"
+
+            tvBookKeeperContactNo.text =
+                "Bookkeeper Contact: ${maskMobileNumber(item.clfInfo.BookKeeperContactNo)}"
             tvLocation.text = "Location: ${item.clfInfo.Location}"
             tvDataExported.text =
                 if (item.clfInfo.isExported == 1) "Data Exported: Yes" else "Data Exported: No"
@@ -281,7 +286,15 @@ class CLFInfoAdapter(
 
         }
     }
+    private fun maskMobileNumber(mobile: String?): String {
+        if (mobile.isNullOrEmpty()) return ""
 
+        return if (mobile.length > 4) {
+            "*".repeat(mobile.length - 4) + mobile.takeLast(4)
+        } else {
+            mobile
+        }
+    }
     override fun getItemCount() = items.size
 
     fun filterList(filterlist: ArrayList<CLFWithLocation>) {

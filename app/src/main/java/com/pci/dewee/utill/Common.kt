@@ -183,4 +183,12 @@ fun getCurrentDate():String{
     val date = Date()
     return dateFormat.format(date)
 }
+ fun maskMobileNumber(mobile: String?): String {
+    if (mobile.isNullOrEmpty()) return ""
 
+    return if (mobile.length > 4) {
+        "*".repeat(mobile.length - 4) + mobile.takeLast(4)
+    } else {
+        mobile
+    }
+}

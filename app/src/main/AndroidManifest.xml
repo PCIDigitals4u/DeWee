@@ -75,6 +75,7 @@
         <activity android:name="com.pci.dewee.ui.login.FormActitvityNewCamera" />
         <activity android:name="com.pci.dewee.ui.login.CustomerProfileActivity" />
         <activity android:name="com.pci.dewee.ui.login.JeevikaProfileActivity" />
+        <activity android:name="com.pci.dewee.ui.login.FormComposeActivity" />
 
 
         <provider
