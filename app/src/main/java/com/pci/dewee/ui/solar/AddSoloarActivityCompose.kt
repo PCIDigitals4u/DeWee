@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.solar
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.exifinterface.media.ExifInterface
@@ -79,12 +81,10 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.GPSTracker
-import com.pci.dewee.utill.toast
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -119,11 +119,6 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     private var stringLatitude = ""
     private var stringLongituide = ""
 
-    var fileName: String = ""
-    var fileNameOld: String = ""
-    private var mCurrentPhotoPath: String? = null
-    var adarImageName = ""
-
     // ------------------------------------------------------------------------------------
     // onCreate
     // ------------------------------------------------------------------------------------
@@ -131,7 +126,6 @@ class AddSoloarActivityCompose : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
 
-        // Edge to edge + transparent status bar with dark icons (same as the XML version)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
         window.statusBarColor = Color.TRANSPARENT
@@ -158,6 +152,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     @Composable
     private fun AddSolarScreen() {
         val scope = rememberCoroutineScope()
+        val context = this
 
         // ---- dropdown data ----
         var stateItems by remember { mutableStateOf(emptyList<SpinnerItem>()) }
@@ -183,33 +178,119 @@ class AddSoloarActivityCompose : AppCompatActivity() {
         var villageError by remember { mutableStateOf<String?>(null) }
         var mobileError by remember { mutableStateOf<String?>(null) }
 
-        // ---- photo ----
+        // ---- photo state ----
+        // FIX 1: rememberSaveable survives both configuration changes AND process death
+        // (Compose restores it from the SavedStateRegistry bundle), unlike a plain Activity
+        // field. This is what was causing "Failed to load image" intermittently: the old
+        // mCurrentPhotoPath field was wiped when the OS killed the Activity while the
+        // camera app was in the foreground.
+        var pendingPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
+        var pendingFileName by rememberSaveable { mutableStateOf("") }
+        var adarImageName by rememberSaveable { mutableStateOf("") }
         var photoBitmap by remember { mutableStateOf<Bitmap?>(null) }
         var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+        // Re-render the thumbnail after process death: if we come back with a saved path
+        // and image name but no in-memory bitmap yet, decode it once from disk.
+        LaunchedEffect(pendingPhotoPath, adarImageName) {
+            if (photoBitmap == null && adarImageName.isNotEmpty()) {
+                val imagesDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+                val savedFile = File(imagesDir, adarImageName)
+                if (savedFile.exists()) {
+                    photoBitmap = withContext(Dispatchers.IO) {
+                        decodeSampledBitmap(savedFile.absolutePath, 1600, 1600)
+                    }
+                }
+            }
+        }
 
         // Camera launcher (replaces startActivityForResult / onActivityResult)
         val cameraLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.TakePicture()
         ) { success ->
-            if (success) {
-                scope.launch {
-                    val rotated = withContext(Dispatchers.IO) {
-                        val path = mCurrentPhotoPath
-                        val bitmap = BitmapFactory.decodeFile(path)
-                        if (bitmap != null) getRotateImage(path, bitmap) else null
-                    }
-                    if (rotated != null) {
-                        photoBitmap = rotated
-                        adarImageName = fileName
-                        previewBitmap = rotated          // opens preview dialog
+            val path = pendingPhotoPath
+            if (!success || path.isNullOrEmpty()) {
+                Log.e("Camera", "Capture cancelled or path missing (path=$path, success=$success)")
+                return@rememberLauncherForActivityResult
+            }
+
+            scope.launch {
+                // FIX 3: verify the file actually landed and has bytes before decoding.
+                val photoFile = File(path)
+                if (!photoFile.exists() || photoFile.length() == 0L) {
+                    Log.e(
+                        "Camera",
+                        "File missing or empty at $path (exists=${photoFile.exists()}, size=${photoFile.length()})"
+                    )
+                    Toast.makeText(context, "Failed to load image", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+
+                val rotated = withContext(Dispatchers.IO) {
+                    // FIX 3: bounds-first, downsampled decode avoids OOM on high-res photos.
+                    val bitmap = decodeSampledBitmap(path, 1600, 1600)
+                    if (bitmap != null) {
+                        try {
+                            getRotateImage(path, bitmap)
+                        } catch (e: IOException) {
+                            Log.e("Camera", "EXIF read failed, using un-rotated bitmap", e)
+                            bitmap
+                        }
                     } else {
-                        Toast.makeText(
-                            this@AddSoloarActivityCompose,
-                            "Failed to load image",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        null
                     }
                 }
+
+                if (rotated != null) {
+                    photoBitmap = rotated
+                    adarImageName = pendingFileName
+                    previewBitmap = rotated // opens preview dialog
+                } else {
+                    Log.e("Camera", "decodeSampledBitmap returned null for $path")
+                    Toast.makeText(context, "Failed to load image", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        // FIX 2: request CAMERA permission before ever launching the camera intent.
+        // Some OEM camera apps silently refuse to write to a FileProvider Uri if the
+        // calling app hasn't been granted CAMERA at runtime, which also shows up as
+        // "Failed to load image" (empty/missing file) rather than a clear error.
+        val cameraPermissionLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                val uri = prepareCameraFile(
+                    onPrepared = { path, name ->
+                        pendingPhotoPath = path
+                        pendingFileName = name
+                    }
+                )
+                if (uri != null) cameraLauncher.launch(uri)
+            } else {
+                Toast.makeText(
+                    context,
+                    "Camera permission is required to attach a photo",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+        fun launchCameraFlow() {
+            val hasPermission = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (hasPermission) {
+                val uri = prepareCameraFile(
+                    onPrepared = { path, name ->
+                        pendingPhotoPath = path
+                        pendingFileName = name
+                    }
+                )
+                if (uri != null) cameraLauncher.launch(uri)
+            } else {
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
         }
 
@@ -219,19 +300,16 @@ class AddSoloarActivityCompose : AppCompatActivity() {
         LaunchedEffect(Unit) {
             versionText = getVersion()
 
-            // States (Spinner auto-selected first item in XML version)
             val states = repository.getAllStates().map {
                 SpinnerItem(it.StateId_pk, it.StateName.toString())
             }
             stateItems = states
             selectedState = states.firstOrNull()
 
-            // Districts
             districtItems = repository.getDistrictsByState().map {
                 SpinnerItem(it.DistrictId_pk, it.DistrictName.toString())
             }
 
-            // Label depends on user state
             val languageLabel = repository.getUser()
             linkedLabel = when (languageLabel?.StateId) {
                 1 -> "Linked to OJAS/SHG? / क्या ओजस/एसएचजी से जुड़े हैं? *"
@@ -242,25 +320,25 @@ class AddSoloarActivityCompose : AppCompatActivity() {
 
         // GPS + address
         LaunchedEffect(Unit) {
-            val gpsTracker = GPSTracker(this@AddSoloarActivityCompose)
+            val gpsTracker = GPSTracker(context)
             if (gpsTracker.isGPSTrackingEnabled) {
                 val latitude = gpsTracker.latitude
                 val longitude = gpsTracker.longitude
 
-                if (longitude != 0.0) { // Ensure valid GPS coordinates
+                if (longitude != 0.0) {
                     val formatter = DecimalFormat("##.#######")
                     stringLatitude = formatter.format(latitude).toString()
                     stringLongituide = formatter.format(longitude).toString()
                     locationText = getFormattedAddress(
-                        this@AddSoloarActivityCompose,
+                        context,
                         stringLatitude.toDouble(),
                         stringLongituide.toDouble()
                     )
                 } else {
-                    gpsTracker.enableLoc() // Prompt user to enable location if GPS data is invalid
+                    gpsTracker.enableLoc()
                 }
             } else {
-                gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
+                gpsTracker.enableLoc()
             }
         }
 
@@ -285,7 +363,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
 
             if (locationText.isBlank()) {
                 Toast.makeText(
-                    this,
+                    context,
                     "Please select location or turn on gps to capture location",
                     Toast.LENGTH_SHORT
                 ).show()
@@ -310,11 +388,11 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                 isValid = false
             }
             if (selectedDistrict == null) {
-                Toast.makeText(this, "Please select District", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Please select District", Toast.LENGTH_SHORT).show()
                 isValid = false
             }
             if (selectedBlock == null) {
-                Toast.makeText(this, "Please select Block", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Please select Block", Toast.LENGTH_SHORT).show()
                 isValid = false
             }
             if (mobile.isEmpty() || mobile.length != 10) {
@@ -322,12 +400,12 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                 isValid = false
             }
             if (linked == null) {
-                Toast.makeText(this, "Please select if linked to OJAS/SHG", Toast.LENGTH_SHORT)
+                Toast.makeText(context, "Please select if linked to OJAS/SHG", Toast.LENGTH_SHORT)
                     .show()
                 isValid = false
             }
             if (adarImageName == "") {
-                Toast.makeText(this, "Please attach a photo", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Please attach a photo", Toast.LENGTH_SHORT).show()
                 isValid = false
             }
             return isValid
@@ -507,10 +585,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                                 RoundedCornerShape(8.dp)
                             )
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable {
-                                val uri = prepareCameraUri()
-                                if (uri != null) cameraLauncher.launch(uri)
-                            },
+                            .clickable { launchCameraFlow() },
                         contentAlignment = Alignment.Center
                     ) {
                         val bmp = photoBitmap
@@ -528,39 +603,35 @@ class AddSoloarActivityCompose : AppCompatActivity() {
 
                     Spacer(Modifier.height(8.dp))
 
-                    // Buttons
-                    Row(
+                    // Save as Draft
+                    Button(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                if (validateFields()) {
-                                    val dateFormat = SimpleDateFormat(
-                                        "yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()
-                                    )
-                                    val currentDateTime = dateFormat.format(Date())
-                                    val solarData = buildSolarData(
-                                        form = currentForm(),
-                                        otherTypeOfEnterprise = "",
-                                        synDate = currentDateTime
-                                    )
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) {
-                                            repository.insertSolarData(solarData)
-                                        }
-                                        Toast.makeText(
-                                            this@AddSoloarActivityCompose,
-                                            "Draft Saved Successfully! 🎯",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        finish()
+                        onClick = {
+                            if (validateFields()) {
+                                val dateFormat = SimpleDateFormat(
+                                    "yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()
+                                )
+                                val currentDateTime = dateFormat.format(Date())
+                                val solarData = buildSolarData(
+                                    form = currentForm(),
+                                    adarImageName = adarImageName,
+                                    otherTypeOfEnterprise = "",
+                                    synDate = currentDateTime
+                                )
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        repository.insertSolarData(solarData)
                                     }
+                                    Toast.makeText(
+                                        context,
+                                        "Draft Saved Successfully! 🎯",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    finish()
                                 }
                             }
-                        ) { Text("Save as Draft") }
-                    }
+                        }
+                    ) { Text("Save as Draft") }
                 }
             }
         }
@@ -602,13 +673,21 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                                     scope.launch {
                                         try {
                                             withContext(Dispatchers.IO) {
-                                                saveCompressImageToSDCardNew(bmp, 50)
+                                                saveCompressImageToSDCardNew(
+                                                    bmp,
+                                                    50,
+                                                    pendingFileName
+                                                )
                                             }
                                             photoBitmap = bmp
-                                            adarImageName = fileName
+                                            adarImageName = pendingFileName
                                             previewBitmap = null
                                         } catch (e: Exception) {
-                                            toast("Failed to capture image")
+                                            Toast.makeText(
+                                                context,
+                                                "Failed to capture image",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
                                         }
                                     }
                                 }
@@ -625,6 +704,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     // ------------------------------------------------------------------------------------
     private fun buildSolarData(
         form: SolarForm,
+        adarImageName: String,
         otherTypeOfEnterprise: String,
         synDate: String
     ): AddSolarDataSaveRoom {
@@ -697,8 +777,13 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     // ------------------------------------------------------------------------------------
     // Camera
     // ------------------------------------------------------------------------------------
-    /** Creates the target file and returns its FileProvider Uri (was takePicture1()). */
-    private fun prepareCameraUri(): Uri? {
+    /**
+     * Creates the target file and returns its FileProvider Uri (was takePicture1()).
+     * Reports the created file's path/name back through [onPrepared] instead of writing to
+     * an Activity field, so the caller can push it into rememberSaveable Compose state
+     * (FIX 1 - survives process death, unlike a plain class var).
+     */
+    private fun prepareCameraFile(onPrepared: (path: String, name: String) -> Unit): Uri? {
         val file = createFile()
 
         if (file == null || file.absolutePath.isNullOrEmpty()) {
@@ -707,10 +792,8 @@ class AddSoloarActivityCompose : AppCompatActivity() {
             return null
         }
 
-        fileNameOld = file.name
-        fileName = file.name
-
         Log.d("Camera", "File path: ${file.absolutePath}")
+        onPrepared(file.absolutePath, file.name)
 
         val uri = FileProvider.getUriForFile(
             this,
@@ -733,6 +816,12 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
         }
+
+        if (intent.resolveActivity(packageManager) == null) {
+            Toast.makeText(this, "No camera app found on this device.", Toast.LENGTH_SHORT).show()
+            return null
+        }
+
         return uri
     }
 
@@ -758,9 +847,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
             storageDir.mkdirs()
         }
 
-        return File(storageDir, fileName).apply {
-            mCurrentPhotoPath = absolutePath
-        }
+        return File(storageDir, fileName)
     }
 
     // ------------------------------------------------------------------------------------
@@ -787,8 +874,43 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------------------------
-    // Image helpers
+    // Image decode / rotate / save helpers
     // ------------------------------------------------------------------------------------
+
+    /**
+     * FIX 3: decodes bounds first, then loads a downsampled bitmap. A raw, full-resolution
+     * decodeFile() can throw OutOfMemoryError on modern high-megapixel camera photos, which
+     * also surfaces as a null bitmap / "Failed to load image".
+     */
+    private fun decodeSampledBitmap(path: String, reqWidth: Int, reqHeight: Int): Bitmap? {
+        return try {
+            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, boundsOptions)
+
+            var inSampleSize = 1
+            val height = boundsOptions.outHeight
+            val width = boundsOptions.outWidth
+            if (height > reqHeight || width > reqWidth) {
+                val halfHeight = height / 2
+                val halfWidth = width / 2
+                while ((halfHeight / inSampleSize) >= reqHeight &&
+                    (halfWidth / inSampleSize) >= reqWidth
+                ) {
+                    inSampleSize *= 2
+                }
+            }
+
+            val decodeOptions = BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
+            BitmapFactory.decodeFile(path, decodeOptions)
+        } catch (e: OutOfMemoryError) {
+            Log.e("Camera", "decodeSampledBitmap: OOM decoding $path", e)
+            null
+        } catch (e: Exception) {
+            Log.e("Camera", "decodeSampledBitmap: failed decoding $path", e)
+            null
+        }
+    }
+
     @Throws(IOException::class)
     fun getRotateImage(photoPath: String?, bitmap: Bitmap): Bitmap? {
         val ei = ExifInterface(photoPath!!)
@@ -812,14 +934,14 @@ class AddSoloarActivityCompose : AppCompatActivity() {
         )
     }
 
-    private fun saveCompressImageToSDCardNew(bitmap: Bitmap, quality: Int) {
+    private fun saveCompressImageToSDCardNew(bitmap: Bitmap, quality: Int, fileName: String) {
+        if (fileName.isEmpty()) return
         val imagesDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
         val file = File("$imagesDir/$fileName")
         if (file.exists()) {
-            fileName = file.name
-            Log.e("ffs", "saveCompressImageToSDCardNew createFile: $fileName")
+            Log.d("Camera", "saveCompressImageToSDCardNew: $fileName")
 
-            val bos = ByteArrayOutputStream()
+            val bos = java.io.ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, quality, bos)
             val bitmapdata = bos.toByteArray()
 
