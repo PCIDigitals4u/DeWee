@@ -608,26 +608,49 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             if (validateFields()) {
-                                val dateFormat = SimpleDateFormat(
-                                    "yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()
-                                )
-                                val currentDateTime = dateFormat.format(Date())
-                                val solarData = buildSolarData(
-                                    form = currentForm(),
-                                    adarImageName = adarImageName,
-                                    otherTypeOfEnterprise = "",
-                                    synDate = currentDateTime
-                                )
-                                scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        repository.insertSolarData(solarData)
+                                try {
+                                    val dateFormat = SimpleDateFormat(
+                                        "yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()
+                                    )
+                                    val currentDateTime = dateFormat.format(Date())
+                                    val solarData = buildSolarData(
+                                        form = currentForm(),
+                                        adarImageName = adarImageName,
+                                        otherTypeOfEnterprise = "",
+                                        synDate = currentDateTime
+                                    )
+                                    scope.launch {
+                                        try {
+                                            withContext(Dispatchers.IO) {
+                                                repository.insertSolarData(solarData)
+                                            }
+                                            Toast.makeText(
+                                                context,
+                                                "Draft Saved Successfully! 🎯",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            finish()
+                                        } catch (e: Exception) {
+                                            // FIX: catch the real DB/insert error instead of
+                                            // letting an uncaught coroutine exception crash
+                                            // the whole app. Now the actual reason shows up.
+                                            Log.e("SaveDraft", "insertSolarData failed", e)
+                                            Toast.makeText(
+                                                context,
+                                                "Save failed: ${e.message}",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
                                     }
+                                } catch (e: Exception) {
+                                    // FIX: catch anything that fails before we even reach the
+                                    // coroutine (e.g. building solarData, date formatting).
+                                    Log.e("SaveDraft", "buildSolarData/setup failed", e)
                                     Toast.makeText(
                                         context,
-                                        "Draft Saved Successfully! 🎯",
-                                        Toast.LENGTH_SHORT
+                                        "Save failed: ${e.message}",
+                                        Toast.LENGTH_LONG
                                     ).show()
-                                    finish()
                                 }
                             }
                         }

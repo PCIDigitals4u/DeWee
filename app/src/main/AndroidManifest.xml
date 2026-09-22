@@ -76,7 +76,9 @@
         <activity android:name="com.pci.dewee.ui.login.CustomerProfileActivity" />
         <activity android:name="com.pci.dewee.ui.login.JeevikaProfileActivity" />
         <activity android:name="com.pci.dewee.ui.login.FormComposeActivity" />
-        <activity android:name="com.pci.dewee.ui.solar.AddSoloarActivityCompose" />
+        <activity android:name="com.pci.dewee.ui.solar.AddSoloarActivityCompose"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize"/>
 
 
         <provider
