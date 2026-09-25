@@ -10,13 +10,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -221,6 +226,11 @@ private val RequiredRed = Color(0xFFE53935)
 private val SaveGreen = Color(0xFF3E9142)
 private val CancelOrange = Color(0xFFEF6C00)
 
+// Verification Details table palette
+private val TableBorder = Color(0xFF2D3033)
+private val TableLabelBg = Color(0xFFF7F8FA)
+private val TableLabelText = Color(0xFF6B7178)
+
 // ---------------------------------------------------------------------------
 // Screen
 // ---------------------------------------------------------------------------
@@ -350,11 +360,8 @@ fun JeevikaStaffFormScreen(
                         // Immediate feedback on which mandatory (*) fields are still
                         // empty, instead of waiting for a server round-trip.
                         //
-                        // BUG FIX (1 - PM SGY optional): "Registered in PMSGY" is
-                        // intentionally NOT in this list — it's an optional checkbox,
-                        // not a required field. The label below was fixed to match
-                        // (asterisk removed) so the UI stops promising a validation
-                        // that never happens.
+                        // "Registered in PMSGY" is intentionally NOT in this list —
+                        // it's an optional checkbox, not a required field.
                         val missingRequiredFields = buildList {
                             if (uiState.employee.name.isBlank()) add("Name of Employee")
                             if (uiState.employee.employeeOfficeId.isBlank()) add("Employee Office ID")
@@ -391,6 +398,20 @@ fun JeevikaStaffFormScreen(
                             if (uiState.customer.latitude.isBlank()) add("Latitude")
                             if (uiState.customer.longitude.isBlank()) add("Longitude")
                             if (uiState.customer.location.isBlank()) add("Location")
+
+                            // ---- Verification Details ----
+                            if (uiState.customer.isPhysicalVerificationConducted == null) add("Physical Verification Conducted")
+                            if (uiState.customer.isRoofVerified == null) add("Roof Verified")
+                            if (uiState.customer.isElectricityBillVerified == null) add("Electricity Bill Verified")
+                            if (uiState.customer.isGeoTaggingCompleted == null) add("Geo-tagging Completed")
+                            if (uiState.customer.isRecommended == null) {
+                                add("Recommendation")
+                            } else if (uiState.customer.isRecommended == false &&
+                                uiState.customer.verificationRemarks.isNullOrBlank()
+                            ) {
+                                // Recommended = Yes -> remarks optional. Otherwise mandatory.
+                                add("Remarks (required when Not Recommended)")
+                            }
                         }
                         if (missingRequiredFields.isNotEmpty()) {
                             Toast.makeText(
@@ -476,19 +497,14 @@ fun JeevikaStaffFormScreen(
                 )
 
                 // ---- Employee Office Level: Block / SPMU / BPCU ----
-                // Business rule: "Block of Posting" (the dropdown just below)
-                // only makes sense for staff posted at Block level. SPMU/BPCU
-                // staff aren't tied to a single block, so that field is
-                // hidden entirely for those two options.
+                // "Block of Posting" only makes sense for Block-level staff;
+                // it is hidden for SPMU / BPCU.
                 //
-                // BUG 4 (Block dropdown empty on 2nd "Block" selection):
-                // This UI only *displays* uiState.postingLocation.blocks —
-                // it does not own the fetch. See onEmployeeOfficeLevelChange
-                // in the ViewModel: it must NOT clear `blocks` (or must
-                // re-fetch them) whenever employeeOfficeLevel is switched
-                // back to "Block" with a district already selected. See the
-                // suggested ViewModel fix at the bottom of this file's
-                // accompanying notes.
+                // NOTE (Block dropdown empty on 2nd "Block" selection): this UI
+                // only *displays* uiState.postingLocation.blocks. The ViewModel's
+                // onEmployeeOfficeLevelChange must not clear `blocks` (or must
+                // re-fetch them) when switching back to "Block" with a district
+                // already selected.
                 EmployeeOfficeLevelSelector(
                     selected = uiState.employee.employeeOfficeLevel,
                     onSelected = viewModel::onEmployeeOfficeLevelChange
@@ -519,7 +535,7 @@ fun JeevikaStaffFormScreen(
                     value = uiState.employee.jeevikaOfficeNameAddress,
                     placeholder = "Jeevika Office Name & Address",
                     singleLine = false,
-                    minLines = 4,   // <-- NEW: bigger box, easier to read/edit a full address
+                    minLines = 4,
                     onValueChange = viewModel::onJeevikaOfficeAddressChange
                 )
             }
@@ -528,24 +544,12 @@ fun JeevikaStaffFormScreen(
             // Customer Profile
             // -----------------------------------------------------------
             FormCard(title = "Customer Profile") {
-                // Single Date of Birth field (the old code had this
-                // duplicated — two DatePickerFields both bound to the same
-                // value, which just confused the UI). The picker itself is
-                // capped at "18 years ago" so a user can't even scroll to a
-                // more recent date, and dobLocalError is a fallback message
-                // in case an invalid value reaches this field another way
-                // (e.g. an edit-profile prefill).
-
-                // BUG FIX (2 - Application Date allows future date):
-                // disableFutureDates = true added below. Previously this
-                // param was omitted and defaulted to false, so the calendar
-                // let the user pick tomorrow, next month, next year, etc.
                 DatePickerField(
                     "Application Date",
                     true,
                     uiState.customer.applicationDate,
                     onValueChange = viewModel::onApplicationDateChange,
-                    disableFutureDates = true   // <-- FIX: block future dates
+                    disableFutureDates = true   // block future dates
                 )
                 LabeledField("Applicant Name", true, uiState.customer.applicantName, "Applicant Name", onValueChange = viewModel::onApplicantNameChange)
                 LabeledField("Father's / Husband's Name", true, uiState.customer.fatherHusbandName, "Father / Husband Name", onValueChange = viewModel::onFatherHusbandNameChange)
@@ -565,7 +569,6 @@ fun JeevikaStaffFormScreen(
                     }
                 )
                 GenderSelector(selected = uiState.customer.gender, onSelected = viewModel::onGenderChange)
-//                LabeledField("Relationship with employee", true, uiState.customer.relationshipWithEmployee, "Select", onValueChange = viewModel::onRelationshipChange)
                 LocationDropdown(
                     label = "Relationship with employee",
                     required = true,
@@ -576,9 +579,9 @@ fun JeevikaStaffFormScreen(
                         val isOther = selected.TypeOfRelative == "Other"
                         isOtherRelationship = isOther
                         customRelationshipText = ""
-                        viewModel.onRelationshipChange(selected.TypeOfRelative)      // "Other" ya normal name
+                        viewModel.onRelationshipChange(selected.TypeOfRelative)        // "Other" ya normal name
                         viewModel.onRelationshipIdChange(selected.TypeOfRelativeId_pk) // Other=26, ya real ID
-                        viewModel.onOtherRelationshipTextChange(null)                 // <-- reset, cleared on every selection
+                        viewModel.onOtherRelationshipTextChange(null)                  // reset on every selection
                     }
                 )
 
@@ -590,13 +593,11 @@ fun JeevikaStaffFormScreen(
                         placeholder = "e.g. Nephew, Neighbor",
                         onValueChange = {
                             customRelationshipText = it
-                            viewModel.onOtherRelationshipTextChange(it.ifBlank { null })  // <-- actual custom text, null when empty
+                            viewModel.onOtherRelationshipTextChange(it.ifBlank { null })
                         }
                     )
                 }
-                // Aadhaar Number / Confirm Aadhaar Number: removed from this
-                // form entirely — field is not shown, and no Aadhaar data is
-                // collected or sent to the ViewModel/DB.
+                // Aadhaar Number / Confirm Aadhaar Number: removed from this form entirely.
                 LabeledField(
                     "PAN Number (Optional)", false, uiState.customer.panNumber, "Optional",
                     visualTransformation = MaskTransformation,
@@ -624,10 +625,6 @@ fun JeevikaStaffFormScreen(
                 LabeledField("Email ID(Optional)", false, uiState.customer.emailId, "Email", KeyboardType.Email, onValueChange = viewModel::onCustomerEmailChange)
 
                 Column {
-                    // BUG FIX (1 - PM SGY optional): asterisk removed from the
-                    // label so it stops claiming to be required. This field
-                    // was already excluded from missingRequiredFields above,
-                    // so behavior now matches what the label says.
                     Text("Registered in PMSGY", color = LabelBlue, fontSize = 14.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
@@ -639,14 +636,8 @@ fun JeevikaStaffFormScreen(
                     }
                 }
 
-                // BUG 3 (Same State multiple times in dropdown):
-                // This UI only renders uiState.customerLocation.states as-is.
-                // The duplicates are coming from wherever the ViewModel loads
-                // /assigns that list (API call or DB query). See the
-                // suggested ViewModel fix in the accompanying notes — the
-                // short version is: dedupe with `.distinctBy { it.StateId }`
-                // (or StateName, whichever is the true unique key) right
-                // before assigning the list into uiState.
+                // NOTE (duplicate States in dropdown): dedupe in the ViewModel with
+                // `.distinctBy { it.StateId }` right before assigning the list to uiState.
                 LocationDropdown(
                     label = "State",
                     required = true,
@@ -698,7 +689,7 @@ fun JeevikaStaffFormScreen(
                     value = uiState.customer.siteAddress,
                     placeholder = "Site Address",
                     singleLine = false,
-                    minLines = 4,   // <-- NEW: bigger box, easier to read/edit a full address
+                    minLines = 4,
                     onValueChange = viewModel::onSiteAddressChange
                 )
                 LocationAutoFetchButton { lat, lng, address ->
@@ -714,14 +705,174 @@ fun JeevikaStaffFormScreen(
                     value = uiState.customer.location,
                     placeholder = "Resolved address",
                     singleLine = false,
-                    minLines = 2,   // <-- NEW: a touch more room for longer resolved addresses
+                    minLines = 2,
                     onValueChange = viewModel::onLocationChange
                 )
             }
 
+            // -----------------------------------------------------------
+            // Verification Details  (NEW)
+            // -----------------------------------------------------------
+            VerificationDetailsSection(
+                isPhysicalVerificationConducted = uiState.customer.isPhysicalVerificationConducted,
+                onPhysicalVerificationChange = viewModel::onIsPhysicalVerificationConductedChange,
+                isRoofVerified = uiState.customer.isRoofVerified,
+                onRoofVerifiedChange = viewModel::onIsRoofVerifiedChange,
+                isElectricityBillVerified = uiState.customer.isElectricityBillVerified,
+                onElectricityBillVerifiedChange = viewModel::onIsElectricityBillVerifiedChange,
+                isGeoTaggingCompleted = uiState.customer.isGeoTaggingCompleted,
+                onGeoTaggingCompletedChange = viewModel::onIsGeoTaggingCompletedChange,
+                isRecommended = uiState.customer.isRecommended,
+                onRecommendedChange = viewModel::onIsRecommendedChange,
+                verificationRemarks = uiState.customer.verificationRemarks.orEmpty(),
+                onRemarksChange = viewModel::onVerificationRemarksChange
+            )
+
             // bottom spacing so last field isn't hidden behind the sticky bar
             Box(Modifier.height(4.dp))
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Verification Details (table-style section)
+// ---------------------------------------------------------------------------
+
+/**
+ * Fields: IsPhysicalVerificationConducted, IsRoofVerified, IsElectricityBillVerified,
+ *         IsGeoTaggingCompleted, IsRecommended, VerificationRemarks.
+ *
+ * Rule: IsRecommended == true  -> Remarks optional
+ *       IsRecommended != true  -> Remarks mandatory
+ */
+@Composable
+private fun VerificationDetailsSection(
+    isPhysicalVerificationConducted: Boolean?,
+    onPhysicalVerificationChange: (Boolean) -> Unit,
+    isRoofVerified: Boolean?,
+    onRoofVerifiedChange: (Boolean) -> Unit,
+    isElectricityBillVerified: Boolean?,
+    onElectricityBillVerifiedChange: (Boolean) -> Unit,
+    isGeoTaggingCompleted: Boolean?,
+    onGeoTaggingCompletedChange: (Boolean) -> Unit,
+    isRecommended: Boolean?,
+    onRecommendedChange: (Boolean) -> Unit,
+    verificationRemarks: String,
+    onRemarksChange: (String) -> Unit
+) {
+    val remarksRequired = isRecommended != true
+
+    FormCard(title = "Verification Details") {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, TableBorder)
+        ) {
+            VerificationYesNoRow("Physical Verification Conducted", isPhysicalVerificationConducted, onPhysicalVerificationChange)
+            HorizontalLine()
+            VerificationYesNoRow("Roof Verified", isRoofVerified, onRoofVerifiedChange)
+            HorizontalLine()
+            VerificationYesNoRow("Electricity Bill Verified", isElectricityBillVerified, onElectricityBillVerifiedChange)
+            HorizontalLine()
+            VerificationYesNoRow("Geo-tagging Completed", isGeoTaggingCompleted, onGeoTaggingCompletedChange)
+            HorizontalLine()
+            VerificationYesNoRow(
+                label = "Recommendation",
+                selected = isRecommended,
+                onSelected = onRecommendedChange,
+                yesText = "Recommended",
+                noText = "Not Recommended"
+            )
+            HorizontalLine()
+
+            // Remarks row: asterisk shows only when mandatory
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                TableLabelCell(label = "Remarks", required = remarksRequired, modifier = Modifier.weight(0.4f))
+                Box(Modifier.width(1.dp).fillMaxHeight().background(TableBorder))
+                Box(
+                    modifier = Modifier
+                        .weight(0.6f)
+                        .padding(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = verificationRemarks,
+                        onValueChange = onRemarksChange,
+                        placeholder = { Text("Enter remarks", color = FieldHint, fontSize = 14.sp) },
+                        minLines = 4,
+                        shape = RoundedCornerShape(4.dp),
+                        colors = flatFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HorizontalLine() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(TableBorder))
+}
+
+@Composable
+private fun TableLabelCell(label: String, required: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(TableLabelBg)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row {
+            Text(text = label, color = TableLabelText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (required) Text(" *", color = RequiredRed, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VerificationYesNoRow(
+    label: String,
+    selected: Boolean?,
+    onSelected: (Boolean) -> Unit,
+    yesText: String = "Yes",
+    noText: String = "No"
+) {
+    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        TableLabelCell(label = label, required = true, modifier = Modifier.weight(0.4f))
+        Box(Modifier.width(1.dp).fillMaxHeight().background(TableBorder))
+        FlowRow(
+            modifier = Modifier
+                .weight(0.6f)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            VerificationRadio(text = yesText, checked = selected == true) { onSelected(true) }
+            VerificationRadio(text = noText, checked = selected == false) { onSelected(false) }
+        }
+    }
+}
+
+@Composable
+private fun VerificationRadio(text: String, checked: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = checked,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(selectedColor = LabelBlue)
+        )
+        Text(text, color = TableLabelText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -797,12 +948,12 @@ private fun LabeledField(
     placeholder: String,
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
-    minLines: Int = 1,               // <-- NEW: pair with singleLine = false for a taller box
-    maxLength: Int? = null,          // 🔒 max character limit
-    digitsOnly: Boolean = false,     // 🔒 allow only 0-9
-    visualTransformation: VisualTransformation = VisualTransformation.None,  // 🔒 masking (Aadhaar/PAN)
-    error: String? = null,                                                    // 🔒 inline validation message
-    trailingIcon: (@Composable () -> Unit)? = null,   // <-- NEW: e.g. show/hide eye icon
+    minLines: Int = 1,               // pair with singleLine = false for a taller box
+    maxLength: Int? = null,          // max character limit
+    digitsOnly: Boolean = false,     // allow only 0-9
+    visualTransformation: VisualTransformation = VisualTransformation.None,  // masking (PAN)
+    error: String? = null,                                                    // inline validation message
+    trailingIcon: (@Composable () -> Unit)? = null,
     onValueChange: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -845,9 +996,9 @@ private fun DatePickerField(
     required: Boolean,
     value: String,
     onValueChange: (String) -> Unit,
-    disableFutureDates: Boolean = false,   // <-- pass true to block dates after today
-    restrictToPastYears: Int? = null,      // <-- NEW: pass 18 for Date of Birth to cap at "18 years ago"
-    error: String? = null                  // <-- NEW: inline validation message (e.g. under-18)
+    disableFutureDates: Boolean = false,   // pass true to block dates after today
+    restrictToPastYears: Int? = null,      // pass 18 for Date of Birth to cap at "18 years ago"
+    error: String? = null                  // inline validation message (e.g. under-18)
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val formatter = remember {
@@ -858,8 +1009,7 @@ private fun DatePickerField(
     val interactionSource = remember { MutableInteractionSource() }
     val todayMillis = remember { todayAsUtcMillis() }
     // The latest date that's still allowed: "years ago" cutoff takes
-    // priority when set (it's always earlier than today), otherwise fall
-    // back to disableFutureDates' plain "no later than today" rule.
+    // priority when set, otherwise fall back to disableFutureDates' rule.
     val latestAllowedMillis = remember(restrictToPastYears) {
         restrictToPastYears?.let { yearsAgoAsUtcMillis(it) }
     }
@@ -1047,9 +1197,8 @@ private fun GenderSelector(selected: String, onSelected: (String) -> Unit) {
 }
 
 /**
- * "Employee Office Level" — Block / SPMU / BPCU. Matches the reference
- * screenshot's inline radio group. Drives whether "Block of Posting" is
- * shown further down (only relevant when "Block" is selected).
+ * "Employee Office Level" — Block / SPMU / BPCU. Inline radio group.
+ * Drives whether "Block of Posting" is shown (only when "Block" is selected).
  */
 @Composable
 private fun EmployeeOfficeLevelSelector(selected: String, onSelected: (String) -> Unit) {

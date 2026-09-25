@@ -108,6 +108,7 @@ class Repository(
     suspend fun getGPsByBlock(blockId: Int): List<GP> = withContext(Dispatchers.IO) {
         db.getDao().getGPsByBlock(blockId)
     }
+
     suspend fun getGPsById(blockId: Int): List<GP> = withContext(Dispatchers.IO) {
         db.getDao().getGPsById(blockId)
     }
@@ -477,6 +478,7 @@ class Repository(
     suspend fun deleteAllFields() {
         db.getDao().deleteAll()
     }
+
     suspend fun getBeneficiaryByDateRange(
         startDate: String,
         endDate: String
@@ -487,6 +489,7 @@ class Repository(
             endDate
         )
     }
+
     suspend fun getPendingBeneficiaryCount(): Int {
         return db.getDao().getPendingBeneficiaryCount()
     }
@@ -502,6 +505,7 @@ class Repository(
     suspend fun getPendingReferralCount(): Int {
         return db.getDao().getPendingReferralCount()
     }
+
     suspend fun getPendingEnergyCount(): Int {
         return db.getDao().getPendingEnergyCount()
     }
@@ -514,20 +518,24 @@ class Repository(
         return db.getDao().getCustomerProfileByUuid(uuid)
     }
 
-    suspend fun getAllCustomerProfiles(value:Int): List<CustomerProfileEntity> = withContext(Dispatchers.IO) {
-        db.getDao().getAllCustomerProfiles(value)
-    }
+    suspend fun getAllCustomerProfiles(value: Int): List<CustomerProfileEntity> =
+        withContext(Dispatchers.IO) {
+            db.getDao().getAllCustomerProfiles(value)
+        }
 
-    suspend fun getPendingCustomerProfiles(): List<CustomerProfileEntity> = withContext(Dispatchers.IO) {
-        db.getDao().getPendingCustomerProfiles()
-    }
+    suspend fun getPendingCustomerProfiles(): List<CustomerProfileEntity> =
+        withContext(Dispatchers.IO) {
+            db.getDao().getPendingCustomerProfiles()
+        }
 
     suspend fun updateIsExportedCustomerProfile(uuid: String, exported: Int) {
         db.getDao().updateIsExportedCustomerProfile(uuid, exported)
     }
+
     suspend fun deleteCustomerProfile(uuid: String) {
         db.getDao().deleteCustomerProfile(uuid)
     }
+
     suspend fun uploadCustomerProfile(entity: CustomerProfileEntity): Result<CustomerProfileApiResponse> {
         return try {
             // named argument required here: `authorization` is the first param
@@ -547,6 +555,7 @@ class Repository(
             Result.failure(e)
         }
     }
+
     suspend fun uploadJeevikaData(entity: CustomerProfileEntity): Result<CustomerProfileApiResponse> {
         return try {
             // named argument required here: `authorization` is the first param
@@ -566,9 +575,11 @@ class Repository(
             Result.failure(e)
         }
     }
+
     suspend fun updateCustomerIdForProfile(uuid: String, serverCustomerId: String) {
         db.getDao().updateCustomerIdForProfile(uuid, serverCustomerId)
     }
+
     suspend fun updateCustomerProfile(entity: CustomerProfileEntity) {
         db.getDao().updateCustomerProfile(entity)
     }
@@ -580,10 +591,15 @@ class Repository(
     suspend fun getAllSolarService(): List<SolarServiceEntity> {
         return db.getDao().getAllSolarService()
     }
+
     suspend fun saveCustomerProfile(profiles: List<CustomerProfileEntity>) {
         db.getDao().insertAllCustomerProfile(profiles)
     }
+
     suspend fun getPendingCustomerProfileCount(): Int =
         db.getDao().getPendingCustomerProfileCount()
 
+    suspend fun updateVerificationIdForProfile(uuid: String, serverVerificationId: String) {
+        db.getDao().updateVerificationIdForProfile(uuid, serverVerificationId)
+    }
 }

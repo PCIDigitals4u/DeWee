@@ -15,67 +15,6 @@ import androidx.room.PrimaryKey
  * `isExported` follows the same convention as your other tables
  * (updateIsExportedX(uuid, exported) in Repository) so this can be picked
  * up by whatever sync/export job already walks the other entities.
- */
-/*
-@Entity(tableName = "customer_profile")
-data class CustomerProfileEntity(
-    @PrimaryKey
-    val uuid: String,
-
-    val CustomerId: String = "00000000-0000-0000-0000-000000000000",
-    val ApplicationDate: String,   // yyyy-MM-dd
-    val StateId: Int,
-    val DistrictId: Int,
-    val BlockId: Int,
-    val PanchayatId: Int,
-    val VillageWard: String,
-    val PinCode: String,
-    val ApplicantName: String,
-    val DOB: String,               // yyyy-MM-dd
-    val Gender: String,
-    val FatherHusbandName: String,
-    val AadhaarNumber: String,
-    val PANNumber: String?,        // optional
-    val MobileNumber: String,
-    val AlternateMobileNumber: String?, // optional
-    val EmailId: String,
-    val TypeOfProgramId: Int,
-    val TypeOfRelative: Int,
-    val Other_TypeOfRelative: String?,
-    val IsSHGMember: Boolean,
-    val SHGName: String?,
-    val MemberName: String?,
-    val VOName: String?,
-    val CLFName: String?,
-    val IsRegisteredInPMSGY: Boolean,
-    val SiteAddress: String,
-    val Latitude: String,
-    val Longitude: String,
-    val Location: String,
-    val ProgramBFYId: Int,
-    val SysDate: String,           // yyyy-MM-dd'T'HH:mm:ss
-    val IsVersion: String,
-    val CreatedBy: String,
-
-    // Not in the JSON schema, but needed locally to track sync status —
-    // matches the isExported pattern already used across your other tables.
-    val isExported: Int = 0
-)*/
-
-
-
-/**
- * Local Room entity mirroring the CustomerProfile JSON payload 1:1 so the
- * offline-saved row can be serialized back to that exact shape on sync.
- *
- * `uuid` is the local primary key (generated on-device at save time — same
- * pattern as your other entities like CreditProfileEntity/TblBeneficiary).
- * `CustomerId` stays as the server's all-zero GUID placeholder until the
- * server assigns a real one after sync.
- *
- * `isExported` follows the same convention as your other tables
- * (updateIsExportedX(uuid, exported) in Repository) so this can be picked
- * up by whatever sync/export job already walks the other entities.
  *
  * `Age` and the Employee/Posting block below are pulled in from
  * JeevikaProfileEntity — kept nullable since a plain customer-profile save
@@ -84,6 +23,12 @@ data class CustomerProfileEntity(
  * intentionally NOT duplicated here — they're the same data as the
  * existing `TypeOfProgramId`/`ProgramBFYId` fields below, just different
  * casing.
+ *
+ * NEW: Verification Details block (IsPhysicalVerificationConducted ...
+ * VerificationRemarks). Property names intentionally match the server JSON
+ * keys exactly (same PascalCase style as the other payload fields), so
+ * Gson().toJson(entity) sends the right keys. All nullable so old rows
+ * and non-Jeevika saves stay valid.
  */
 @Entity(tableName = "customer_profile")
 data class CustomerProfileEntity(
@@ -142,6 +87,15 @@ data class CustomerProfileEntity(
     val officialEmailId: String? = null,
     val officeAddress: String? = null,
     val uuidPostinguuid: String? = null,
+
+    // ---- NEW: Verification Details ----
+    val IsPhysicalVerificationConducted: Boolean? = null,
+    val IsRoofVerified: Boolean? = null,
+    val IsElectricityBillVerified: Boolean? = null,
+    val IsGeoTaggingCompleted: Boolean? = null,
+    val IsRecommended: Boolean? = null,
+    val VerificationRemarks: String? = null,   // mandatory unless IsRecommended == true
+    val VerificationId_pk: String? = null,
 
     // Not in the JSON schema, but needed locally to track sync status —
     // matches the isExported pattern already used across your other tables.

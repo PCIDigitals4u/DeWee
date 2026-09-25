@@ -75,7 +75,9 @@ data class CustomerProfileApiResponse(
     val Success: Boolean? = null,
     val Message: String? = null,
     val CustomerId: String? = null,
-    val ProgramBFYId: Int? = null
+    val VerificationId_pk: String? = null,
+    val ProgramBFYId: Int? = null,
+
 )
 
 /** Maps the locally-saved Room row to the exact (camelCase) API request shape. */

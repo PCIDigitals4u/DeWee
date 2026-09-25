@@ -412,6 +412,9 @@ SELECT
     @Query("UPDATE customer_profile SET CustomerId = :serverCustomerId WHERE uuid = :uuid")
     suspend fun updateCustomerIdForProfile(uuid: String, serverCustomerId: String)
 
+    @Query("UPDATE customer_profile SET VerificationId_pk = :serverVerificationId WHERE uuid = :uuid")
+    suspend fun updateVerificationIdForProfile(uuid: String, serverVerificationId: String)
+
     @Update
     suspend fun updateCustomerProfile(entity: CustomerProfileEntity)
 

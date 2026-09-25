@@ -59,10 +59,15 @@ private val AccentBlue = Color(0xFF1976D2)
 private val FieldBg = Color(0xFFF7F9FC)
 private val CardBg = Color(0xFFFFFFFF)
 private val BorderGrey = Color(0xFFE3E7ED)
-// Shows dots instead of the actual digits while typing — used for both
-// Aadhaar Number and Confirm Aadhaar Number so the number never appears
-// on screen once entered. There's also an eye icon on each field so the
-// user can temporarily reveal the digits to double-check what they typed.
+
+// Verification Details table palette
+private val TableBorder = Color(0xFF2D3033)
+private val TableLabelBg = Color(0xFFF7F8FA)
+private val TableLabelText = Color(0xFF6B7178)
+private val TableHint = Color(0xFF9AA5B1)
+
+// Shows dots instead of the actual digits while typing — used for
+// PAN so the number never appears on screen once entered.
 private val AadhaarMaskTransformation = VisualTransformation { text ->
     val masked = "•".repeat(text.text.length)
     TransformedText(
@@ -108,10 +113,10 @@ private fun isAtLeast18YearsOld(dateStr: String): Boolean {
 @Composable
 fun CustomerProfileScreen(
     locationRepository: Repository,
-    editProfile: CustomerProfileEntity? = null,   // <-- NEW: pass an existing profile to edit it
+    editProfile: CustomerProfileEntity? = null,   // pass an existing profile to edit it
     onSaved: () -> Unit = {},
     onCancel: () -> Unit = {},
-    onBack: (() -> Unit)? = null   // was: onBack: () -> Unit = {}
+    onBack: (() -> Unit)? = null
 )  {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -192,10 +197,9 @@ fun CustomerProfileScreen(
     val gramPanchayatOptions by viewModel.gramPanchayats.collectAsState()
     var panLocalError by remember { mutableStateOf<String?>(null) }
 
-    // Local (client-side) error holders for the SHG detail fields, same
-    // pattern as dobLocalError/panLocalError above. These only ever get
-    // populated when SHG Member = Yes and the user tries to Save with one
-    // of the four fields left blank; they're cleared the moment the field
+    // Local (client-side) error holders for the SHG detail fields. These only
+    // ever get populated when SHG Member = Yes and the user tries to Save with
+    // one of the four fields left blank; they're cleared the moment the field
     // is filled in or SHG Member is unchecked.
     var shgNameLocalError by remember { mutableStateOf<String?>(null) }
     var memberNameLocalError by remember { mutableStateOf<String?>(null) }
@@ -244,14 +248,14 @@ fun CustomerProfileScreen(
     }
 
 
-// And after a successful save — note the () at the end, a bare `handleBack`
-// reference does nothing, it has to be invoked:
+    // After a successful save — note the () at the end, a bare `handleBack`
+    // reference does nothing, it has to be invoked.
     LaunchedEffect(state.saveSuccess) {
         if (state.saveSuccess) {
             Toast.makeText(context, if (editProfile != null) "Profile updated" else "Profile saved", Toast.LENGTH_SHORT).show()
             viewModel.dismissSaveSuccess()
             onSaved()
-            handleBack()   // <-- was missing the ()
+            handleBack()
         }
     }
 
@@ -334,6 +338,18 @@ fun CustomerProfileScreen(
                                     if (state.memberName.isBlank()) add("Member Name")
                                     if (state.voName.isBlank()) add("VO Name")
                                     if (state.clfName.isBlank()) add("CLF Name")
+                                }
+
+                                // ---- Verification Details ----
+                                if (state.isPhysicalVerificationConducted == null) add("Physical Verification Conducted")
+                                if (state.isRoofVerified == null) add("Roof Verified")
+                                if (state.isElectricityBillVerified == null) add("Electricity Bill Verified")
+                                if (state.isGeoTaggingCompleted == null) add("Geo-tagging Completed")
+                                if (state.isRecommended == null) {
+                                    add("Recommendation")
+                                } else if (state.isRecommended == false && state.verificationRemarks.isNullOrBlank()) {
+                                    // Recommended = Yes -> remarks optional. Otherwise mandatory.
+                                    add("Remarks (required when Not Recommended)")
                                 }
                             }
                             if (missingRequiredFields.isNotEmpty()) {
@@ -590,8 +606,8 @@ fun CustomerProfileScreen(
                     onValueChange = viewModel::onPinCodeChange
                 )
 
-                // Site Address: enlarged multi-line box (was a fixed 90.dp
-                // single block) so longer addresses are easier to read/edit.
+                // Site Address: enlarged multi-line box so longer addresses
+                // are easier to read/edit.
                 Column {
                     RequiredLabel("Site Address")
                     Spacer(modifier = Modifier.height(4.dp))
@@ -655,9 +671,8 @@ fun CustomerProfileScreen(
                     keyboardType = KeyboardType.Decimal,
                     onValueChange = viewModel::onLongitudeChange
                 )
-                // Location (reverse-geocoded address text): also enlarged to
-                // a multi-line field so full addresses aren't cramped into
-                // a single row.
+                // Location (reverse-geocoded address text): also a multi-line
+                // field so full addresses aren't cramped into a single row.
                 LabeledTextField(
                     label = "Location",
                     required = true,
@@ -682,11 +697,9 @@ fun CustomerProfileScreen(
                 }
 
                 // Extra SHG details — only shown once "SHG Member" is ticked.
-                // All four fields below are now marked required = true and
-                // wired to their local error states, so leaving any of them
-                // blank while SHG Member = Yes blocks Save (see the
-                // missingRequiredFields check above) and shows a red inline
-                // error right under the field, same as Applicant Name etc.
+                // All four fields below are required = true and wired to their
+                // local error states, so leaving any of them blank while
+                // SHG Member = Yes blocks Save.
                 AnimatedVisibility(visible = state.shgMember) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         LabeledTextField(
@@ -737,6 +750,25 @@ fun CustomerProfileScreen(
                 }
             }
 
+            // -----------------------------------------------------------
+            // Verification Details  (NEW)
+            // -----------------------------------------------------------
+            VerificationDetailsSection(
+                isPhysicalVerificationConducted = state.isPhysicalVerificationConducted,
+                onPhysicalVerificationChange = viewModel::onIsPhysicalVerificationConductedChange,
+                isRoofVerified = state.isRoofVerified,
+                onRoofVerifiedChange = viewModel::onIsRoofVerifiedChange,
+                isElectricityBillVerified = state.isElectricityBillVerified,
+                onElectricityBillVerifiedChange = viewModel::onIsElectricityBillVerifiedChange,
+                isGeoTaggingCompleted = state.isGeoTaggingCompleted,
+                onGeoTaggingCompletedChange = viewModel::onIsGeoTaggingCompletedChange,
+                isRecommended = state.isRecommended,
+                onRecommendedChange = viewModel::onIsRecommendedChange,
+                verificationRemarks = state.verificationRemarks.orEmpty(),
+                onRemarksChange = viewModel::onVerificationRemarksChange,
+                errors = state.errors
+            )
+
             Spacer(modifier = Modifier.height(4.dp))
 
             // Footer, matching the "Powered by PCI India" branding in the reference
@@ -750,6 +782,169 @@ fun CustomerProfileScreen(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Verification Details (table-style section)
+//
+// Fields: IsPhysicalVerificationConducted, IsRoofVerified,
+//         IsElectricityBillVerified, IsGeoTaggingCompleted,
+//         IsRecommended, VerificationRemarks.
+//
+// Rule:   IsRecommended == true  -> Remarks optional
+//         IsRecommended != true  -> Remarks mandatory
+// ---------------------------------------------------------------------------
+@Composable
+private fun VerificationDetailsSection(
+    isPhysicalVerificationConducted: Boolean?,
+    onPhysicalVerificationChange: (Boolean) -> Unit,
+    isRoofVerified: Boolean?,
+    onRoofVerifiedChange: (Boolean) -> Unit,
+    isElectricityBillVerified: Boolean?,
+    onElectricityBillVerifiedChange: (Boolean) -> Unit,
+    isGeoTaggingCompleted: Boolean?,
+    onGeoTaggingCompletedChange: (Boolean) -> Unit,
+    isRecommended: Boolean?,
+    onRecommendedChange: (Boolean) -> Unit,
+    verificationRemarks: String,
+    onRemarksChange: (String) -> Unit,
+    errors: Map<String, String> = emptyMap()
+) {
+    val remarksRequired = isRecommended != true
+
+    SectionCard(title = "Verification Details") {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, TableBorder)
+        ) {
+            VerificationYesNoRow(
+                "Physical Verification Conducted", isPhysicalVerificationConducted,
+                onPhysicalVerificationChange, error = errors["isPhysicalVerificationConducted"]
+            )
+            HorizontalLine()
+            VerificationYesNoRow(
+                "Roof Verified", isRoofVerified,
+                onRoofVerifiedChange, error = errors["isRoofVerified"]
+            )
+            HorizontalLine()
+            VerificationYesNoRow(
+                "Electricity Bill Verified", isElectricityBillVerified,
+                onElectricityBillVerifiedChange, error = errors["isElectricityBillVerified"]
+            )
+            HorizontalLine()
+            VerificationYesNoRow(
+                "Geo-tagging Completed", isGeoTaggingCompleted,
+                onGeoTaggingCompletedChange, error = errors["isGeoTaggingCompleted"]
+            )
+            HorizontalLine()
+            VerificationYesNoRow(
+                label = "Recommendation",
+                selected = isRecommended,
+                onSelected = onRecommendedChange,
+                yesText = "Recommended",
+                noText = "Not Recommended",
+                error = errors["isRecommended"]
+            )
+            HorizontalLine()
+
+            // Remarks row: asterisk shows only when mandatory
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                TableLabelCell(label = "Remarks", required = remarksRequired, modifier = Modifier.weight(0.4f))
+                Box(Modifier.width(1.dp).fillMaxHeight().background(TableBorder))
+                Column(
+                    modifier = Modifier
+                        .weight(0.6f)
+                        .padding(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = verificationRemarks,
+                        onValueChange = onRemarksChange,
+                        placeholder = { Text("Enter remarks", color = TableHint, fontSize = 14.sp) },
+                        minLines = 4,
+                        isError = errors["verificationRemarks"] != null,
+                        shape = RoundedCornerShape(4.dp),
+                        colors = fieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    errors["verificationRemarks"]?.let { ErrorText(it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HorizontalLine() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(TableBorder))
+}
+
+@Composable
+private fun TableLabelCell(label: String, required: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(TableLabelBg)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row {
+            Text(text = label, color = TableLabelText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (required) Text(" *", color = Color.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VerificationYesNoRow(
+    label: String,
+    selected: Boolean?,
+    onSelected: (Boolean) -> Unit,
+    yesText: String = "Yes",
+    noText: String = "No",
+    error: String? = null
+) {
+    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        TableLabelCell(label = label, required = true, modifier = Modifier.weight(0.4f))
+        Box(Modifier.width(1.dp).fillMaxHeight().background(TableBorder))
+        Column(
+            modifier = Modifier
+                .weight(0.6f)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                VerificationRadio(text = yesText, checked = selected == true) { onSelected(true) }
+                VerificationRadio(text = noText, checked = selected == false) { onSelected(false) }
+            }
+            error?.let { ErrorText(it) }
+        }
+    }
+}
+
+@Composable
+private fun VerificationRadio(text: String, checked: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = checked,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(selectedColor = AccentBlue)
+        )
+        Text(text, color = TableLabelText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -840,9 +1035,9 @@ private fun LabeledTextField(
     error: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    singleLine: Boolean = true,          // <-- NEW: set false for multi-line fields
-    minLines: Int = 1,                   // <-- NEW: used together with singleLine = false
-    trailingIcon: (@Composable () -> Unit)? = null   // <-- NEW: e.g. show/hide eye icon
+    singleLine: Boolean = true,          // set false for multi-line fields
+    minLines: Int = 1,                   // used together with singleLine = false
+    trailingIcon: (@Composable () -> Unit)? = null   // e.g. show/hide eye icon
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         RequiredLabel(label, required)
@@ -874,7 +1069,7 @@ private fun DateField(
     modifier: Modifier = Modifier,
     required: Boolean = true,
     error: String? = null,
-    maxDateMillis: Long? = null   // <-- NEW: caps the pickable date, e.g. "18 years ago" for DOB
+    maxDateMillis: Long? = null   // caps the pickable date, e.g. "18 years ago" for DOB
 ) {
     val context = LocalContext.current
     val calendar = Calendar.getInstance()

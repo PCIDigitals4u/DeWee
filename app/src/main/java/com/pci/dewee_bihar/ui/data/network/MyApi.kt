@@ -96,12 +96,18 @@ interface MyApi {
         @Body body: CustomerProfileApiRequest
     ): Response<CustomerProfileApiResponse>
 
-    @Headers("Content-Type: application/json")
+  /*  @Headers("Content-Type: application/json")
     @POST("APIStateBihar/PostProgramBFYCustomer")
     suspend fun postCustomerJeevika(
         @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
         @Body body: CustomerProfileApiRequest
-    ): Response<CustomerProfileApiResponse>
+    ): Response<CustomerProfileApiResponse>*/
+  @Headers("Content-Type: application/json")
+  @POST("APIBRState/PostDataCustomerProfile")
+  suspend fun postCustomerJeevika(
+      @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
+      @Body body: CustomerProfileApiRequest
+  ): Response<CustomerProfileApiResponse>
 
     companion object {
         operator fun invoke(

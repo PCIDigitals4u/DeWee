@@ -80,6 +80,14 @@ data class CustomerProfileState(
     val location: String = "",
     val relationshipTypeId: Int? = 0,
     val otherTypeOfRelative: String? = null,
+
+    // ---- NEW: Verification Details (null = not selected yet) ----
+    val isPhysicalVerificationConducted: Boolean? = null,
+    val isRoofVerified: Boolean? = null,
+    val isElectricityBillVerified: Boolean? = null,
+    val isGeoTaggingCompleted: Boolean? = null,
+    val isRecommended: Boolean? = null,
+    val verificationRemarks: String? = null,
 )
 
 data class JeevikaStaffFormUiState(
@@ -154,6 +162,16 @@ class JeevikaStaffFormViewModel(
     fun onOtherRelationshipTextChange(text: String?) {
         _uiState.update { it.copy(customer = it.customer.copy(otherTypeOfRelative = text)) }
     }
+
+    // ---------------------------------------------------------------
+    // NEW: Verification Details field updates
+    // ---------------------------------------------------------------
+    fun onIsPhysicalVerificationConductedChange(v: Boolean) = updateCustomer { copy(isPhysicalVerificationConducted = v) }
+    fun onIsRoofVerifiedChange(v: Boolean) = updateCustomer { copy(isRoofVerified = v) }
+    fun onIsElectricityBillVerifiedChange(v: Boolean) = updateCustomer { copy(isElectricityBillVerified = v) }
+    fun onIsGeoTaggingCompletedChange(v: Boolean) = updateCustomer { copy(isGeoTaggingCompleted = v) }
+    fun onIsRecommendedChange(v: Boolean) = updateCustomer { copy(isRecommended = v) }
+    fun onVerificationRemarksChange(v: String) = updateCustomer { copy(verificationRemarks = v) }
 
     // ---------------------------------------------------------------
     // Cascading location: State -> District -> Block -> (GP for customer only)
@@ -304,7 +322,7 @@ class JeevikaStaffFormViewModel(
         0
     }
     // ---------------------------------------------------------------
-    // Save
+    // Validation
     private fun validate(s: JeevikaStaffFormUiState): List<String> {
         val errors = mutableListOf<String>()
 
@@ -375,6 +393,18 @@ class JeevikaStaffFormViewModel(
         if (s.customer.latitude.isBlank()) errors += "Latitude is required"
         if (s.customer.longitude.isBlank()) errors += "Longitude is required"
         if (s.customer.location.isBlank()) errors += "Location is required"
+
+        // ---- NEW: Verification Details ----
+        if (s.customer.isPhysicalVerificationConducted == null) errors += "Physical Verification Conducted is required"
+        if (s.customer.isRoofVerified == null) errors += "Roof Verified is required"
+        if (s.customer.isElectricityBillVerified == null) errors += "Electricity Bill Verified is required"
+        if (s.customer.isGeoTaggingCompleted == null) errors += "Geo-tagging Completed is required"
+        if (s.customer.isRecommended == null) {
+            errors += "Recommendation is required"
+        } else if (s.customer.isRecommended == false && s.customer.verificationRemarks.isNullOrBlank()) {
+            // Recommended = Yes -> remarks optional. Not Recommended -> mandatory.
+            errors += "Remarks are required when Not Recommended"
+        }
 
         return errors
     }
@@ -472,10 +502,19 @@ class JeevikaStaffFormViewModel(
                     Location = s.customer.location,
                     ProgramBFYId = 0,
 
+                    // ---- NEW: Verification Details ----
+                    IsPhysicalVerificationConducted = s.customer.isPhysicalVerificationConducted,
+                    IsRoofVerified = s.customer.isRoofVerified,
+                    IsElectricityBillVerified = s.customer.isElectricityBillVerified,
+                    IsGeoTaggingCompleted = s.customer.isGeoTaggingCompleted,
+                    IsRecommended = s.customer.isRecommended,
+                    VerificationRemarks = s.customer.verificationRemarks?.trim()?.ifBlank { null },
+
                     CreatedBy = Prefs.getString("userId"),
                     SysDate = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(java.util.Date()),
                     IsVersion = "1",
-                    isExported = 0
+                    isExported = 0,
+                    VerificationId_pk = "00000000-0000-0000-0000-000000000000"
                 )
 
                 repository.insertCustomerProfile(entity)
@@ -548,7 +587,15 @@ class JeevikaStaffFormViewModel(
                         siteAddress = entity.SiteAddress,
                         latitude = entity.Latitude,
                         longitude = entity.Longitude,
-                        location = entity.Location
+                        location = entity.Location,
+
+                        // ---- NEW: Verification Details prefill ----
+                        isPhysicalVerificationConducted = entity.IsPhysicalVerificationConducted,
+                        isRoofVerified = entity.IsRoofVerified,
+                        isElectricityBillVerified = entity.IsElectricityBillVerified,
+                        isGeoTaggingCompleted = entity.IsGeoTaggingCompleted,
+                        isRecommended = entity.IsRecommended,
+                        verificationRemarks = entity.VerificationRemarks
                     ),
                     customerLocation = it.customerLocation.copy(
                         selectedState = customerState,
@@ -571,6 +618,7 @@ class JeevikaStaffFormViewModel(
     fun resetForNewEntry() {
         editingUuid = null
         _uiState.update { current ->
+            // New JeevikaStaffFormUiState() also resets the Verification fields to null.
             JeevikaStaffFormUiState(
                 postingLocation = current.postingLocation.copy(
                     selectedState = null,
@@ -609,7 +657,7 @@ class JeevikaStaffFormViewModel(
     val isBulkUploading: StateFlow<Boolean> = _isBulkUploading.asStateFlow()
 
     // ---------------------------------------------------------------
-    // NEW: District / Block / GP name lookup for the list screen.
+    // District / Block / GP name lookup for the list screen.
     // The list only stores DistrictId/BlockId/PanchayatId as raw ints on
     // CustomerProfileEntity, so we resolve them to display names here,
     // once per loadProfiles() call, and cache the district->blocks and
@@ -695,9 +743,10 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
-   /* private suspend fun uploadOne(uuid: String) {
+    private suspend fun uploadOne(uuid: String) {
+        var profile: CustomerProfileEntity? = null
         try {
-            val profile = repository.getCustomerProfileByUuid(uuid)
+            profile = repository.getCustomerProfileByUuid(uuid)
                 ?: throw Exception("No local record found for $uuid")
 
             val result = repository.uploadJeevikaData(profile)
@@ -705,6 +754,10 @@ class JeevikaStaffFormViewModel(
                 repository.updateIsExportedCustomerProfile(uuid, exported = 1)
                 apiResponse.CustomerId?.let { serverCustomerId ->
                     repository.updateCustomerIdForProfile(uuid, serverCustomerId)
+                }
+
+                apiResponse.VerificationId_pk?.let { serverVerificationId ->
+                    repository.updateVerificationIdForProfile(uuid, serverVerificationId)
                 }
 
                 _uploadMessage.value = "Profile uploaded successfully"
@@ -715,46 +768,21 @@ class JeevikaStaffFormViewModel(
         } catch (e: Exception) {
             val message = e.message ?: "Upload failed for $uuid"
 
+            // Fail hone par JSON local Downloads folder me save karo
+            profile?.let {
+                val json = Gson().toJson(it)
+                saveTextLocally(json, "failed_upload_$uuid.json")
+            }
+
             _uploadMessage.value = message
             _uiState.update { it.copy(error = message) }
         }
-    }*/
-   private suspend fun uploadOne(uuid: String) {
-       var profile: CustomerProfileEntity? = null
-       try {
-           profile = repository.getCustomerProfileByUuid(uuid)
-               ?: throw Exception("No local record found for $uuid")
 
-           val result = repository.uploadJeevikaData(profile)
-           result.onSuccess { apiResponse ->
-               repository.updateIsExportedCustomerProfile(uuid, exported = 1)
-               apiResponse.CustomerId?.let { serverCustomerId ->
-                   repository.updateCustomerIdForProfile(uuid, serverCustomerId)
-               }
-
-               _uploadMessage.value = "Profile uploaded successfully"
-
-           }.onFailure { e ->
-               throw e
-           }
-       } catch (e: Exception) {
-           val message = e.message ?: "Upload failed for $uuid"
-
-           // Fail hone par JSON local Downloads folder me save karo
-           profile?.let {
-               val json = Gson().toJson(it) // apni JSON lib ke hisaab se
-               saveTextLocally(json, "failed_upload_$uuid.json")
-           }
-
-           _uploadMessage.value = message
-           _uiState.update { it.copy(error = message) }
-       }
-
-   }
+    }
     private fun saveTextLocally(textData: String, fileName: String) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // ✅ Scoped Storage - Save in Downloads Folder (Android 10+)
+                // Scoped Storage - Save in Downloads Folder (Android 10+)
                 val contentValues = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                     put(MediaStore.Downloads.MIME_TYPE, "text/plain")
@@ -773,7 +801,7 @@ class JeevikaStaffFormViewModel(
                     Log.d("TXT_SAVE", "TXT saved at: $it")
                 } ?: Log.e("TXT_SAVE_ERROR", "Failed to create file")
             } else {
-                // ✅ Older Android Versions (Below 10)
+                // Older Android Versions (Below 10)
                 val file = File(
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                     fileName
@@ -812,11 +840,6 @@ class JeevikaStaffFormViewModel(
     /**
      * Plain ViewModelProvider.Factory — no Hilt/Dagger involved.
      * Construct with: JeevikaStaffFormViewModel.Factory(application, repository)
-     * e.g. in an Activity/Fragment:
-     *   val repository = Repository(application) // or however you build it elsewhere
-     *   val viewModel: JeevikaStaffFormViewModel by viewModels {
-     *       JeevikaStaffFormViewModel.Factory(application, repository)
-     *   }
      */
     class Factory(
         private val application: Application,

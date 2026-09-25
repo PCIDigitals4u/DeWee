@@ -60,11 +60,19 @@ data class CustomerProfileFormState(
     val clfName: String = "",
     val shgMember: Boolean = false,
 
+    // ---- NEW: Verification Details (null = not selected yet) ----
+    val isPhysicalVerificationConducted: Boolean? = null,
+    val isRoofVerified: Boolean? = null,
+    val isElectricityBillVerified: Boolean? = null,
+    val isGeoTaggingCompleted: Boolean? = null,
+    val isRecommended: Boolean? = null,
+    val verificationRemarks: String? = null,
+
     val errors: Map<String, String> = emptyMap(),
     val isSaving: Boolean = false,
     val saveSuccess: Boolean = false,
 
-)
+    )
 
 
 /**
@@ -152,7 +160,7 @@ class CustomerProfileViewModel(
                 // ---- District names ----
                 val allDistricts = repository.getDistrictsByState()
                 _districtNameMap.value = allDistricts.associate {
-                    it.DistrictId_pk to it.DistrictName   // 👈 field name confirm kar lena
+                    it.DistrictId_pk to it.DistrictName
                 }
 
                 // ---- Block names: distinct DistrictId per profile ----
@@ -160,7 +168,7 @@ class CustomerProfileViewModel(
                 profiles.map { it.DistrictId }.distinct().forEach { districtId ->
                     try {
                         repository.getBlocksByDistrict(districtId).forEach { block ->
-                            blockMap[block.BlockId_pk] = block.BlockName   // 👈 field name confirm kar lena
+                            blockMap[block.BlockId_pk] = block.BlockName
                         }
                     } catch (_: Exception) {
                         // ek district fail ho to baaki resolve hote rahein
@@ -173,7 +181,7 @@ class CustomerProfileViewModel(
                 profiles.map { it.BlockId }.distinct().forEach { blockId ->
                     try {
                         repository.getGPsByBlock(blockId).forEach { gp ->
-                            gpMap[gp.GPId_pk] = gp.GPName   // 👈 field name confirm kar lena
+                            gpMap[gp.GPId_pk] = gp.GPName
                         }
                     } catch (_: Exception) {
                     }
@@ -197,9 +205,10 @@ class CustomerProfileViewModel(
             }
         }
     }
-   /* private suspend fun uploadOne(uuid: String) {
+    private suspend fun uploadOne(uuid: String) {
+        var profile: CustomerProfileEntity? = null
         try {
-            val profile = repository.getCustomerProfileByUuid(uuid)
+            profile = repository.getCustomerProfileByUuid(uuid)
                 ?: throw Exception("No local record found for $uuid")
 
             val result = repository.uploadJeevikaData(profile)
@@ -209,50 +218,31 @@ class CustomerProfileViewModel(
                 apiResponse.CustomerId?.let { serverCustomerId ->
                     repository.updateCustomerIdForProfile(uuid, serverCustomerId)
                 }
+                apiResponse.VerificationId_pk?.let { serverVerificationId ->
+                    repository.updateVerificationIdForProfile(uuid, serverVerificationId)
+                }
+
                 _uploadEvent.value = UploadEvent.Success("Profile uploaded successfully")
             }.onFailure { e ->
                 throw e
             }
         } catch (e: Exception) {
             val msg = e.message ?: "Upload failed for $uuid"
+
+            // Fail hone par JSON local Downloads folder me save karo
+            profile?.let {
+                val json = Gson().toJson(it)
+                saveTextLocally(json, "failed_upload_$uuid.json")
+            }
+
             update { it.copy(errors = mapOf("general" to msg)) }
             _uploadEvent.value = UploadEvent.Failure(msg)
         }
-    }*/
-   private suspend fun uploadOne(uuid: String) {
-       var profile: CustomerProfileEntity? = null
-       try {
-           profile = repository.getCustomerProfileByUuid(uuid)
-               ?: throw Exception("No local record found for $uuid")
-
-           val result = repository.uploadJeevikaData(profile)
-
-           result.onSuccess { apiResponse ->
-               repository.updateIsExportedCustomerProfile(uuid, exported = 1)
-               apiResponse.CustomerId?.let { serverCustomerId ->
-                   repository.updateCustomerIdForProfile(uuid, serverCustomerId)
-               }
-               _uploadEvent.value = UploadEvent.Success("Profile uploaded successfully")
-           }.onFailure { e ->
-               throw e
-           }
-       } catch (e: Exception) {
-           val msg = e.message ?: "Upload failed for $uuid"
-
-           // Fail hone par JSON local Downloads folder me save karo
-           profile?.let {
-               val json = Gson().toJson(it) // apni JSON lib ke hisaab se adjust karna
-               saveTextLocally(json, "failed_upload_$uuid.json")
-           }
-
-           update { it.copy(errors = mapOf("general" to msg)) }
-           _uploadEvent.value = UploadEvent.Failure(msg)
-       }
-   }
+    }
     private fun saveTextLocally(textData: String, fileName: String) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // ✅ Scoped Storage - Save in Downloads Folder (Android 10+)
+                // Scoped Storage - Save in Downloads Folder (Android 10+)
                 val contentValues = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                     put(MediaStore.Downloads.MIME_TYPE, "text/plain")
@@ -271,7 +261,7 @@ class CustomerProfileViewModel(
                     Log.d("TXT_SAVE", "TXT saved at: $it")
                 } ?: Log.e("TXT_SAVE_ERROR", "Failed to create file")
             } else {
-                // ✅ Older Android Versions (Below 10)
+                // Older Android Versions (Below 10)
                 val file = File(
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                     fileName
@@ -401,6 +391,14 @@ class CustomerProfileViewModel(
     fun onLongitudeChange(v: String) = update { it.copy(longitude = v) }
     fun onLocationChange(v: String) = update { it.copy(location = v) }
 
+    // ---- NEW: Verification Details field updates ----
+    fun onIsPhysicalVerificationConductedChange(v: Boolean) = update { it.copy(isPhysicalVerificationConducted = v) }
+    fun onIsRoofVerifiedChange(v: Boolean) = update { it.copy(isRoofVerified = v) }
+    fun onIsElectricityBillVerifiedChange(v: Boolean) = update { it.copy(isElectricityBillVerified = v) }
+    fun onIsGeoTaggingCompletedChange(v: Boolean) = update { it.copy(isGeoTaggingCompleted = v) }
+    fun onIsRecommendedChange(v: Boolean) = update { it.copy(isRecommended = v) }
+    fun onVerificationRemarksChange(v: String) = update { it.copy(verificationRemarks = v) }
+
 
     fun dismissSaveSuccess() = update { it.copy(saveSuccess = false) }
 
@@ -432,6 +430,18 @@ class CustomerProfileViewModel(
         if (s.latitude.isBlank()) errors["latitude"] = "Required"
         if (s.longitude.isBlank()) errors["longitude"] = "Required"
         if (s.location.isBlank()) errors["location"] = "Required"
+
+        // ---- NEW: Verification Details ----
+        if (s.isPhysicalVerificationConducted == null) errors["isPhysicalVerificationConducted"] = "Required"
+        if (s.isRoofVerified == null) errors["isRoofVerified"] = "Required"
+        if (s.isElectricityBillVerified == null) errors["isElectricityBillVerified"] = "Required"
+        if (s.isGeoTaggingCompleted == null) errors["isGeoTaggingCompleted"] = "Required"
+        if (s.isRecommended == null) {
+            errors["isRecommended"] = "Required"
+        } else if (s.isRecommended == false && s.verificationRemarks.isNullOrBlank()) {
+            // Recommended = Yes -> remarks optional. Not Recommended -> mandatory.
+            errors["verificationRemarks"] = "Remarks are required when Not Recommended"
+        }
         return errors
     }
 
@@ -505,12 +515,22 @@ class CustomerProfileViewModel(
                     Longitude = current.longitude,
                     Location = current.location,
                     ProgramBFYId = 0,
+
+                    // ---- NEW: Verification Details ----
+                    IsPhysicalVerificationConducted = current.isPhysicalVerificationConducted,
+                    IsRoofVerified = current.isRoofVerified,
+                    IsElectricityBillVerified = current.isElectricityBillVerified,
+                    IsGeoTaggingCompleted = current.isGeoTaggingCompleted,
+                    IsRecommended = current.isRecommended,
+                    VerificationRemarks = current.verificationRemarks?.trim()?.ifBlank { null },
+
                     SysDate = nowIsoDateTime(),
                     IsVersion = getVersionReturn(),
                     CreatedBy = createdBy,
                     // Editing an already-synced record should push it back to
                     // "pending" so the edited data gets re-uploaded, not skipped.
-                    isExported = if (editingUuid != null) 0 else 0
+                    isExported = if (editingUuid != null) 0 else 0,
+                    VerificationId_pk = "00000000-0000-0000-0000-000000000000"
                 )
 
                 if (editingUuid != null) {
@@ -532,11 +552,9 @@ class CustomerProfileViewModel(
     }
 
     // -----------------------------------------------------------------------
-// Also replace onShgMemberChange in the main CustomerProfileViewModel.kt
-// (currently just `update { it.copy(shgMember = v) }`) with this version —
-// unticking "SHG Member" should clear the dependent fields too, otherwise
-// stale SHG/VO/CLF data could get saved even though the checkbox is off.
-// -----------------------------------------------------------------------
+    // Unticking "SHG Member" clears the dependent fields too, otherwise
+    // stale SHG/VO/CLF data could get saved even though the checkbox is off.
+    // -----------------------------------------------------------------------
     fun onShgMemberChange(v: Boolean) = update {
         if (v) {
             it.copy(shgMember = true)
@@ -553,6 +571,7 @@ class CustomerProfileViewModel(
 
     fun onCancelClicked() {
         editingUuid = null
+        // New CustomerProfileFormState() also resets the Verification fields to null.
         _uiState.value = CustomerProfileFormState()
     }
     private var editingUuid: String? = null
@@ -605,6 +624,15 @@ class CustomerProfileViewModel(
                     memberName = entity.MemberName ?: "",
                     voName = entity.VOName ?: "",
                     clfName = entity.CLFName ?: "",
+
+                    // ---- NEW: Verification Details prefill ----
+                    isPhysicalVerificationConducted = entity.IsPhysicalVerificationConducted,
+                    isRoofVerified = entity.IsRoofVerified,
+                    isElectricityBillVerified = entity.IsElectricityBillVerified,
+                    isGeoTaggingCompleted = entity.IsGeoTaggingCompleted,
+                    isRecommended = entity.IsRecommended,
+                    verificationRemarks = entity.VerificationRemarks,
+
                     errors = emptyMap()
                 )
             }

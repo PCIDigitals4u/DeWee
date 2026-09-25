@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Wc
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -69,6 +70,9 @@ private val PendingAmber = Color(0xFFC97A2B)
 private val PendingAmberBg = Color(0xFFF7E9D6)
 private val DangerRed = Color(0xFFB3413A)
 
+// PM Surya Ghar button — solar/saffron orange, distinct from the teal actions
+private val SuryaOrange = Color(0xFFE8890C)
+
 // Location chip accent — a soft teal-tinted "place" tag distinct from the
 // sync-status colors, so District/Block/Panchayat reads as geography, not status.
 private val LocationChipBg = Color(0xFFEAF1EF)
@@ -81,7 +85,8 @@ fun CustomerProfileListScreen(
     onBack: () -> Unit = {},
     onItemClick: (CustomerProfileEntity) -> Unit = {},
     onEditClick: (CustomerProfileEntity) -> Unit = {},
-    onAddClick: () -> Unit = {}
+    onAddClick: () -> Unit = {},
+    onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {}   // NEW: PM Surya Ghar button tap
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -89,7 +94,7 @@ fun CustomerProfileListScreen(
     val viewModel: CustomerProfileViewModel = viewModel(
         factory = CustomerProfileViewModelFactory(application, locationRepository)
     )
-    val uploadEvent by viewModel.uploadEvent.collectAsState()   // 👈 naya
+    val uploadEvent by viewModel.uploadEvent.collectAsState()
     val profiles by viewModel.profiles.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isUploading by viewModel.isUploading.collectAsState()
@@ -98,7 +103,7 @@ fun CustomerProfileListScreen(
 
     var pendingDeleteUuid by remember { mutableStateOf<String?>(null) }
     var isErrorSnackbar by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }        // 👈 naya
+    val snackbarHostState = remember { SnackbarHostState() }
     val districtNameMap by viewModel.districtNameMap.collectAsState()
     val blockNameMap by viewModel.blockNameMap.collectAsState()
     val panchayatNameMap by viewModel.panchayatNameMap.collectAsState()
@@ -201,7 +206,8 @@ fun CustomerProfileListScreen(
                                     onClick = { onItemClick(profile) },
                                     onEditClick = { onEditClick(profile) },
                                     onDeleteClick = { pendingDeleteUuid = profile.uuid },
-                                    onUploadClick = { viewModel.uploadSingleProfile(profile.uuid) }
+                                    onUploadClick = { viewModel.uploadSingleProfile(profile.uuid) },
+                                    onPmSuryaGharClick = { onPmSuryaGharClick(profile) }
                                 )
                             }
                         }
@@ -365,14 +371,15 @@ private fun EmptyState(modifier: Modifier = Modifier) {
 @Composable
 private fun CustomerProfileCard(
     profile: CustomerProfileEntity,
-    districtName: String,     // 👈 naya
-    blockName: String,        // 👈 naya
+    districtName: String,
+    blockName: String,
     panchayatName: String,
     isUploading: Boolean,
     onClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    onUploadClick: () -> Unit
+    onUploadClick: () -> Unit,
+    onPmSuryaGharClick: () -> Unit
 ) {
     val isSynced = profile.isExported == 1
     val accent = if (isSynced) SyncedGreen else PendingAmber
@@ -441,7 +448,7 @@ private fun CustomerProfileCard(
                 panchayatName = panchayatName
             )
 
-            // ---- Expanded details: Aadhaar, PAN, email, DOB, gender, address, SHG info ----
+            // ---- Expanded details: PAN, email, DOB, gender, address, SHG info ----
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically() + fadeIn(),
@@ -508,6 +515,43 @@ private fun CustomerProfileCard(
                     tint = Teal,
                     modifier = Modifier.size(16.dp)
                 )
+            }
+
+            // ---- PM Surya Ghar: only for saved profiles where Recommendation = Yes ----
+            // (IsRecommended is Boolean? — null / false profiles don't get this button.)
+            // Button stays visible once Recommended = Yes, but is disabled (greyed
+            // out) until the profile is actually uploaded/synced, so the field
+            // worker can see it's coming but can't tap it before the data is on
+            // the server.
+            if (profile.IsRecommended == true) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onPmSuryaGharClick,
+                    enabled = isSynced,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SuryaOrange,
+                        disabledContainerColor = HairlineGrey
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.WbSunny,
+                        contentDescription = null,
+                        tint = if (isSynced) Color.White else MutedText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isSynced) "PM Surya Ghar" else "PM Surya Ghar (upload first)",
+                        color = if (isSynced) Color.White else MutedText,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -643,9 +687,6 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text:
 // ---------------------------------------------------------------------------
 // Location chips — District / Block / Panchayat, wrapped in a scroll-free
 // row of small pills so the card stays readable even on narrow screens.
-// Currently shows raw IDs (entity only stores Int ids); swap the label
-// builder for a name lookup once District/Block/Panchayat name maps are
-// available from the repository.
 // ---------------------------------------------------------------------------
 @Composable
 private fun LocationChipRow(districtName: String, blockName: String, panchayatName: String) {
@@ -701,7 +742,7 @@ private fun LocationChip(label: String, value: String, modifier: Modifier = Modi
                 fontSize = 12.sp,
                 color = LocationChipFg,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,                          // 👈 1 se 2 kiya
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
