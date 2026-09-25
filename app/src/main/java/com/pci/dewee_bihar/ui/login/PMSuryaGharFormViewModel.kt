@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
-import com.pci.dewee_bihar.ui.data.db.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.flow.MutableStateFlow

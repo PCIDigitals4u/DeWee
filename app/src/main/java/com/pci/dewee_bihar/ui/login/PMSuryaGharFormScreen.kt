@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
-import com.pci.dewee_bihar.ui.data.db.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import java.io.File
 
