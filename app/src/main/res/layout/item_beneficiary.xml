@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
@@ -540,6 +541,14 @@
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:layout_marginEnd="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
                         android:text="Upload Data"
                         android:textSize="12sp"
                         android:textColor="@color/white"
@@ -557,6 +566,14 @@
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:layout_marginStart="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
                         android:text="Upload Image"
                         android:textSize="12sp"
                         android:textColor="@color/white"
@@ -569,40 +586,66 @@
                         app:iconPadding="4dp" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEditData"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginBottom="8dp"
-                    android:text="Edit Data"
-                    android:textSize="12sp"
-                    android:textColor="#1E2A38"
-                    android:textStyle="bold"
-                    app:backgroundTint="@color/white"
-                    app:cornerRadius="10dp"
-                    app:strokeColor="#CBD5E1"
-                    app:strokeWidth="1dp"
-                    app:icon="@android:drawable/ic_menu_edit"
-                    app:iconTint="#1E2A38"
-                    app:iconSize="14dp"
-                    app:iconPadding="4dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/deleteRecord"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:text="Delete Record"
-                    android:textSize="12sp"
-                    android:textColor="#DC2626"
-                    android:textStyle="bold"
-                    app:backgroundTint="#FEF2F2"
-                    app:cornerRadius="10dp"
-                    app:strokeColor="#DC2626"
-                    app:strokeWidth="1dp"
-                    app:icon="@drawable/ic_delete"
-                    app:iconTint="#DC2626"
-                    app:iconSize="14dp"
-                    app:iconPadding="4dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEditData"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:text="Edit Data"
+                        android:textSize="12sp"
+                        android:textColor="#1E2A38"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/white"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#CBD5E1"
+                        app:strokeWidth="1dp"
+                        app:icon="@android:drawable/ic_menu_edit"
+                        app:iconTint="#1E2A38"
+                        app:iconSize="14dp"
+                        app:iconPadding="4dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/deleteRecord"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:insetLeft="0dp"
+                        android:insetRight="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:text="Delete Record"
+                        android:textSize="12sp"
+                        android:textColor="#DC2626"
+                        android:textStyle="bold"
+                        app:backgroundTint="#FEF2F2"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#DC2626"
+                        app:strokeWidth="1dp"
+                        app:icon="@drawable/ic_delete"
+                        app:iconTint="#DC2626"
+                        app:iconSize="14dp"
+                        app:iconPadding="4dp" />
+
+                </LinearLayout>
 
             </LinearLayout>
 
