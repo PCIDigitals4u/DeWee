@@ -732,7 +732,7 @@ fun FormScreen(
 
                         XmlStyleField(
                             "Technical load assessment (kW)", state.loadAssessmentKw, state.loadAssessmentError,
-                            keyboardType = KeyboardType.Decimal, maxLength = 3, decimalOnly = true, fieldKey = "loadAssessment", onValueChange = viewModel::onLoadAssessmentChanged
+                            keyboardType = KeyboardType.Decimal, maxLength = 2, decimalOnly = true, fieldKey = "loadAssessment", onValueChange = viewModel::onLoadAssessmentChanged
                         )
                         XmlStyleField(
                             "Enter Remarks", state.remarks, null, singleLine = false, maxLength = 250, minLines = 3,

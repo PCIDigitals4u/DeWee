@@ -432,7 +432,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:clickable="true"
-                            android:maxLength="6"
                             android:focusable="false"
                             android:hint="Loan Disbursement Date (amount transferred)" />
                     </com.google.android.material.textfield.TextInputLayout>
