@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pci.dewee.ui.data.repositry.Repository
-import com.pci.dewee.ui.refral.AddRefferalSaveModel
+import com.pci.dewee_bihar.ui.data.repositry.Repository
+import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
