@@ -62,7 +62,14 @@ data class CustomerProfileApiRequest(
     val officialMobileNo: String? = null,
     val officialEmailId: String? = null,
     val officeAddress: String? = null,
-    val uuidPostinguuid: String? = null
+    val uuidPostinguuid: String? = null,
+
+    val isPhysicalVerificationConducted: Boolean? = null,
+    val isRoofVerified: Boolean? = null,
+    val isElectricityBillVerified: Boolean? = null,
+    val isGeoTaggingCompleted: Boolean? = null,
+    val isRecommended: Boolean? = null,
+    val verificationRemarks: String? = null
 )
 
 /**
@@ -131,5 +138,12 @@ fun CustomerProfileEntity.toApiRequest(): CustomerProfileApiRequest = CustomerPr
     officialMobileNo = officialMobileNo,
     officialEmailId = officialEmailId,
     officeAddress = officeAddress,
-    uuidPostinguuid = uuidPostinguuid
+    uuidPostinguuid = uuidPostinguuid,
+
+    isPhysicalVerificationConducted = IsPhysicalVerificationConducted,
+    isRoofVerified = IsRoofVerified,
+    isElectricityBillVerified = IsElectricityBillVerified,
+    isGeoTaggingCompleted = IsGeoTaggingCompleted,
+    isRecommended = IsRecommended,
+    verificationRemarks = VerificationRemarks
 )

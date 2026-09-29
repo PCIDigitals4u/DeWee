@@ -1,6 +1,7 @@
 package com.pci.dewee_bihar.ui.login
 
 import android.app.Application
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -104,6 +105,8 @@ fun JeevikaStaffListScreen(
     val uploadMessage by viewModel.uploadMessage.collectAsState()
 
     var pendingDeleteUuid by remember { mutableStateOf<String?>(null) }
+    // Profile whose PM Surya Ghar form is currently open (null = show the list)
+    var pmSuryaGharProfile by remember { mutableStateOf<CustomerProfileEntity?>(null) }
 
     val pendingCount = profiles.count { it.isExported != 1 }
     val syncedCount = profiles.size - pendingCount
@@ -116,6 +119,20 @@ fun JeevikaStaffListScreen(
             snackbarHostState.showSnackbar(message)
             viewModel.consumeUploadMessage()
         }
+    }
+
+    // ---- PM Surya Ghar form: opens in place of the list when the button is tapped ----
+    // System back / the form's own Back, Cancel and successful Save all return to the list.
+    val pmProfile = pmSuryaGharProfile
+    if (pmProfile != null) {
+        BackHandler { pmSuryaGharProfile = null }
+        PMSuryaGharFormScreen(
+            locationRepository = locationRepository,
+            profile = pmProfile,
+            existing = null,   // TODO: pass the saved PMSuryaGharEntity here once Repository can fetch it
+            onBack = { pmSuryaGharProfile = null }
+        )
+        return
     }
 
     Scaffold(
@@ -214,7 +231,10 @@ fun JeevikaStaffListScreen(
                                     onEditClick = { onEditClick(profile) },
                                     onDeleteClick = { pendingDeleteUuid = profile.uuid },
                                     onUploadClick = { viewModel.uploadSingleProfile(profile.uuid) },
-                                    onPmSuryaGharClick = { onPmSuryaGharClick(profile) }
+                                    onPmSuryaGharClick = {
+                                        pmSuryaGharProfile = profile
+                                        onPmSuryaGharClick(profile)
+                                    }
                                 )
                             }
                         }
