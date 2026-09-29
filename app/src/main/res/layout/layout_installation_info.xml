@@ -277,6 +277,7 @@
                         android:id="@+id/editBatteryWarranty"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
+                        android:maxLength="4"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -307,6 +308,7 @@
                         android:id="@+id/editSolarWarranty"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
+                        android:maxLength="4"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -335,6 +337,7 @@
                         android:id="@+id/editvfbWarranty"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
+                        android:maxLength="4"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- G. Annual Maintenance Due -->
