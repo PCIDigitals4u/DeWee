@@ -16,6 +16,7 @@ import com.pci.dewee_bihar.ui.data.network.RetrofitClient
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import com.pci.dewee_bihar.utill.NetworkUtils
+
 import com.pixplicity.easyprefs.library.Prefs
 import id.zelory.compressor.Compressor
 import id.zelory.compressor.constraint.quality
@@ -41,25 +42,17 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-// ---------------------------------------------------------------------------
-// These are the same model / DAO / networking classes the original Activity
-// used (Repository, TblBeneficiary, AddRefferalSaveModel, etc.). They are NOT
-// redefined here — import your existing ones. TblBeneficiary is confirmed to
-// live in com.pci.dewee_bihar.ui.login (imported above); if AddRefferalSaveModel,
-// BusinessInstallation, NatureSpace, SolarInstallation, SpaceAvailable, District,
-// Block, GP, EducationalAttainmentEntity, BeneficiaryFieldEntity, LanguageLabel,
-// Repository, NetworkUtils, Prefs, RetrofitClient, ImageUploadModel, or
-// UploadResponse live in other packages in your project, add matching imports
-// for each. Only the raw-JSON reference lists are passed in as resource ids
-// from the caller (see FormScreen.kt), so this file has no dependency on a
-// generated R class.
-// ---------------------------------------------------------------------------
+// Model / DAO / networking classes (Repository, TblBeneficiary, AddRefferalSaveModel, etc.)
+// are the same ones the original Activity used; add imports for any that live in other packages.
 
 data class FormUiState(
     val language: String = "Hindi",
     val isEditMode: Boolean = false,
     val uploadUuid: String = "",
     val referralId: Int = 0,
+
+    /** Inline errors for fields that have no dedicated *Error property (dropdowns, radios). Key = fieldKey. */
+    val errors: Map<String, String> = emptyMap(),
 
     val latitude: String = "",
     val longitude: String = "",
@@ -248,7 +241,7 @@ class FormViewModel(
         }
         loadYearOptions()
         viewModelScope.launch {
-            loadReferenceData()   // suspends until business types / categories / districts are loaded
+            loadReferenceData()
             loadEducationOptions()
             prefillFromReferralOrEdit()
             editData?.let { prefillEditMode(it) }
@@ -269,9 +262,6 @@ class FormViewModel(
         val districts = repository.getDistrictsByState()
         val states = repository.getAllStates()
 
-        // App is Bihar-specific: default-select "Bihar" from the states list
-        // (falling back to the first state if for some reason it isn't found),
-        // unless we're editing an existing record that already has a StateId.
         val bihar = states.firstOrNull { it.StateName.equals("Bihar", ignoreCase = true) }
             ?: states.firstOrNull()
         val defaultStateId = editData?.StateId ?: bihar?.StateId_pk ?: 0
@@ -526,7 +516,7 @@ class FormViewModel(
         keepBlockGpFromModel: Boolean = false
     ) {
         if (districtId == null || districtId == 0) return
-        _state.update { it.copy(districtId = districtId, districtError = null) }
+        _state.update { it.copy(districtId = districtId, districtError = null, errors = it.errors - "district") }
 
         val blockList = repository.getBlocksByDistrict(districtId)
         _state.update { it.copy(blocks = blockList.map { b -> b.BlockId_pk to b.BlockName }) }
@@ -555,9 +545,9 @@ class FormViewModel(
     fun onRegisterDateChanged(date: String) = _state.update { it.copy(registerDate = date, registerDateError = null) }
     fun onDobChanged(date: String) = _state.update { it.copy(dob = date, dobError = null) }
     fun onNameOfOwnerChanged(v: String) = _state.update { it.copy(nameOfOwner = v, nameOfOwnerError = null) }
-    fun onGenderChanged(v: String) = _state.update { it.copy(gender = v) }
+    fun onGenderChanged(v: String) = _state.update { it.copy(gender = v, errors = it.errors - "gender") }
     fun onNameOfGuardianChanged(v: String) = _state.update { it.copy(nameOfGuardian = v, nameOfGuardianError = null) }
-    fun onGuardianGenderChanged(v: String) = _state.update { it.copy(guardianGender = v) }
+    fun onGuardianGenderChanged(v: String) = _state.update { it.copy(guardianGender = v, errors = it.errors - "guardianGender") }
 
     fun onPrimaryMobileChanged(v: String) = _state.update {
         it.copy(
@@ -582,7 +572,13 @@ class FormViewModel(
     }
 
     fun onBlockSelected(blockId: Int, blockName: String) {
-        _state.update { it.copy(blockId = blockId, blockName = blockName, blockError = null, gpId = 0, gpName = "Select GP ▾") }
+        _state.update {
+            it.copy(
+                blockId = blockId, blockName = blockName, blockError = null,
+                gpId = 0, gpName = "Select GP ▾",
+                errors = it.errors - "block"
+            )
+        }
         viewModelScope.launch {
             val gpListLocal = repository.getGPsByBlock(blockId)
             _state.update { it.copy(gps = gpListLocal.map { g -> g.GPId_pk to g.GPName }) }
@@ -590,14 +586,15 @@ class FormViewModel(
     }
 
     fun onGpSelected(gpId: Int, gpName: String) =
-        _state.update { it.copy(gpId = gpId, gpName = gpName, gpError = null) }
+        _state.update { it.copy(gpId = gpId, gpName = gpName, gpError = null, errors = it.errors - "gp") }
 
     fun onShgMemberChanged(isYes: Boolean) = _state.update {
         it.copy(
             shgMember = isYes,
             clfName = "", shgName = "", voName = "", shgYear = "",
             shgReceivedRfFund = null, bankLinkageDone = null,
-            clfError = null, shgNameError = null, voError = null, shgYearError = null
+            clfError = null, shgNameError = null, voError = null, shgYearError = null,
+            errors = it.errors - "shgMember"
         )
     }
 
@@ -607,12 +604,13 @@ class FormViewModel(
     fun onVoNameChanged(v: String) = _state.update { it.copy(voName = v, voError = null) }
 
     fun onShgYearChanged(v: String) {
-        val error = validateSHGYear(v).second
+        // Don't show "required/4 digits" while the user is still typing; only flag clearly invalid years once 4 digits are in.
+        val error = if (v.length == 4) validateSHGYear(v).second else null
         _state.update { it.copy(shgYear = v, shgYearError = error) }
     }
 
     fun onRfFundChanged(v: String) = _state.update { it.copy(shgReceivedRfFund = v) }
-    fun onBankLinkageChanged(v: String) = _state.update { it.copy(bankLinkageDone = v, bankLinkageError = null) }
+    fun onBankLinkageChanged(v: String) = _state.update { it.copy(bankLinkageDone = v, bankLinkageError = null, errors = it.errors - "bankLinkage") }
     fun onNameOfEnterpriseChanged(v: String) = _state.update { it.copy(nameOfEnterprise = v, nameOfEnterpriseError = null) }
 
     fun onBusinessTypeSelected(id: Int, label: String) {
@@ -622,7 +620,8 @@ class FormViewModel(
                 selectedBusinessId = id,
                 selectedBusinessLabel = label,
                 typeOfEnterpriseOtherVisible = other,
-                typeOfEnterpriseOtherError = null
+                typeOfEnterpriseOtherError = null,
+                errors = it.errors - "businessType"
             )
         }
     }
@@ -637,14 +636,20 @@ class FormViewModel(
                 selectedEnterpriseCategoryLabel = label,
                 enterpriseCategoryOtherVisible = other,
                 enterpriseCategoryOther = "",
-                enterpriseCategoryOtherError = null
+                enterpriseCategoryOtherError = null,
+                errors = it.errors - "enterpriseCategory"
             )
         }
     }
 
     fun onEnterpriseCategoryOtherChanged(v: String) = _state.update { it.copy(enterpriseCategoryOther = v, enterpriseCategoryOtherError = null) }
-    fun onBusinessInstallSelected(id: Int, label: String) = _state.update { it.copy(typeOfBusinessInstallId = id, typeOfBusinessInstallLabel = label) }
-    fun onSpaceAvailableSelected(id: Int, label: String) = _state.update { it.copy(spaceAvailableId = id, spaceAvailableLabel = label) }
+
+    fun onBusinessInstallSelected(id: Int, label: String) =
+        _state.update { it.copy(typeOfBusinessInstallId = id, typeOfBusinessInstallLabel = label, errors = it.errors - "businessInstall") }
+
+    fun onSpaceAvailableSelected(id: Int, label: String) =
+        _state.update { it.copy(spaceAvailableId = id, spaceAvailableLabel = label, errors = it.errors - "spaceAvailable") }
+
     fun onSpaceAvailableAreaChanged(v: String) = _state.update { it.copy(spaceAvailableArea = v, spaceAvailableAreaError = null) }
 
     fun onNatureOfSpaceSelected(id: Int, label: String) {
@@ -654,13 +659,14 @@ class FormViewModel(
                 natureOfSpaceId = id,
                 natureOfSpaceLabel = label,
                 natureOfSpaceOtherVisible = other,
-                natureOfSpaceOtherError = null
+                natureOfSpaceOtherError = null,
+                errors = it.errors - "natureOfSpace"
             )
         }
     }
 
     fun onNatureOfSpaceOtherChanged(v: String) = _state.update { it.copy(natureOfSpaceOther = v, natureOfSpaceOtherError = null) }
-    fun onGridConnectionChanged(v: String) = _state.update { it.copy(gridConnection = v) }
+    fun onGridConnectionChanged(v: String) = _state.update { it.copy(gridConnection = v, errors = it.errors - "gridConnection") }
 
     fun onDieselGeneratorChanged(v: String) = _state.update {
         it.copy(
@@ -668,7 +674,8 @@ class FormViewModel(
             dgHours = if (v == "Yes") it.dgHours else "",
             dgCapacity = if (v == "Yes") it.dgCapacity else "",
             dgAvgExpense = if (v == "Yes") it.dgAvgExpense else "",
-            dgHoursError = null, dgCapacityError = null, dgAvgExpenseError = null
+            dgHoursError = null, dgCapacityError = null, dgAvgExpenseError = null,
+            errors = it.errors - "dieselGenerator"
         )
     }
 
@@ -687,21 +694,37 @@ class FormViewModel(
     fun onDgAvgExpenseChanged(v: String) = _state.update { it.copy(dgAvgExpense = v, dgAvgExpenseError = null) }
 
     fun onMotorAppliancesChanged(v: String) = _state.update {
-        it.copy(motorAppliances = v, typeOfMotor = if (v == "Yes") it.typeOfMotor else "", typeOfMotorError = null)
+        it.copy(
+            motorAppliances = v,
+            typeOfMotor = if (v == "Yes") it.typeOfMotor else "",
+            typeOfMotorError = null,
+            errors = it.errors - "motorAppliances"
+        )
     }
 
     fun onTypeOfMotorChanged(v: String) = _state.update { it.copy(typeOfMotor = v, typeOfMotorError = null) }
 
     fun onSolarSchemeChanged(v: String) = _state.update {
-        it.copy(solarScheme = v, schemeName = if (v == "Yes") it.schemeName else "", schemeNameError = null)
+        it.copy(
+            solarScheme = v,
+            schemeName = if (v == "Yes") it.schemeName else "",
+            schemeNameError = null,
+            errors = it.errors - "solarScheme"
+        )
     }
 
     fun onSchemeNameChanged(v: String) = _state.update { it.copy(schemeName = v, schemeNameError = null) }
-    fun onSolarInstallationSelected(id: Int, label: String) = _state.update { it.copy(solarInstallationId = id, solarInstallationLabel = label) }
-    fun onFinancialSupportChanged(v: String) = _state.update { it.copy(financialSupport = v) }
-    fun onEnterprisePwDChanged(v: String) = _state.update { it.copy(enterprisePwD = v) }
+
+    fun onSolarInstallationSelected(id: Int, label: String) =
+        _state.update { it.copy(solarInstallationId = id, solarInstallationLabel = label, errors = it.errors - "solarInstallation") }
+
+    fun onFinancialSupportChanged(v: String) = _state.update { it.copy(financialSupport = v, errors = it.errors - "financialSupport") }
+    fun onEnterprisePwDChanged(v: String) = _state.update { it.copy(enterprisePwD = v, errors = it.errors - "pwd") }
     fun onMonthlyIncomeChanged(v: String) = _state.update { it.copy(monthlyIncome = v, monthlyIncomeError = null) }
-    fun onBusinessStartYearSelected(v: String) = _state.update { it.copy(businessStartYear = v) }
+
+    fun onBusinessStartYearSelected(v: String) =
+        _state.update { it.copy(businessStartYear = v, errors = it.errors - "businessStartYear") }
+
     fun onTotalBusinessYearsChanged(v: String) = _state.update { it.copy(totalBusinessYears = v, totalBusinessYearsError = null) }
     fun onBusinessDaysChanged(v: String) = _state.update { it.copy(businessDays = v, businessDaysError = null) }
 
@@ -727,7 +750,8 @@ class FormViewModel(
                 educationLabel = label,
                 otherEducationVisible = isOther,
                 otherEducation = if (isOther) it.otherEducation else "",
-                otherEducationError = null
+                otherEducationError = null,
+                errors = it.errors - "education"
             )
         }
     }
@@ -737,7 +761,7 @@ class FormViewModel(
     fun onRemarksChanged(v: String) = _state.update { it.copy(remarks = v) }
 
     fun onPhotoCaptured(fileName: String, bitmap: Bitmap?) =
-        _state.update { it.copy(photoFileName = fileName, photoBitmap = bitmap, photoError = null) }
+        _state.update { it.copy(photoFileName = fileName, photoBitmap = bitmap, photoError = null, errors = it.errors - "photo") }
 
     fun requestCamera() {
         viewModelScope.launch { _events.emit(FormEvent.LaunchCamera) }
@@ -766,11 +790,19 @@ class FormViewModel(
 
     private fun isValidPhoneNumber(phone: String) = phone.length == 10 && phone.all { it.isDigit() }
 
+    private fun isValidPincode(pin: String) = pin.length == 6 && pin.all { it.isDigit() }
+
     fun validateFields(): Boolean {
         val s = _state.value
 
+        /**
+         * Records the failure and asks the UI to scroll to [fieldKey].
+         * Any [toast] text is also stored in `errors[fieldKey]` so dropdowns/radios show it inline.
+         */
         fun fail(update: (FormUiState) -> FormUiState, fieldKey: String, toast: String? = null): Boolean {
-            _state.update(update)
+            _state.update {
+                update(it).copy(errors = if (toast != null) mapOf(fieldKey to toast) else emptyMap())
+            }
             viewModelScope.launch {
                 toast?.let { _events.emit(FormEvent.Toast(it)) }
                 _events.emit(FormEvent.ScrollToField(fieldKey))
@@ -816,6 +848,8 @@ class FormViewModel(
         if (!isValidPhoneNumber(s.primaryMobileNo)) return fail({ it.copy(primaryMobileError = "Enter valid 10 digit mobile number") }, "primaryMobile")
 
         if (s.pincode.isBlank()) return fail({ it.copy(pincodeError = "Pin Code is required") }, "pincode")
+        if (!isValidPincode(s.pincode)) return fail({ it.copy(pincodeError = "PIN code must be exactly 6 digits") }, "pincode")
+
         if (s.typeOfBusinessInstallId == 0) return fail({ it }, "businessInstall", "Please select Type of Business Install")
         if (s.spaceAvailableId == 0) return fail({ it }, "spaceAvailable", "Please select space available")
         if (s.spaceAvailableArea.trim().isEmpty())
@@ -829,13 +863,15 @@ class FormViewModel(
 
         if (s.dieselGenerator == null) return fail({ it }, "dieselGenerator", "Please select DG Set Usage")
         if (s.dieselGenerator == "Yes") {
-            if (s.dgHours.isBlank()) return fail({ it }, "dgHours", "Enter daily hours of DG operation")
-            if (s.dgCapacity.isBlank()) return fail({ it }, "dgCapacity", "Enter DG set capacity")
-            if (s.dgAvgExpense.isBlank()) return fail({ it }, "dgAvgExpense", "Enter Average diesel expense in a year")
+            if (s.dgHours.isBlank()) return fail({ it.copy(dgHoursError = "Enter daily hours of DG operation") }, "dgHours")
+            if (s.dgHoursError != null) return fail({ it }, "dgHours")
+            if (s.dgCapacity.isBlank()) return fail({ it.copy(dgCapacityError = "Enter DG set capacity") }, "dgCapacity")
+            if (s.dgAvgExpense.isBlank()) return fail({ it.copy(dgAvgExpenseError = "Enter average diesel expense in a year") }, "dgAvgExpense")
         }
 
         if (s.motorAppliances == null) return fail({ it }, "motorAppliances", "Please select Motor Appliances usage")
-        if (s.motorAppliances == "Yes" && s.typeOfMotor.isBlank()) return fail({ it }, "typeOfMotor", "Enter type of motor")
+        if (s.motorAppliances == "Yes" && s.typeOfMotor.isBlank())
+            return fail({ it.copy(typeOfMotorError = "Enter type of motor") }, "typeOfMotor")
 
         if (s.solarScheme == null) return fail({ it }, "solarScheme", "Please select Solar Scheme awareness")
         if (s.solarScheme == "Yes" && s.schemeName.trim().isEmpty())
