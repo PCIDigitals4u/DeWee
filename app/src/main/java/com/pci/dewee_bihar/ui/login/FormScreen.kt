@@ -295,7 +295,7 @@ fun FormScreen(
                             onSelected = { id, name -> viewModel.onGpSelected(id, name) }
                         )
 
-                        XmlStyleField(" गांव का नाम / Village Name *", state.village, state.villageError, fieldKey = "village", onValueChange = viewModel::onVillageChanged)
+                        XmlStyleField(" गांव का नाम / Village Name *", state.village, state.villageError, allowedChars = LettersSpace, fieldKey = "village", onValueChange = viewModel::onVillageChanged)
                     }
 
                     // ================= SHG membership =================
@@ -312,8 +312,8 @@ fun FormScreen(
 
                     if (state.shgMember == true) {
                         SectionCard(title = "SHG Network") {
-                            XmlStyleField("CLF Name*", state.clfName, state.clfError, fieldKey = "clf", onValueChange = viewModel::onClfNameChanged)
-                            XmlStyleField("स्वयं सहायता समूह का नाम / SHG Name *", state.shgName, state.shgNameError, fieldKey = "shgName", onValueChange = viewModel::onShgNameChanged)
+                            XmlStyleField("CLF Name*", state.clfName, state.clfError, allowedChars = LettersSpace, fieldKey = "clf", onValueChange = viewModel::onClfNameChanged)
+                            XmlStyleField("स्वयं सहायता समूह का नाम / SHG Name *", state.shgName, state.shgNameError, allowedChars = LettersSpace, fieldKey = "shgName", onValueChange = viewModel::onShgNameChanged)
                             XmlStyleField(
                                 "SHG की स्थापना वर्ष / Establishment Year of SHG *", state.shgYear, state.shgYearError,
                                 keyboardType = KeyboardType.Number, maxLength = 4, digitsOnly = true,
@@ -321,9 +321,9 @@ fun FormScreen(
                             )
                             XmlStyleField(
                                 "परिवार में SHG सदस्य का नाम / Name of SHG Member in family *", state.nameOfShgMemberInFamily,
-                                state.nameOfShgMemberError, fieldKey = "shgMemberFamily", onValueChange = viewModel::onShgMemberInFamilyChanged
+                                state.nameOfShgMemberError, allowedChars = LettersSpace, fieldKey = "shgMemberFamily", onValueChange = viewModel::onShgMemberInFamilyChanged
                             )
-                            XmlStyleField("Vo name *", state.voName, state.voError, fieldKey = "vo", onValueChange = viewModel::onVoNameChanged)
+                            XmlStyleField("Vo name *", state.voName, state.voError, allowedChars = LettersSpace, fieldKey = "vo", onValueChange = viewModel::onVoNameChanged)
 
                             Text("Has SHG Received RF?", modifier = Modifier.padding(top = 16.dp))
                             YesNoRadio(error = null, value = state.shgReceivedRfFund, onChanged = viewModel::onRfFundChanged)
@@ -340,7 +340,7 @@ fun FormScreen(
 
                     // ================= Basic Information =================
                     SectionCard(title = "Basic Information") {
-                        XmlStyleField("उद्यम का नाम / Name of Enterprise", state.nameOfEnterprise, state.nameOfEnterpriseError, fieldKey = "nameOfEnterprise", onValueChange = viewModel::onNameOfEnterpriseChanged)
+                        XmlStyleField("उद्यम का नाम / Name of Enterprise", state.nameOfEnterprise, state.nameOfEnterpriseError, allowedChars = LettersSpace, fieldKey = "nameOfEnterprise", onValueChange = viewModel::onNameOfEnterpriseChanged)
 
                         Text(" उद्यम का प्रकार / Type of Enterprise *", fontSize = 18.sp, modifier = Modifier.padding(5.dp))
                         RoundedClickBox(
@@ -351,7 +351,7 @@ fun FormScreen(
                             onSelected = { id, label -> viewModel.onBusinessTypeSelected(id, label) }
                         )
                         if (state.typeOfEnterpriseOtherVisible) {
-                            XmlStyleField("Type of Enterprise (Other) *", state.typeOfEnterpriseOther, state.typeOfEnterpriseOtherError, fieldKey = "typeOfEnterpriseOther", onValueChange = viewModel::onTypeOfEnterpriseOtherChanged)
+                            XmlStyleField("Type of Enterprise (Other) *", state.typeOfEnterpriseOther, state.typeOfEnterpriseOtherError, allowedChars = LettersSpace, fieldKey = "typeOfEnterpriseOther", onValueChange = viewModel::onTypeOfEnterpriseOtherChanged)
                         }
 
                         Text("Type of Enterprise Category *", fontSize = 18.sp, modifier = Modifier.padding(5.dp))
@@ -363,10 +363,10 @@ fun FormScreen(
                             onSelected = { id, label -> viewModel.onEnterpriseCategorySelected(id, label) }
                         )
                         if (state.enterpriseCategoryOtherVisible) {
-                            XmlStyleField("Type of Enterprise Category (Other) *", state.enterpriseCategoryOther, state.enterpriseCategoryOtherError, fieldKey = "enterpriseCategoryOther", onValueChange = viewModel::onEnterpriseCategoryOtherChanged)
+                            XmlStyleField("Type of Enterprise Category (Other) *", state.enterpriseCategoryOther, state.enterpriseCategoryOtherError, allowedChars = LettersSpace, fieldKey = "enterpriseCategoryOther", onValueChange = viewModel::onEnterpriseCategoryOtherChanged)
                         }
 
-                        XmlStyleField("मालिक का नाम / Name of Owner *", state.nameOfOwner, state.nameOfOwnerError, fieldKey = "nameOfOwner", onValueChange = viewModel::onNameOfOwnerChanged)
+                        XmlStyleField("मालिक का नाम / Name of Owner *", state.nameOfOwner, state.nameOfOwnerError, allowedChars = LettersSpace, fieldKey = "nameOfOwner", onValueChange = viewModel::onNameOfOwnerChanged)
 
                         Text("Gender", color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
                         GenderRadio(state.gender, state.errors["gender"], "gender", viewModel::onGenderChanged)
@@ -384,7 +384,7 @@ fun FormScreen(
                             }
                         )
 
-                        XmlStyleField("अभिभावक का नाम / Name of Guardian *", state.nameOfGuardian, state.nameOfGuardianError, fieldKey = "nameOfGuardian", onValueChange = viewModel::onNameOfGuardianChanged)
+                        XmlStyleField("अभिभावक का नाम / Name of Guardian *", state.nameOfGuardian, state.nameOfGuardianError, allowedChars = LettersSpace, fieldKey = "nameOfGuardian", onValueChange = viewModel::onNameOfGuardianChanged)
 
                         Text("Gender", color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
                         GenderRadio(state.guardianGender, state.errors["guardianGender"], "guardianGender", viewModel::onGuardianGenderChanged)
@@ -436,7 +436,7 @@ fun FormScreen(
                         XmlStyleField(
                             "उपलब्ध स्थान क्षेत्र (वर्ग फुट) / Space Available Area (sq.ft) *", state.spaceAvailableArea,
                             state.spaceAvailableAreaError, keyboardType = KeyboardType.Decimal,
-                            fieldKey = "spaceAvailableArea", onValueChange = viewModel::onSpaceAvailableAreaChanged
+                            decimalOnly = true, maxLength = 10, fieldKey = "spaceAvailableArea", onValueChange = viewModel::onSpaceAvailableAreaChanged
                         )
 
                         Text("उपलब्ध स्थान की प्रकृति / Nature of Space *", color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
@@ -448,7 +448,7 @@ fun FormScreen(
                             onSelected = { id, label -> viewModel.onNatureOfSpaceSelected(id, label) }
                         )
                         if (state.natureOfSpaceOtherVisible) {
-                            XmlStyleField(" Nature of Space (Other) *", state.natureOfSpaceOther, state.natureOfSpaceOtherError, fieldKey = "natureOfSpaceOther", onValueChange = viewModel::onNatureOfSpaceOtherChanged)
+                            XmlStyleField(" Nature of Space (Other) *", state.natureOfSpaceOther, state.natureOfSpaceOtherError, allowedChars = LettersSpace, fieldKey = "natureOfSpaceOther", onValueChange = viewModel::onNatureOfSpaceOtherChanged)
                         }
 
                         Text("क्या आपके पास पावर ग्रिड कनेक्शन है? / Do you have a grid connection? *", color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
@@ -461,16 +461,16 @@ fun FormScreen(
                             XmlStyleField(
                                 "डीजी सेट कितने घंटे चलता है? (औसत) / Average daily hours of operation *", state.dgHours,
                                 state.dgHoursError, keyboardType = KeyboardType.Number,
-                                fieldKey = "dgHours", onValueChange = viewModel::onDgHoursChanged
+                                digitsOnly = true, maxLength = 2, fieldKey = "dgHours", onValueChange = viewModel::onDgHoursChanged
                             )
                             XmlStyleField(
                                 "डीजी सेट क्षमता (hp) / Capacity of DG set *", state.dgCapacity, state.dgCapacityError,
-                                keyboardType = KeyboardType.Decimal, fieldKey = "dgCapacity", onValueChange = viewModel::onDgCapacityChanged
+                                keyboardType = KeyboardType.Decimal, decimalOnly = true, fieldKey = "dgCapacity", onValueChange = viewModel::onDgCapacityChanged
                             )
                             XmlStyleField(
                                 "एक साल में औसत डीजल ख़र्च (रूपए में) / Average diesel expense in a year. *", state.dgAvgExpense,
                                 state.dgAvgExpenseError, keyboardType = KeyboardType.Decimal,
-                                fieldKey = "dgAvgExpense", onValueChange = viewModel::onDgAvgExpenseChanged
+                                decimalOnly = true, fieldKey = "dgAvgExpense", onValueChange = viewModel::onDgAvgExpenseChanged
                             )
                         }
 
@@ -480,7 +480,7 @@ fun FormScreen(
                         if (state.motorAppliances == "Yes") {
                             XmlStyleField(
                                 "मोटर का प्रकार / Type of Motor( motor name- note  up to 2 digits) *", state.typeOfMotor,
-                                state.typeOfMotorError, fieldKey = "typeOfMotor", onValueChange = viewModel::onTypeOfMotorChanged,
+                                state.typeOfMotorError, allowedChars = MotorChars, fieldKey = "typeOfMotor", onValueChange = viewModel::onTypeOfMotorChanged,
                                 trailingIcon = {
                                     IconButton(onClick = { motorInfoVisible = true }) {
                                         Icon(Icons.Default.Info, contentDescription = null, tint = SectionHeaderPurple)
@@ -593,7 +593,7 @@ fun FormScreen(
                         XmlStyleField(
                             "पिछले पूरे महीने में (1-30 या 31 तक), इस बिज़नेस से कुल अनुमानित बिक्री कितनी थी?*", state.monthlyIncome,
                             state.monthlyIncomeError, keyboardType = KeyboardType.Decimal,
-                            fieldKey = "monthlyIncome", onValueChange = viewModel::onMonthlyIncomeChanged
+                            decimalOnly = true, maxLength = 6, fieldKey = "monthlyIncome", onValueChange = viewModel::onMonthlyIncomeChanged
                         )
 
                         InfoRow("बिज़नेस ऑपरेटिंग हिस्ट्री(Business Operating History)") { businessHistoryInfoVisible = true }
@@ -615,7 +615,7 @@ fun FormScreen(
                         XmlStyleField(
                             "पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ? *", state.totalBusinessYears,
                             state.totalBusinessYearsError, keyboardType = KeyboardType.Number,
-                            fieldKey = "totalBusinessYears", onValueChange = viewModel::onTotalBusinessYearsChanged
+                            digitsOnly = true, maxLength = 3, fieldKey = "totalBusinessYears", onValueChange = viewModel::onTotalBusinessYearsChanged
                         )
 
                         InfoRow("रोज़ाना काम के घंटे(Daily Operating Hours)") { operatingHoursInfoVisible = true }
@@ -629,12 +629,12 @@ fun FormScreen(
                         XmlStyleField(
                             "पिछले 7 दिनों में आपका यह बिज़नेस कितने दिन खुला या संचालित रहा है?(दिन (0-7) ) *", state.businessDays,
                             state.businessDaysError, keyboardType = KeyboardType.Number,
-                            fieldKey = "businessDays", onValueChange = viewModel::onBusinessDaysChanged
+                            digitsOnly = true, maxLength = 1, fieldKey = "businessDays", onValueChange = viewModel::onBusinessDaysChanged
                         )
                         XmlStyleField(
                             "जिन दिनों यह बिज़नेस चालू या संचालित रहता है, उन दिनों यह आम तौर पर रोज़ कितने घंटे खुला रहता है? *", state.businessHours,
                             state.businessHoursError, keyboardType = KeyboardType.Decimal,
-                            fieldKey = "businessHours", onValueChange = viewModel::onBusinessHoursChanged
+                            decimalOnly = true, maxLength = 6, fieldKey = "businessHours", onValueChange = viewModel::onBusinessHoursChanged
                         )
 
                         InfoRow("कर्मचारियों की संख्या(Number of Employees)") { employeesInfoVisible = true }
@@ -648,17 +648,17 @@ fun FormScreen(
                         XmlStyleField(
                             "अभी इस बिज़नेस में आपको मिला कर और कितने लोग काम करते हैं?*", state.totalPeople,
                             state.totalPeopleError, keyboardType = KeyboardType.Number,
-                            fieldKey = "totalPeople", onValueChange = viewModel::onTotalPeopleChanged
+                            digitsOnly = true, maxLength = 2, fieldKey = "totalPeople", onValueChange = viewModel::onTotalPeopleChanged
                         )
                         XmlStyleField(
                             "इन कर्मचारियों में से कितने लोगों को सैलरी मिलती है (आपको छोड़कर)?  *", state.paidEmployees,
                             state.paidEmployeesError, keyboardType = KeyboardType.Number,
-                            fieldKey = "paidEmployees", onValueChange = viewModel::onPaidEmployeesChanged
+                            digitsOnly = true, maxLength = 2, fieldKey = "paidEmployees", onValueChange = viewModel::onPaidEmployeesChanged
                         )
                         XmlStyleField(
                             "सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं *", state.femaleEmployees,
                             state.femaleEmployeesError, keyboardType = KeyboardType.Number,
-                            fieldKey = "femaleEmployees", onValueChange = viewModel::onFemaleEmployeesChanged
+                            digitsOnly = true, maxLength = 2, fieldKey = "femaleEmployees", onValueChange = viewModel::onFemaleEmployeesChanged
                         )
 
                         InfoRow("शैक्षिक योग्यता") { educationInfoVisible = true }
@@ -678,15 +678,15 @@ fun FormScreen(
                             onSelected = { id, label -> viewModel.onEducationSelected(id.takeIf { it != -1 }, label) }
                         )
                         if (state.otherEducationVisible) {
-                            XmlStyleField("अन्य औपचारिक शिक्षा (पूरा लिखें)", state.otherEducation, state.otherEducationError, fieldKey = "otherEducation", onValueChange = viewModel::onOtherEducationChanged)
+                            XmlStyleField("अन्य औपचारिक शिक्षा (पूरा लिखें)", state.otherEducation, state.otherEducationError, allowedChars = LettersSpace, fieldKey = "otherEducation", onValueChange = viewModel::onOtherEducationChanged)
                         }
 
                         XmlStyleField(
                             "Technical load assessment (kW)", state.loadAssessmentKw, state.loadAssessmentError,
-                            keyboardType = KeyboardType.Decimal, fieldKey = "loadAssessment", onValueChange = viewModel::onLoadAssessmentChanged
+                            keyboardType = KeyboardType.Decimal, maxLength = 3, decimalOnly = true, fieldKey = "loadAssessment", onValueChange = viewModel::onLoadAssessmentChanged
                         )
                         XmlStyleField(
-                            "Enter Remarks", state.remarks, null, singleLine = false,
+                            "Enter Remarks", state.remarks, null, singleLine = false, maxLength = 250, minLines = 3,
                             onValueChange = viewModel::onRemarksChanged
                         )
                     }
@@ -760,6 +760,9 @@ private fun XmlStyleField(
     keyboardType: KeyboardType = KeyboardType.Text,
     maxLength: Int? = null,
     digitsOnly: Boolean = false,
+    decimalOnly: Boolean = false,
+    allowedChars: ((Char) -> Boolean)? = null,
+    minLines: Int = 1,
     fieldKey: String? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -780,7 +783,9 @@ private fun XmlStyleField(
         value = value,
         onValueChange = { input ->
             var filtered = input
-            if (digitsOnly) filtered = filtered.filter { it.isDigit() }
+            if (digitsOnly) filtered = filtered.filter { it in '0'..'9' }
+            if (decimalOnly) filtered = filterDecimal(filtered)
+            if (allowedChars != null) filtered = filtered.filter(allowedChars)
             if (maxLength != null) filtered = filtered.take(maxLength)
             onValueChange?.invoke(filtered)
         },
@@ -803,8 +808,25 @@ private fun XmlStyleField(
         modifier = Modifier
             .fillMaxWidth()
             .padding(5.dp)
+            .heightIn(min = if (minLines > 1) (56 + (minLines - 1) * 24).dp else 0.dp)
             .anchor(fieldKey)
     )
+}
+
+// ---- Input filters matching the old XML (android:digits / inputType / maxLength) ----
+private val LettersSpace: (Char) -> Boolean = { it in 'a'..'z' || it in 'A'..'Z' || it == ' ' }
+private val MotorChars: (Char) -> Boolean =
+    { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == ',' || it == '-' || it == '.' || it == ' ' }
+
+/** Digits with at most one '.', like android:inputType="numberDecimal". */
+private fun filterDecimal(s: String): String {
+    val sb = StringBuilder()
+    var dot = false
+    for (c in s) {
+        if (c in '0'..'9') sb.append(c)
+        else if (c == '.' && !dot) { sb.append(c); dot = true }
+    }
+    return sb.toString()
 }
 
 @Composable
