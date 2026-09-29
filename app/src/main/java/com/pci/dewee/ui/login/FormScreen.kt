@@ -4,13 +4,16 @@ import android.Manifest
 import android.app.Application
 import android.app.DatePickerDialog
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.location.Geocoder
+import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Environment
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -47,12 +50,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.location.LocationManagerCompat
+import androidx.core.os.CancellationSignal
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import java.io.File
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
@@ -144,12 +154,50 @@ fun FormScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (!state.isEditMode) {
-            fetchDeviceLocation(context) { lat, lng, address ->
-                viewModel.onLocationDetected(lat, lng, address)
+    // ---- Location: ask permission, then fetch a fresh fix (with fallbacks) ----
+    val scope = rememberCoroutineScope()
+    var locationStatus by remember { mutableStateOf("") }
+
+    fun loadLocation() {
+        scope.launch {
+            locationStatus = "Fetching location…"
+            val result = fetchDeviceLocation(context)
+            if (result != null) {
+                viewModel.onLocationDetected(result.lat, result.lng, result.address)
+            } else {
+                locationStatus = "Location not found. Turn on GPS and tap here to retry."
             }
         }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.any { it }) loadLocation()
+        else locationStatus = "Location permission denied. Tap here to retry."
+    }
+
+    fun requestLocation() {
+        val hasPermission =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasPermission) {
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+            return
+        }
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        if (!LocationManagerCompat.isLocationEnabled(lm)) {
+            locationStatus = "GPS is off. Turn on location, then tap here to retry."
+            context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            return
+        }
+        loadLocation()
+    }
+
+    LaunchedEffect(Unit) {
+        if (!state.isEditMode) requestLocation()
     }
 
     // ---- Camera plumbing ----
@@ -220,13 +268,14 @@ fun FormScreen(
 
                 // ---- Location banner ----
                 Text(
-                    state.locationText,
+                    state.locationText.ifBlank { locationStatus },
                     color = LocationText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .fillMaxWidth()
                         .anchor("location")
+                        .clickable(enabled = state.locationText.isBlank() && !state.isEditMode) { requestLocation() }
                         .background(LocationBg)
                         .padding(12.dp)
                 )
@@ -465,12 +514,12 @@ fun FormScreen(
                             )
                             XmlStyleField(
                                 "डीजी सेट क्षमता (hp) / Capacity of DG set *", state.dgCapacity, state.dgCapacityError,
-                                keyboardType = KeyboardType.Decimal, decimalOnly = true, fieldKey = "dgCapacity", onValueChange = viewModel::onDgCapacityChanged
+                                keyboardType = KeyboardType.Decimal, maxLength = 3, decimalOnly = true, fieldKey = "dgCapacity", onValueChange = viewModel::onDgCapacityChanged
                             )
                             XmlStyleField(
                                 "एक साल में औसत डीजल ख़र्च (रूपए में) / Average diesel expense in a year. *", state.dgAvgExpense,
                                 state.dgAvgExpenseError, keyboardType = KeyboardType.Decimal,
-                                decimalOnly = true, fieldKey = "dgAvgExpense", onValueChange = viewModel::onDgAvgExpenseChanged
+                                decimalOnly = true, fieldKey = "dgAvgExpense", maxLength = 5, onValueChange = viewModel::onDgAvgExpenseChanged
                             )
                         }
 
@@ -1027,44 +1076,65 @@ private fun decodeSampledBitmap(path: String, reqWidth: Int, reqHeight: Int): Bi
 private fun fifteenYearsAgoMillis(): Long =
     Calendar.getInstance().apply { add(Calendar.YEAR, -15) }.timeInMillis
 
-private fun fetchDeviceLocation(
-    context: Context,
-    onResult: (lat: String, lng: String, address: String) -> Unit
-) {
+private class DeviceLocation(val lat: String, val lng: String, val address: String)
+
+/** Fresh fix from GPS, then network (10 s each); falls back to the newest last-known location. */
+@Suppress("MissingPermission")
+private suspend fun fetchDeviceLocation(context: Context): DeviceLocation? {
     val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
     val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
-    if (!hasFine && !hasCoarse) return
+    if (!hasFine && !hasCoarse) return null
 
-    val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    val provider = when {
-        locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-        locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-        else -> return
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+    if (providers.isEmpty()) return null
+
+    var location: Location? = null
+    for (p in providers) {
+        location = withTimeoutOrNull(10_000) { currentLocation(context, lm, p) }
+        if (location != null) break
     }
+    if (location == null) {
+        location = providers
+            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
+    }
+    val loc = location ?: return null
 
-    @Suppress("MissingPermission")
-    val location = locationManager.getLastKnownLocation(provider) ?: return
     val formatter = DecimalFormat("##.#######")
-    val lat = formatter.format(location.latitude)
-    val lng = formatter.format(location.longitude)
+    val lat = formatter.format(loc.latitude)
+    val lng = formatter.format(loc.longitude)
 
-    try {
-        val geocoder = Geocoder(context, Locale.getDefault())
-        @Suppress("DEPRECATION")
-        val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
-        val address = if (!addresses.isNullOrEmpty()) {
-            val a = addresses[0]
-            val full = listOfNotNull(
-                a.thoroughfare, a.subLocality, a.locality, a.subAdminArea, a.adminArea, a.postalCode, a.countryName
-            ).filter { it.isNotBlank() }.joinToString(", ")
-            "Lat: $lat, Lng: $lng\nAddress: $full"
-        } else {
+    // Geocoder does network I/O -> keep it off the main thread
+    val address = withContext(Dispatchers.IO) {
+        try {
+            @Suppress("DEPRECATION")
+            val addresses = Geocoder(context, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)
+            if (!addresses.isNullOrEmpty()) {
+                val a = addresses[0]
+                val full = listOfNotNull(
+                    a.thoroughfare, a.subLocality, a.locality, a.subAdminArea, a.adminArea, a.postalCode, a.countryName
+                ).filter { it.isNotBlank() }.joinToString(", ")
+                "Lat: $lat, Lng: $lng\nAddress: $full"
+            } else {
+                "Lat: $lat, Lng: $lng\nAddress: Not Found"
+            }
+        } catch (e: Exception) {
             "Lat: $lat, Lng: $lng\nAddress: Not Found"
         }
-        onResult(lat, lng, address)
-    } catch (e: Exception) {
-        onResult(lat, lng, "Lat: $lat, Lng: $lng\nAddress: Not Found")
     }
+    return DeviceLocation(lat, lng, address)
 }
+
+@Suppress("MissingPermission")
+private suspend fun currentLocation(context: Context, lm: LocationManager, provider: String): Location? =
+    suspendCancellableCoroutine { cont ->
+        val signal = CancellationSignal()
+        cont.invokeOnCancellation { signal.cancel() }
+        LocationManagerCompat.getCurrentLocation(
+            lm, provider, signal, ContextCompat.getMainExecutor(context)
+        ) { loc -> if (cont.isActive) cont.resume(loc) }
+    }

@@ -210,7 +210,7 @@
                         android:id="@+id/editCapacityInstalled"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLength="5"
+                        android:maxLength="3"
                         android:inputType="numberDecimal" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- F. Warranty Section -->
