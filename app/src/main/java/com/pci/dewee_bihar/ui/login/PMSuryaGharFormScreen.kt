@@ -11,7 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,10 +26,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,10 +54,13 @@ private val AccentBlue = Color(0xFF1976D2)
 private val HeaderBand = Color(0xFF5B7FA6)   // the slate-blue "PM Surya Ghar Details" band
 private val FieldBg = Color(0xFFF7F9FC)
 private val CardBg = Color(0xFFFFFFFF)
-private val BorderGrey = Color(0xFFE3E7ED)
+private val BorderGrey = Color(0xFFD5DAE2)
 private val TableBorder = Color(0xFFD6DBE3)
-private val TableLabelBg = Color(0xFFF7F8FA)
+private val TableLabelBg = Color(0xFFF3F5F9)
 private val TableLabelText = Color(0xFF54627A)
+private val InputText = Color(0xFF1F2937)
+private val HintText = Color(0xFF9AA5B1)
+private val ReadOnlyBg = Color(0xFFE9ECEF)
 private val RequiredRed = Color(0xFFE53935)
 private val SaveGreen = Color(0xFF3E9142)
 private val CancelOrange = Color(0xFFEF6C00)
@@ -55,6 +69,9 @@ private val ApprovedBannerText = Color(0xFF2E7D32)
 private val SummaryBg = Color(0xFFEAF1FA)
 
 private const val MAX_DOC_SIZE_BYTES = 1L * 1024 * 1024 // 1 MB, matches "Maximum size 1 MB" in the reference
+
+// Share of the table width taken by the grey label column.
+private const val LABEL_WEIGHT = 0.40f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,11 +251,13 @@ fun PMSuryaGharFormScreen(
                 ) {
                     TableHeaderBand("PM Surya Ghar Details")
 
+                    // Auto-filled with today's date on a new record; not editable
+                    // (greyed out in the reference design too).
                     TableTextRow(
                         label = "Date of Registration",
                         required = true,
                         value = state.registrationDate,
-                        placeholder = "dd/mm/yyyy",
+                        readOnly = true,
                         error = state.errors["registrationDate"],
                         onValueChange = viewModel::onRegistrationDateChange
                     )
@@ -463,7 +482,7 @@ private fun SummaryLine(label: String, value: String) {
         )
         Text(
             value.ifBlank { "—" },
-            color = Color(0xFF1F2937),
+            color = InputText,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold
         )
@@ -488,20 +507,103 @@ private fun TableDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(TableBorder))
 }
 
+/**
+ * One table row: grey label column on the left, content on the right.
+ *
+ * The grey label background and the vertical divider are drawn behind the
+ * whole row (drawBehind), so the label column always fills the row's full
+ * height no matter how tall the right-hand content is — no intrinsic
+ * measurement needed. The required asterisk sits inline with the label text
+ * (single AnnotatedString) instead of drifting to the edge of the cell.
+ */
 @Composable
-private fun TableRowLabel(label: String, required: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxHeight()
-            .background(TableLabelBg)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        contentAlignment = Alignment.CenterStart
+private fun TableRow(
+    label: String,
+    required: Boolean,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val labelWidth = size.width * LABEL_WEIGHT
+                drawRect(color = TableLabelBg, size = Size(labelWidth, size.height))
+                drawLine(
+                    color = TableBorder,
+                    start = Offset(labelWidth, 0f),
+                    end = Offset(labelWidth, size.height),
+                    strokeWidth = 1.dp.toPx()
+                )
+            },
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row {
-            Text(label, color = TableLabelText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            if (required) Text(" *", color = RequiredRed, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
+        Text(
+            text = buildAnnotatedString {
+                append(label)
+                if (required) {
+                    withStyle(SpanStyle(color = RequiredRed, fontWeight = FontWeight.Bold)) { append(" *") }
+                }
+            },
+            color = TableLabelText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .weight(LABEL_WEIGHT)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f - LABEL_WEIGHT)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            content = content
+        )
     }
+}
+
+/**
+ * Compact text input (40dp single-line) — replaces the 56dp Material
+ * OutlinedTextField, which made every row far taller than the reference.
+ */
+@Composable
+private fun CompactField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+    readOnly: Boolean = false,
+    isError: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text
+) {
+    val shape = RoundedCornerShape(6.dp)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        readOnly = readOnly,
+        singleLine = singleLine,
+        textStyle = TextStyle(fontSize = 13.sp, color = InputText),
+        cursorBrush = SolidColor(AccentBlue),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        modifier = modifier,
+        decorationBox = { innerTextField ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (singleLine) 40.dp else 88.dp)
+                    .clip(shape)
+                    .background(if (readOnly) ReadOnlyBg else Color.White)
+                    .border(1.dp, if (isError) RequiredRed else BorderGrey, shape)
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
+            ) {
+                innerTextField()
+            }
+        }
+    )
+}
+
+@Composable
+private fun ErrorLine(error: String?) {
+    error?.let { Text(it, color = RequiredRed, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp)) }
 }
 
 @Composable
@@ -510,38 +612,27 @@ private fun TableTextRow(
     required: Boolean,
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String? = null,
     suffix: String? = null,
+    readOnly: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     error: String? = null
 ) {
-    Row(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        TableRowLabel(label, required, modifier = Modifier.weight(0.42f))
-        Column(
-            modifier = Modifier
-                .weight(0.58f)
-                .padding(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    placeholder = { placeholder?.let { Text(it, fontSize = 13.sp) } },
-                    singleLine = true,
-                    isError = error != null,
-                    shape = RoundedCornerShape(6.dp),
-                    colors = plainFieldColors(),
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                    modifier = Modifier.weight(1f)
-                )
-                suffix?.let {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(it, color = TableLabelText, fontSize = 12.sp)
-                }
+    TableRow(label, required) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CompactField(
+                value = value,
+                onValueChange = onValueChange,
+                readOnly = readOnly,
+                isError = error != null,
+                keyboardType = keyboardType,
+                modifier = Modifier.weight(1f)
+            )
+            suffix?.let {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(it, color = TableLabelText, fontSize = 12.sp)
             }
-            error?.let { Text(it, color = RequiredRed, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp)) }
         }
+        ErrorLine(error)
     }
 }
 
@@ -553,28 +644,24 @@ private fun TableTextAreaRow(
     onValueChange: (String) -> Unit,
     error: String? = null
 ) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        TableRowLabel(label, required, modifier = Modifier.weight(0.42f))
-        Column(
-            modifier = Modifier
-                .weight(0.58f)
-                .padding(10.dp)
-        ) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = onValueChange,
-                minLines = 3,
-                isError = error != null,
-                shape = RoundedCornerShape(6.dp),
-                colors = plainFieldColors(),
-                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            error?.let { Text(it, color = RequiredRed, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp)) }
-        }
+    TableRow(label, required) {
+        CompactField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = false,
+            isError = error != null,
+            modifier = Modifier.fillMaxWidth()
+        )
+        ErrorLine(error)
     }
 }
 
+/**
+ * Radio group that wraps onto a second line when the options don't fit
+ * (e.g. "Single phase / Double phase / Three phase" on a narrow phone),
+ * instead of squeezing the last option into a vertical strip.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TableRadioRow(
     label: String,
@@ -584,31 +671,39 @@ private fun TableRadioRow(
     onSelected: (String) -> Unit,
     error: String? = null
 ) {
-    Row(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        TableRowLabel(label, required, modifier = Modifier.weight(0.42f))
-        Column(
-            modifier = Modifier
-                .weight(0.58f)
-                .padding(horizontal = 4.dp, vertical = 8.dp)
+    TableRow(label, required) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                options.forEach { option ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
-                        RadioButton(
-                            selected = selected == option,
-                            onClick = { onSelected(option) },
-                            colors = RadioButtonDefaults.colors(selectedColor = AccentBlue),
-                            modifier = Modifier.size(30.dp)
-                        )
-                        Text(option, fontSize = 12.sp, color = Color(0xFF1F2937))
-                    }
-                }
+            options.forEach { option ->
+                RadioOption(
+                    text = option,
+                    selected = selected == option,
+                    onClick = { onSelected(option) }
+                )
             }
-            error?.let { Text(it, color = RequiredRed, fontSize = 10.sp) }
         }
+        ErrorLine(error)
+    }
+}
+
+@Composable
+private fun RadioOption(text: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,   // the whole row (radio + text) is the tap target
+            colors = RadioButtonDefaults.colors(selectedColor = AccentBlue),
+            modifier = Modifier.padding(6.dp)
+        )
+        Text(text, fontSize = 12.sp, color = InputText)
     }
 }
 
@@ -621,45 +716,30 @@ private fun TableFileRow(
     onChooseFile: () -> Unit,
     error: String? = null
 ) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        TableRowLabel(label, required, modifier = Modifier.weight(0.42f))
-        Column(
-            modifier = Modifier
-                .weight(0.58f)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+    TableRow(label, required) {
+        OutlinedButton(
+            onClick = onChooseFile,
+            shape = RoundedCornerShape(6.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentBlue),
+            modifier = Modifier.heightIn(min = 36.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = onChooseFile,
-                    shape = RoundedCornerShape(6.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentBlue)
-                ) {
-                    Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Choose file", fontSize = 12.sp)
-                }
-            }
-            Text(hint, color = TableLabelText, fontSize = 10.sp)
-            if (!fileName.isNullOrBlank()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Description, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(13.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(fileName, fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.Medium)
-                }
-            } else {
-                Text("No file chosen", fontSize = 11.sp, color = TableLabelText)
-            }
-            error?.let { Text(it, color = RequiredRed, fontSize = 10.sp) }
+            Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(15.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Choose file", fontSize = 12.sp)
         }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(hint, color = TableLabelText, fontSize = 10.sp)
+        Spacer(modifier = Modifier.height(2.dp))
+        if (!fileName.isNullOrBlank()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Description, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(13.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(fileName, fontSize = 11.sp, color = AccentBlue, fontWeight = FontWeight.Medium)
+            }
+        } else {
+            Text("No file chosen", fontSize = 11.sp, color = HintText)
+        }
+        ErrorLine(error)
     }
 }
-
-@Composable
-private fun plainFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = AccentBlue,
-    unfocusedBorderColor = BorderGrey,
-    focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color.White
-)

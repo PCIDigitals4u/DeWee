@@ -434,7 +434,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                                     AreYouAMemberofSHG = shgId,
                                     DidYouTakeAnyLoanForSolarInstallation = "",
                                     FromWhereDidYouTakeTheLoan = "",
-                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
+                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString()
+                                        .trim()
                                 )
 
 
@@ -573,7 +574,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                                     AreYouAMemberofSHG = shgId,
                                     DidYouTakeAnyLoanForSolarInstallation = "",
                                     FromWhereDidYouTakeTheLoan = "",
-                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
+                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString()
+                                        .trim()
                                 )
 
 
@@ -680,7 +682,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                                 AreYouAMemberofSHG = if (shgId == "1") "Yes" else "No",
                                 DidYouTakeAnyLoanForSolarInstallation = if (binding.radioLoanTaken.checkedRadioButtonId == R.id.radioLoanYes) "Yes" else "No",
                                 FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg,
-                                LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
+                                LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString()
+                                    .trim()
                             )
 
 
@@ -778,6 +781,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         getVersion()
 
     }
+
     // Common function to decide visibility
     fun updateLoanAmountDisbursedVisibility() {
         val shouldShow = if (shgId != "1") {
@@ -793,6 +797,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         binding.loanAmountDisbursedInputLayout.visibility =
             if (shouldShow) View.VISIBLE else View.GONE
     }
+
     private fun getVersion() {
         try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -914,6 +919,9 @@ class CreditProfileAddActivity : AppCompatActivity() {
             if (binding.editLoanAmount.text.toString().trim().isEmpty()) {
                 showToast("Please enter loan amount required.")
                 return false
+            } else if (binding.editLoanAmount.text.toString().trim().length < 4) {
+                showToast("Loan amount must be at least 4 digits.")
+                return false
             }
 
             // J: Initiation Date
@@ -968,6 +976,28 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 showToast("EMI can't be more than total loan amount")
                 return false
             }
+            if (binding.editLoanAmountDisbursed.text.toString().trim().isEmpty()) {
+                Toast.makeText(
+                    this,
+                    "Please enter the loan amount disbursed",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return false
+            } else if (binding.editLoanAmountDisbursed.text.toString().trim().length < 4) {
+                Toast.makeText(
+                    this,
+                    "Loan amount must be at least 4 digits",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return false
+            } else if (binding.editLoanAmountDisbursed.text.toString().trim().length > 10) {
+                Toast.makeText(
+                    this,
+                    "Loan amount cannot exceed 10 digits",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return false
+            }
             return true
         } else {
             val selectedLoanTakenId = binding.radioLoanTaken.checkedRadioButtonId
@@ -987,6 +1017,27 @@ class CreditProfileAddActivity : AppCompatActivity() {
             if (selectedLoanTakenText == "Yes") {
                 if (binding.spinnerLoanSourceNoShg.selectedItemPosition == 0) {
                     Toast.makeText(this, "Please select a loan source", Toast.LENGTH_SHORT).show()
+                    return false
+                } else if (binding.editLoanAmountDisbursed.text.toString().trim().isEmpty()) {
+                    Toast.makeText(
+                        this,
+                        "Please enter the loan amount disbursed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return false
+                } else if (binding.editLoanAmountDisbursed.text.toString().trim().length < 4) {
+                    Toast.makeText(
+                        this,
+                        "Loan amount must be at least 4 digits",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return false
+                } else if (binding.editLoanAmountDisbursed.text.toString().trim().length > 10) {
+                    Toast.makeText(
+                        this,
+                        "Loan amount cannot exceed 10 digits",
+                        Toast.LENGTH_SHORT
+                    ).show()
                     return false
                 }
             }
@@ -1465,6 +1516,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 form.DidYouTakeAnyLoanForSolarInstallation
             )
             json.put("FromWhereDidYouTakeTheLoan", form.FromWhereDidYouTakeTheLoan)
+            json.put("LoanAmountDisbursed", form.LoanAmountDisbursed)
             return json
         }
 

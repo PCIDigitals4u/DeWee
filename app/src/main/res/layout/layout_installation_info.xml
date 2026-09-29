@@ -210,7 +210,7 @@
                         android:id="@+id/editCapacityInstalled"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLength="5"
+                        android:maxLength="2"
                         android:inputType="numberDecimal" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- F. Warranty Section -->
@@ -277,6 +277,7 @@
                         android:id="@+id/editBatteryWarranty"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
+                        android:maxLength="4"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -307,6 +308,7 @@
                         android:id="@+id/editSolarWarranty"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
+                        android:maxLength="4"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -335,6 +337,7 @@
                         android:id="@+id/editvfbWarranty"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
+                        android:maxLength="4"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- G. Annual Maintenance Due -->
@@ -462,12 +465,12 @@
                             android:orientation="vertical"
                             android:visibility="visible">
 
-<!--                            <TextView-->
-<!--                                android:layout_width="match_parent"-->
-<!--                                android:layout_height="wrap_content"-->
-<!--                                android:text="No. of Additional Women Entrepreneurs engaged with the Enterprise"-->
-<!--                                android:textAppearance="?attr/textAppearanceBodySmall"-->
-<!--                                android:textColor="@color/black" />-->
+                            <!--                            <TextView-->
+                            <!--                                android:layout_width="match_parent"-->
+                            <!--                                android:layout_height="wrap_content"-->
+                            <!--                                android:text="No. of Additional Women Entrepreneurs engaged with the Enterprise"-->
+                            <!--                                android:textAppearance="?attr/textAppearanceBodySmall"-->
+                            <!--                                android:textColor="@color/black" />-->
 
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"

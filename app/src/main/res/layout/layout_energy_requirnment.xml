@@ -76,17 +76,17 @@
                 android:showDividers="middle">
 
 
-<!--                <com.google.android.material.textfield.TextInputLayout-->
-<!--                    android:layout_width="match_parent"-->
-<!--                    android:layout_height="wrap_content"-->
-<!--                    android:hint="Technical load assessment (kW)">-->
+                <!--                <com.google.android.material.textfield.TextInputLayout-->
+                <!--                    android:layout_width="match_parent"-->
+                <!--                    android:layout_height="wrap_content"-->
+                <!--                    android:hint="Technical load assessment (kW)">-->
 
-<!--                    <com.google.android.material.textfield.TextInputEditText-->
-<!--                        android:id="@+id/editLoadAssessment"-->
-<!--                        android:layout_width="match_parent"-->
-<!--                        android:layout_height="wrap_content"-->
-<!--                        android:inputType="numberDecimal" />-->
-<!--                </com.google.android.material.textfield.TextInputLayout>-->
+                <!--                    <com.google.android.material.textfield.TextInputEditText-->
+                <!--                        android:id="@+id/editLoadAssessment"-->
+                <!--                        android:layout_width="match_parent"-->
+                <!--                        android:layout_height="wrap_content"-->
+                <!--                        android:inputType="numberDecimal" />-->
+                <!--                </com.google.android.material.textfield.TextInputLayout>-->
 
                 <!-- B. Who did the assessment -->
                 <TextView
@@ -144,7 +144,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="numberDecimal"
-                        android:maxLength="5" />
+                        android:maxLength="2" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- C. Proposed by -->
@@ -177,19 +177,19 @@
                         android:inputType="text" />
                 </com.google.android.material.textfield.TextInputLayout>
                 <!-- D. Capacity Installed -->
-               <!-- <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="Solar PV capacity installed (kW)">
+                <!-- <com.google.android.material.textfield.TextInputLayout
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+                     android:hint="Solar PV capacity installed (kW)">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/editCapacityInstalled"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:maxLength="5"
-                        android:inputType="numberDecimal" />
-                </com.google.android.material.textfield.TextInputLayout>
--->
+                     <com.google.android.material.textfield.TextInputEditText
+                         android:id="@+id/editCapacityInstalled"
+                         android:layout_width="match_parent"
+                         android:layout_height="wrap_content"
+                         android:maxLength="5"
+                         android:inputType="numberDecimal" />
+                 </com.google.android.material.textfield.TextInputLayout>
+ -->
             </LinearLayout>
 
             <LinearLayout
