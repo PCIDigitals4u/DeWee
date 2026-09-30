@@ -58,7 +58,7 @@ data class CustomerProfileResponse(
     val Age: Int? = null,
     val Gender: String? = null,
     val FatherHusbandName: String? = null,
-    val AadhaarNumber: String? = null,       // full/unmasked value from server (may be blank for newer rows, see note below)
+    val AadhaarNumber: String? = null,       // full/unmasked value from server (may be blank for newer rows)
     val PANNumber: String? = null,
     val MobileNumber: String? = null,
     val AlternateMobileNumber: String? = null,
@@ -85,8 +85,22 @@ data class CustomerProfileResponse(
     val uuid: String? = null,
     val SysDate: String? = null,
     val Deviceid: String? = null,
-    val TypeOfRelativeText: String? = null   // human-readable relationship, preferred over the raw Other_TypeOfRelative id when present
+    // human-readable relationship, preferred over the raw Other_TypeOfRelative id when present
+    val TypeOfRelativeText: String? = null,
+
+    // ---- Physical verification block ----
+    // Server sends these as "Yes" / "No" text, so they are Strings here
+    // and converted to Boolean in the mapper below.
+    val IsPhysicalVerificationConductedYes: String? = null,
+    val IsRoofVerifiedText: String? = null,
+    val IsElectricityBillVerifiedText: String? = null,
+    val IsGeoTaggingCompletedText: String? = null,
+    val IsRecommendedText: String? = null,
+    val VRemarks: String? = null
 )
+
+/** "Yes" -> true, anything else (No / null / blank) -> false. Case-insensitive, trims spaces. */
+private fun String?.isYes(): Boolean = this?.trim().equals("Yes", ignoreCase = true)
 
 /**
  * Extracts the Customer Profile portion of one API row and maps it into a
@@ -165,6 +179,15 @@ fun CustomerProfileResponse.toCustomerProfileEntity(): CustomerProfileEntity {
         officialEmailId = OfficialEmailId,
         officeAddress = OfficeAddress,
         uuidPostinguuid = null,
+
+        // ---- Physical verification block ----
+        // Server sends "Yes"/"No" text: "Yes" -> true, everything else -> false
+        IsPhysicalVerificationConducted = IsPhysicalVerificationConductedYes.isYes(),
+        IsRoofVerified = IsRoofVerifiedText.isYes(),
+        IsElectricityBillVerified = IsElectricityBillVerifiedText.isYes(),
+        IsGeoTaggingCompleted = IsGeoTaggingCompletedText.isYes(),
+        IsRecommended = IsRecommendedText.isYes(),
+        VerificationRemarks = VRemarks,
 
         isExported = 1   // came from the server, already synced
     )

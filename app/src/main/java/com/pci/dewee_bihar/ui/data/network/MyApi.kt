@@ -34,15 +34,23 @@ import javax.net.ssl.X509TrustManager
 
 interface MyApi {
 
-    @POST("APIService/LoginPostDataNewBR")
+    /*@POST("APIService/LoginPostDataNewBR")
+    suspend fun userLoginPhase2New(
+        @Body loginRequestModel: LoginRequestModel
+    ): Response<LoginResponseModel>*/
+
+    @POST("APIService/LoginPostDataNewTestedBR")
     suspend fun userLoginPhase2New(
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
-
-    @POST("APIService/LoginPostDataNewBR")
+   /* @POST("APIService/LoginPostDataNewBR")
     suspend fun userLoginPhase3New(
         @Body loginRequestModel: LoginRequestModel
-    ): Response<LoginResponseModel>
+    ): Response<LoginResponseModel>*/
+   @POST("APIService/LoginPostDataNewTestedBR")
+   suspend fun userLoginPhase3New(
+       @Body loginRequestModel: LoginRequestModel
+   ): Response<LoginResponseModel>
 
     @POST("APIService/AddSolarShop")
     suspend fun uploadMethodReFifth(

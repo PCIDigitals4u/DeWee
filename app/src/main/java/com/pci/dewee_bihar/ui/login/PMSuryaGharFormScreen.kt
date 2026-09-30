@@ -53,11 +53,10 @@ import java.util.Calendar
 import java.util.Locale
 
 // ---------------------------------------------------------------------------
-// Design tokens — reuses the same blue/table look as the Verification
-// Details section so this reads as part of the same app.
+// Design tokens
 // ---------------------------------------------------------------------------
 private val AccentBlue = Color(0xFF1976D2)
-private val HeaderBand = Color(0xFF5B7FA6)   // the slate-blue "PM Surya Ghar Details" band
+private val HeaderBand = Color(0xFF5B7FA6)
 private val FieldBg = Color(0xFFF7F9FC)
 private val CardBg = Color(0xFFFFFFFF)
 private val BorderGrey = Color(0xFFD5DAE2)
@@ -74,7 +73,7 @@ private val ApprovedBannerBg = Color(0xFFE7F5EA)
 private val ApprovedBannerText = Color(0xFF2E7D32)
 private val SummaryBg = Color(0xFFEAF1FA)
 
-private const val MAX_DOC_SIZE_BYTES = 1L * 1024 * 1024 // 1 MB, matches "Maximum size 1 MB" in the reference
+private const val MAX_DOC_SIZE_BYTES = 1L * 1024 * 1024 // 1 MB
 
 // Share of the table width taken by the grey label column.
 private const val LABEL_WEIGHT = 0.40f
@@ -108,6 +107,14 @@ fun PMSuryaGharFormScreen(
             viewModel.consumeSaveSuccess()
             onSaved()
             onBack()
+        }
+    }
+
+    // One-shot messages from the ViewModel (validation summary, save failure, etc.)
+    LaunchedEffect(state.userMessage) {
+        state.userMessage?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            viewModel.consumeUserMessage()
         }
     }
 
@@ -165,6 +172,7 @@ fun PMSuryaGharFormScreen(
                 ) {
                     OutlinedButton(
                         onClick = { onCancel(); onBack() },
+                        enabled = !state.isSaving,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = CancelOrange)
@@ -263,9 +271,6 @@ fun PMSuryaGharFormScreen(
                 ) {
                     TableHeaderBand("PM Surya Ghar Details")
 
-                    // Date picker (dd/MM/yyyy). Defaults to today for a new
-                    // record but the user can change it, same as the other
-                    // date fields elsewhere in the app.
                     TableDatePickerRow(
                         label = "Date of Registration",
                         required = true,
@@ -312,6 +317,7 @@ fun PMSuryaGharFormScreen(
                         value = state.sanctionedLoad,
                         suffix = "kW",
                         keyboardType = KeyboardType.Decimal,
+                        error = state.errors["sanctionedLoad"],
                         onValueChange = viewModel::onSanctionedLoadChange
                     )
                     TableDivider()
@@ -321,6 +327,7 @@ fun PMSuryaGharFormScreen(
                         value = state.proposedSolarCapacity,
                         suffix = "kW",
                         keyboardType = KeyboardType.Decimal,
+                        error = state.errors["proposedSolarCapacity"],
                         onValueChange = viewModel::onProposedSolarCapacityChange
                     )
                     TableDivider()
@@ -413,10 +420,8 @@ fun PMSuryaGharFormScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Copies a picked file into app-private storage, enforcing type + 1 MB
-// limit. PDF is always allowed; images (jpg/jpeg/png) are allowed only when
-// allowImages = true (used for the Jeevika ID row, which accepts either).
-// Returns nothing directly — reports the result via onPicked or a Toast.
+// Copies a picked file into app-private storage, enforcing type + 1 MB limit.
+// PDF is always allowed; images (jpg/jpeg/png) only when allowImages = true.
 // ---------------------------------------------------------------------------
 private val IMAGE_EXTENSIONS = listOf(".jpg", ".jpeg", ".png")
 
@@ -453,17 +458,23 @@ private fun handlePickedFile(
 
     try {
         val docsDir = File(context.filesDir, "pm_surya_ghar_docs").apply { mkdirs() }
-        val destFile = File(docsDir, "${System.currentTimeMillis()}_$displayName")
+        // Strip path separators from the display name before using it as a file name.
+        val safeName = displayName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val destFile = File(docsDir, "${System.currentTimeMillis()}_$safeName")
 
         resolver.openInputStream(uri)?.use { input ->
             destFile.outputStream().use { output -> input.copyTo(output) }
         }
 
-        // Enforce the size limit again on the copied file in case the
-        // content provider didn't report OpenableColumns.SIZE up front.
+        // Re-check on the copied file in case the provider didn't report SIZE.
         if (destFile.length() > MAX_DOC_SIZE_BYTES) {
             destFile.delete()
             Toast.makeText(context, "File must be 1 MB or smaller", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (destFile.length() == 0L) {
+            destFile.delete()
+            Toast.makeText(context, "File is empty", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -530,12 +541,8 @@ private fun TableDivider() {
 
 /**
  * One table row: grey label column on the left, content on the right.
- *
- * The grey label background and the vertical divider are drawn behind the
- * whole row (drawBehind), so the label column always fills the row's full
- * height no matter how tall the right-hand content is — no intrinsic
- * measurement needed. The required asterisk sits inline with the label text
- * (single AnnotatedString) instead of drifting to the edge of the cell.
+ * The label background and vertical divider are drawn behind the whole row
+ * so the label column always fills the row's full height.
  */
 @Composable
 private fun TableRow(
@@ -581,10 +588,7 @@ private fun TableRow(
     }
 }
 
-/**
- * Compact text input (40dp single-line) — replaces the 56dp Material
- * OutlinedTextField, which made every row far taller than the reference.
- */
+/** Compact text input (40dp single-line). */
 @Composable
 private fun CompactField(
     value: String,
@@ -636,7 +640,7 @@ private fun TableDatePickerRow(
     error: String? = null
 ) {
     val context = LocalContext.current
-    val formatter = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
+    val formatter = remember { SimpleDateFormat("dd/MM/yyyy", Locale.US) }
 
     val dialog = remember(value) {
         val calendar = Calendar.getInstance()
@@ -649,7 +653,10 @@ private fun TableDatePickerRow(
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),
             calendar.get(Calendar.DAY_OF_MONTH)
-        )
+        ).apply {
+            // Registration can't be in the future (matches the ViewModel check).
+            datePicker.maxDate = System.currentTimeMillis()
+        }
     }
 
     TableRow(label, required) {
@@ -727,11 +734,7 @@ private fun TableTextAreaRow(
     }
 }
 
-/**
- * Radio group that wraps onto a second line when the options don't fit
- * (e.g. "Single phase / Double phase / Three phase" on a narrow phone),
- * instead of squeezing the last option into a vertical strip.
- */
+/** Radio group that wraps onto a second line when options don't fit. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TableRadioRow(

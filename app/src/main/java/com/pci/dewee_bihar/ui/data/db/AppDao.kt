@@ -19,6 +19,7 @@ import com.pci.dewee_bihar.ui.login.District
 import com.pci.dewee_bihar.ui.login.EducationalAttainmentEntity
 import com.pci.dewee_bihar.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee_bihar.ui.login.GP
+import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UserMasterResponse
@@ -429,4 +430,11 @@ SELECT
 
     @Query("SELECT COUNT(*) FROM customer_profile WHERE isExported = 0")
     suspend fun getPendingCustomerProfileCount(): Int
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun savePMSuryaGhar(entity: PMSuryaGharEntity)
+    @Query("SELECT * FROM pm_surya_ghar WHERE VerificationId = :verificationId LIMIT 1")
+    suspend fun getByVerificationId(verificationId: String): PMSuryaGharEntity?
+
+    @Query("SELECT COUNT(*) FROM pm_surya_ghar WHERE PMSuryaGharRegistrationID = :regId AND uuid != :excludeUuid")
+    suspend fun countByRegistrationId(regId: String, excludeUuid: String): Int
 }

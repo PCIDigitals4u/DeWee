@@ -28,6 +28,7 @@ import com.pci.dewee_bihar.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee_bihar.ui.login.GP
 import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
+import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UserMasterResponse
@@ -602,4 +603,11 @@ class Repository(
     suspend fun updateVerificationIdForProfile(uuid: String, serverVerificationId: String) {
         db.getDao().updateVerificationIdForProfile(uuid, serverVerificationId)
     }
+    suspend fun savePMSuryaGhar(profiles: PMSuryaGharEntity) {
+        db.getDao().savePMSuryaGhar(profiles)
+    }
+    suspend fun getPMSuryaGharForVerification(verificationId: String) =
+        db.getDao().getByVerificationId(verificationId)
+    suspend fun countPMSuryaGharByRegistrationId(regId: String, excludeUuid: String) =
+        db.getDao().countByRegistrationId(regId, excludeUuid)
 }

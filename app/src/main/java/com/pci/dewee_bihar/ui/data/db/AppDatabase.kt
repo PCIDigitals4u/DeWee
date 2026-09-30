@@ -19,6 +19,7 @@ import com.pci.dewee_bihar.ui.login.District
 import com.pci.dewee_bihar.ui.login.EducationalAttainmentEntity
 import com.pci.dewee_bihar.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee_bihar.ui.login.GP
+import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UserMasterResponse
@@ -35,7 +36,7 @@ import com.pci.dewee_bihar.utill.Converter
         EnergyRequirnmentRoom::class,InstalltionEntity::class, SuryaSakhiRoomEntity::class,LoanSourceRoomCredit::class,
         MeetingSessionHeldEntity::class, AddGpRoomTable::class, EducationalAttainmentEntity::class,
         EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class, CustomerProfileEntity::class,
-        SolarServiceEntity::class],
+        SolarServiceEntity::class, PMSuryaGharEntity::class],
     version = 3,
     exportSchema = false,
 
