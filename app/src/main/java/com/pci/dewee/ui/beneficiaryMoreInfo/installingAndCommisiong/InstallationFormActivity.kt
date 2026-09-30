@@ -1141,7 +1141,12 @@ class InstallationFormActivity : AppCompatActivity() {
             Toast.makeText(this, "Please attach a photo", Toast.LENGTH_SHORT).show()
             isValid = false
         }
-
+        if (binding.numberInput.text.isNullOrBlank()) {
+            showError(
+                binding.numberInputLayout,
+                "Please enter No. of Additional Women Entrepreneurs engaged"
+            )
+        } else clearError(binding.numberInputLayout)
         // 🔹 Dynamic women names validation
         val expectedCount = binding.numberInput.text.toString().trim().toIntOrNull() ?: 0
         val dynamicContainer = binding.dynamicFieldsContainer
@@ -1162,14 +1167,14 @@ class InstallationFormActivity : AppCompatActivity() {
             }
         }
 
-//        if (expectedCount > 0 && actualCount != expectedCount) {
-//            Toast.makeText(
-//                this,
-//                "Please enter exactly $expectedCount names of SHG women",
-//                Toast.LENGTH_SHORT
-//            ).show()
-//            isValid = false
-//        }
+        if (expectedCount > 0 && actualCount != expectedCount) {
+            Toast.makeText(
+                this,
+                "Please enter exactly $expectedCount names of SHG women",
+                Toast.LENGTH_SHORT
+            ).show()
+            isValid = false
+        }
 
         return isValid
     }
