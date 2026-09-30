@@ -460,7 +460,7 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="0.7"
+                            android:layout_weight="1"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:visibility="visible">
@@ -497,7 +497,7 @@
 
                             android:layout_weight="0.3"
                             android:text="Generate Fields"
-                            android:visibility="visible" />
+                            android:visibility="gone" />
                     </LinearLayout>
 
                     <LinearLayout

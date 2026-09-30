@@ -1148,33 +1148,33 @@ class InstallationFormActivity : AppCompatActivity() {
             )
         } else clearError(binding.numberInputLayout)
         // 🔹 Dynamic women names validation
-        val expectedCount = binding.numberInput.text.toString().trim().toIntOrNull() ?: 0
-        val dynamicContainer = binding.dynamicFieldsContainer
-        var actualCount = 0
+        /* val expectedCount = binding.numberInput.text.toString().trim().toIntOrNull() ?: 0
+         val dynamicContainer = binding.dynamicFieldsContainer
+         var actualCount = 0
 
-        for (i in 1..expectedCount) {
-            val editText = dynamicContainer.findViewWithTag<TextInputEditText>("dynamicEditText$i")
-            val inputLayout = editText?.parent?.parent as? TextInputLayout
-            val text = editText?.text?.toString()?.trim() ?: ""
+         for (i in 1..expectedCount) {
+             val editText = dynamicContainer.findViewWithTag<TextInputEditText>("dynamicEditText$i")
+             val inputLayout = editText?.parent?.parent as? TextInputLayout
+             val text = editText?.text?.toString()?.trim() ?: ""
 
-            if (text.isEmpty()) {
-                inputLayout?.error = "Please enter name $i"
-                inputLayout?.isErrorEnabled = true
-            } else {
-                inputLayout?.error = null
-                inputLayout?.isErrorEnabled = false
-                actualCount++
-            }
-        }
+             if (text.isEmpty()) {
+                 inputLayout?.error = "Please enter name $i"
+                 inputLayout?.isErrorEnabled = true
+             } else {
+                 inputLayout?.error = null
+                 inputLayout?.isErrorEnabled = false
+                 actualCount++
+             }
+         }
 
-        if (expectedCount > 0 && actualCount != expectedCount) {
-            Toast.makeText(
-                this,
-                "Please enter exactly $expectedCount names of SHG women",
-                Toast.LENGTH_SHORT
-            ).show()
-            isValid = false
-        }
+         if (expectedCount > 0 && actualCount != expectedCount) {
+             Toast.makeText(
+                 this,
+                 "Please enter exactly $expectedCount names of SHG women",
+                 Toast.LENGTH_SHORT
+             ).show()
+             isValid = false
+         }*/
 
         return isValid
     }
