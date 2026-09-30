@@ -523,7 +523,7 @@ private fun CustomerProfileCard(
             // out) until the profile is actually uploaded/synced, so the field
             // worker can see it's coming but can't tap it before the data is on
             // the server.
-            if (profile.IsRecommended == true) {
+           /* if (profile.IsRecommended == true) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
                     onClick = onPmSuryaGharClick,
@@ -552,7 +552,7 @@ private fun CustomerProfileCard(
                         fontSize = 14.sp
                     )
                 }
-            }
+            }*/
 
             Spacer(modifier = Modifier.height(4.dp))
             HorizontalDivider(color = HairlineGrey, thickness = 1.dp)
