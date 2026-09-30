@@ -366,7 +366,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:inputType="phone"
-                        android:maxLength="15" />
+                        android:maxLength="10" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- I. Handover Form Completion Date -->
@@ -460,7 +460,7 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="0.7"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:visibility="visible">
@@ -474,6 +474,7 @@
 
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
+                                android:id="@+id/numberInputLayout"
                                 android:layout_height="wrap_content"
                                 android:hint="No. of Additional Women Entrepreneurs engaged with the Enterprise">
 
@@ -493,11 +494,10 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
                             android:layout_marginStart="5dp"
-                            android:layout_marginTop="15dp"
-                            android:layout_marginEnd="5dp"
+
                             android:layout_weight="0.3"
                             android:text="Generate Fields"
-                            android:visibility="gone" />
+                            android:visibility="visible" />
                     </LinearLayout>
 
                     <LinearLayout

@@ -1,6 +1,7 @@
 package com.pci.dewee_bihar.ui.login
 
 import android.app.Application
+import android.app.DatePickerDialog
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -9,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -45,6 +48,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 // ---------------------------------------------------------------------------
 // Design tokens — reuses the same blue/table look as the Verification
@@ -105,19 +111,25 @@ fun PMSuryaGharFormScreen(
         }
     }
 
-    // ---- Document pickers: PDF only, max 1 MB, copied into app storage ----
+    // ---- Document pickers: max 1 MB each, copied into app storage ----
+    // Aadhaar/Bill/Bank combined document: PDF only.
     val combinedDocLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let {
-            handlePickedPdf(context, it) { path, name -> viewModel.onCombinedDocumentPicked(path, name) }
+            handlePickedFile(context, it, allowImages = false) { path, name ->
+                viewModel.onCombinedDocumentPicked(path, name)
+            }
         }
     }
+    // Jeevika ID document: PDF or image (jpg/jpeg/png).
     val jeevikaIdLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let {
-            handlePickedPdf(context, it) { path, name -> viewModel.onJeevikaIdPicked(path, name) }
+            handlePickedFile(context, it, allowImages = true) { path, name ->
+                viewModel.onJeevikaIdPicked(path, name)
+            }
         }
     }
 
@@ -251,13 +263,13 @@ fun PMSuryaGharFormScreen(
                 ) {
                     TableHeaderBand("PM Surya Ghar Details")
 
-                    // Auto-filled with today's date on a new record; not editable
-                    // (greyed out in the reference design too).
-                    TableTextRow(
+                    // Date picker (dd/MM/yyyy). Defaults to today for a new
+                    // record but the user can change it, same as the other
+                    // date fields elsewhere in the app.
+                    TableDatePickerRow(
                         label = "Date of Registration",
                         required = true,
                         value = state.registrationDate,
-                        readOnly = true,
                         error = state.errors["registrationDate"],
                         onValueChange = viewModel::onRegistrationDateChange
                     )
@@ -379,10 +391,10 @@ fun PMSuryaGharFormScreen(
                     TableFileRow(
                         label = "Jeevika ID Document",
                         required = true,
-                        hint = "PDF only. Maximum size 1 MB. Mandatory.",
+                        hint = "PDF or image only. Maximum size 1 MB. Mandatory.",
                         fileName = state.jeevikaIdName,
                         error = state.errors["jeevikaIdPath"],
-                        onChooseFile = { jeevikaIdLauncher.launch(arrayOf("application/pdf")) }
+                        onChooseFile = { jeevikaIdLauncher.launch(arrayOf("application/pdf", "image/*")) }
                     )
                     TableDivider()
                     TableTextAreaRow(
@@ -401,12 +413,17 @@ fun PMSuryaGharFormScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Copies a picked PDF into app-private storage, enforcing type + 1 MB limit.
+// Copies a picked file into app-private storage, enforcing type + 1 MB
+// limit. PDF is always allowed; images (jpg/jpeg/png) are allowed only when
+// allowImages = true (used for the Jeevika ID row, which accepts either).
 // Returns nothing directly — reports the result via onPicked or a Toast.
 // ---------------------------------------------------------------------------
-private fun handlePickedPdf(
+private val IMAGE_EXTENSIONS = listOf(".jpg", ".jpeg", ".png")
+
+private fun handlePickedFile(
     context: Context,
     uri: Uri,
+    allowImages: Boolean,
     onPicked: (path: String, displayName: String) -> Unit
 ) {
     val resolver = context.contentResolver
@@ -416,8 +433,12 @@ private fun handlePickedPdf(
         if (cursor.moveToFirst() && nameIndex >= 0) cursor.getString(nameIndex) else null
     } ?: uri.lastPathSegment ?: "document.pdf"
 
-    if (!displayName.lowercase().endsWith(".pdf")) {
-        Toast.makeText(context, "Only PDF files are allowed", Toast.LENGTH_SHORT).show()
+    val lowerName = displayName.lowercase()
+    val isPdf = lowerName.endsWith(".pdf")
+    val isImage = allowImages && IMAGE_EXTENSIONS.any { lowerName.endsWith(it) }
+    if (!isPdf && !isImage) {
+        val message = if (allowImages) "Only PDF or image files are allowed" else "Only PDF files are allowed"
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         return
     }
 
@@ -604,6 +625,56 @@ private fun CompactField(
 @Composable
 private fun ErrorLine(error: String?) {
     error?.let { Text(it, color = RequiredRed, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp)) }
+}
+
+@Composable
+private fun TableDatePickerRow(
+    label: String,
+    required: Boolean,
+    value: String,               // dd/MM/yyyy
+    onValueChange: (String) -> Unit,
+    error: String? = null
+) {
+    val context = LocalContext.current
+    val formatter = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
+
+    val dialog = remember(value) {
+        val calendar = Calendar.getInstance()
+        runCatching { formatter.parse(value) }.getOrNull()?.let { calendar.time = it }
+        DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                onValueChange("%02d/%02d/%04d".format(dayOfMonth, month + 1, year))
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    TableRow(label, required) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 40.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color.White)
+                .border(1.dp, if (error != null) RequiredRed else BorderGrey, RoundedCornerShape(6.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { dialog.show() }
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = value.ifBlank { "Select date" },
+                color = if (value.isBlank()) HintText else InputText,
+                fontSize = 13.sp
+            )
+        }
+        ErrorLine(error)
+    }
 }
 
 @Composable

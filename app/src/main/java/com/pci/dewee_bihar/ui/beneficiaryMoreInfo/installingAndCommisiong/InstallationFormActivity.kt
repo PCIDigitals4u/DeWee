@@ -52,6 +52,7 @@ import com.pci.dewee_bihar.ui.data.network.MyApi
 import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee_bihar.ui.data.network.RetrofitClient
 import com.pci.dewee_bihar.ui.data.repositry.Repository
+import com.pci.dewee_bihar.ui.login.ImageUploadModel
 import com.pci.dewee_bihar.ui.login.ImageUploadModelInstall
 import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.utill.ApiException
@@ -135,8 +136,7 @@ class InstallationFormActivity : AppCompatActivity() {
             } else {
                 gpsTracker.enableLoc() // Prompt user to enable location if GPS data is invalid
             }
-        }
-        else {
+        } else {
             gpsTracker.enableLoc() // Prompt user to enable location if GPS is off
         }
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
@@ -210,7 +210,7 @@ class InstallationFormActivity : AppCompatActivity() {
                             ID = 0,
                             MonthlyAmountSaved = binding.editMonthlySavedAmount.text.toString(),
                             UpdatedBy = Prefs.getString("userId"),
-                            EnterpriseImagePathRoot = "" ,
+                            EnterpriseImagePathRoot = "",
                             SolarPowerVInstalledkw = binding.editCapacityInstalled.text.toString()
 
                         )
@@ -695,8 +695,7 @@ class InstallationFormActivity : AppCompatActivity() {
                     }
 
                     disableAllInstallationForm()
-                }
-                else {
+                } else {
                     if (formData!!.enterpriseImagePath != "") {
                         adarImageName = formData!!.enterpriseImagePath
                         binding.imvGeoTagDisplay.setImageBitmap(fetchImageBase64(formData!!.enterpriseImagePath))
@@ -939,9 +938,12 @@ class InstallationFormActivity : AppCompatActivity() {
             onDateSelected(sdf.format(selectedCalendar.time))
         }, year, month, day)
 
-        // 🚨 Ensure commissioning date cannot be before installation date
+        // ✅ Commissioning date installation date se pehle nahi ho sakti
         datePickerDialog.datePicker.minDate = installationCalendar.timeInMillis
+
+        // ✅ (Optional) Commissioning date future mein bhi nahi honi chahiye
 //        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
+
         datePickerDialog.show()
     }
 
@@ -1111,8 +1113,11 @@ class InstallationFormActivity : AppCompatActivity() {
             showError(binding.layoutMonthlySavedAmount, "Please enter monthly saved amount")
         } else clearError(binding.layoutMonthlySavedAmount)
 
-        if (binding.editMonthlySavedAmount.text.isNullOrBlank()) {
-            showError(binding.layoutSolarPVInstaledLayout, "Please enter Solar PV capacity installed (kW)")
+        if (binding.editCapacityInstalled.text.isNullOrBlank()) {
+            showError(
+                binding.layoutSolarPVInstaledLayout,
+                "Please enter Solar PV capacity installed (kW)"
+            )
         } else clearError(binding.layoutSolarPVInstaledLayout)
 
         // 🔹 Maintenance Due
@@ -1130,12 +1135,18 @@ class InstallationFormActivity : AppCompatActivity() {
             showError(binding.layoutHandoverDate, "Please select Handover Form Completion Date")
         } else clearError(binding.layoutHandoverDate)
 
+
         // 🔹 Photo
         if (adarImageName.isBlank()) {
             Toast.makeText(this, "Please attach a photo", Toast.LENGTH_SHORT).show()
             isValid = false
         }
-
+        if (binding.numberInput.text.isNullOrBlank()) {
+            showError(
+                binding.numberInputLayout,
+                "Please enter No. of Additional Women Entrepreneurs engaged"
+            )
+        } else clearError(binding.numberInputLayout)
         // 🔹 Dynamic women names validation
         val expectedCount = binding.numberInput.text.toString().trim().toIntOrNull() ?: 0
         val dynamicContainer = binding.dynamicFieldsContainer
@@ -1156,14 +1167,14 @@ class InstallationFormActivity : AppCompatActivity() {
             }
         }
 
-//        if (expectedCount > 0 && actualCount != expectedCount) {
-//            Toast.makeText(
-//                this,
-//                "Please enter exactly $expectedCount names of SHG women",
-//                Toast.LENGTH_SHORT
-//            ).show()
-//            isValid = false
-//        }
+        if (expectedCount > 0 && actualCount != expectedCount) {
+            Toast.makeText(
+                this,
+                "Please enter exactly $expectedCount names of SHG women",
+                Toast.LENGTH_SHORT
+            ).show()
+            isValid = false
+        }
 
         return isValid
     }
@@ -1900,5 +1911,3 @@ class InstallationFormActivity : AppCompatActivity() {
     val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
     val dateString = formatter.format(date)
 }
-
-

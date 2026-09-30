@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
-import com.pci.dewee_bihar.ui.data.repositry.Repository
+ import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -80,11 +80,13 @@ class PMSuryaGharFormViewModel(
         editingUuid = existing?.uuid
 
         val summary = ApplicantSummary(
-            // No dedicated "application number" field exists on
-            // CustomerProfileEntity — using a short uppercase slice of the
-            // uuid as a stand-in applicant number. Swap this for a real
-            // server-issued reference number if/when one exists.
-            applicantNo = "REG" + profile.uuid.take(8).uppercase(),
+            // Applicant No now shows the profile's real server CustomerId
+            // (falls back to a "not yet assigned" placeholder for a profile
+            // that hasn't been uploaded/synced yet, since CustomerId stays
+            // the all-zero GUID until then).
+            applicantNo = profile.CustomerId.takeIf {
+                it.isNotBlank() && it != "00000000-0000-0000-0000-000000000000"
+            } ?: "Not yet assigned (upload profile first)",
             applicantName = profile.ApplicantName,
             recommended = profile.IsRecommended,
             verificationDate = fromIsoDateDisplay(profile.ApplicationDate),
@@ -119,7 +121,10 @@ class PMSuryaGharFormViewModel(
                 )
             }
         } else {
-            _uiState.update { PMSuryaGharFormState(summary = summary) }
+            // New record: Date of Registration is auto-filled with today's date
+            // (shown read-only on the form, same as the reference screen).
+            val today = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(java.util.Date())
+            _uiState.update { PMSuryaGharFormState(summary = summary, registrationDate = today) }
         }
     }
 
