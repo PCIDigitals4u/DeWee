@@ -29,6 +29,7 @@ import com.pci.dewee_bihar.ui.login.GP
 import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
 import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
+import com.pci.dewee_bihar.ui.login.PMSuryaGharUploadResponse
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UserMasterResponse
@@ -603,11 +604,45 @@ class Repository(
     suspend fun updateVerificationIdForProfile(uuid: String, serverVerificationId: String) {
         db.getDao().updateVerificationIdForProfile(uuid, serverVerificationId)
     }
+
     suspend fun savePMSuryaGhar(profiles: PMSuryaGharEntity) {
         db.getDao().savePMSuryaGhar(profiles)
     }
+
     suspend fun getPMSuryaGharForVerification(verificationId: String) =
         db.getDao().getByVerificationId(verificationId)
+
     suspend fun countPMSuryaGharByRegistrationId(regId: String, excludeUuid: String) =
         db.getDao().countByRegistrationId(regId, excludeUuid)
+
+    suspend fun getPmSuryaGharByUuid(uuid: String) = db.getDao().getPmSuryaGharByUuid(uuid)
+    suspend fun updateIsExportedPmSuryaGhar(uuid: String, exported: Int) =
+        db.getDao().updatePmSuryaGharExported(uuid, exported)
+    suspend fun getAllPmSuryaGhar(): List<PMSuryaGharEntity> = db.getDao().getAllPmSuryaGhar()
+    suspend fun uploadPmSuryaGharData(
+        entity: PMSuryaGharEntity
+    ): Result<PMSuryaGharUploadResponse> {
+        return try {
+            // named argument required here if authorization is the first parameter
+            val response = api.uploadPmSuryaGhar(
+                entity = entity
+            )
+
+            val body = response.body()
+
+            if (response.isSuccessful && body?.success == true) {
+                Result.success(body)
+            } else {
+                val reason = body?.message
+                    ?: "HTTP ${response.code()} ${response.message()}"
+
+                Result.failure(
+                    Exception("Upload failed: $reason")
+                )
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 }

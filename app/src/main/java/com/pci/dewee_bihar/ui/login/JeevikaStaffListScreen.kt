@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -51,10 +50,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 
-// ---------------------------------------------------------------------------
-// Same palette family as CustomerProfileListScreen, so both list screens
-// feel like one app.
-// ---------------------------------------------------------------------------
 private val Teal = Color(0xFF0F6B5C)
 private val PaperBg = Color(0xFFF6F4EF)
 private val CardBg = Color(0xFFFFFFFF)
@@ -69,11 +64,9 @@ private val PendingAmber = Color(0xFFC97A2B)
 private val PendingAmberBg = Color(0xFFF7E9D6)
 private val DangerRed = Color(0xFFB3413A)
 
-// PM Surya Ghar button — solar/saffron orange, distinct from the teal actions
 private val SuryaOrange = Color(0xFFE8890C)
+private val SuryaPanelBg = Color(0xFFFFF4E0)
 
-// Colors for the District/Block/Panchayat chips (mint pill + teal text,
-// matching the screenshot).
 private val ChipBg = Color(0xFFE3F1EA)
 private val ChipLabel = Color(0xFF5E8B78)
 private val ChipValue = Color(0xFF0F6B5C)
@@ -85,7 +78,7 @@ fun JeevikaStaffListScreen(
     onBack: () -> Unit = {},
     onEditClick: (CustomerProfileEntity) -> Unit = {},
     onAddClick: () -> Unit = {},
-    onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {}   // NEW: PM Surya Ghar button tap
+    onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {}
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -101,18 +94,18 @@ fun JeevikaStaffListScreen(
     val isUploading by viewModel.isBulkUploading.collectAsState()
     val uploadingUuids by viewModel.uploadingUuids.collectAsState()
     val locationNames by viewModel.profileLocationNames.collectAsState()
+    val pmRecords by viewModel.pmRecords.collectAsState()
+    val uploadingPmUuids by viewModel.uploadingPmUuids.collectAsState()
 
     val uploadMessage by viewModel.uploadMessage.collectAsState()
 
     var pendingDeleteUuid by remember { mutableStateOf<String?>(null) }
-    // Profile whose PM Surya Ghar form is currently open (null = show the list)
     var pmSuryaGharProfile by remember { mutableStateOf<CustomerProfileEntity?>(null) }
 
     val pendingCount = profiles.count { it.isExported != 1 }
     val syncedCount = profiles.size - pendingCount
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(uploadMessage) {
         uploadMessage?.let { message ->
@@ -121,15 +114,19 @@ fun JeevikaStaffListScreen(
         }
     }
 
-    // ---- PM Surya Ghar form: opens in place of the list when the button is tapped ----
-    // System back / the form's own Back, Cancel and successful Save all return to the list.
+    // Form band hone par (save / back / cancel) PM records dobara load karo.
+    // Ye early return se PEHLE rehna chahiye.
+    LaunchedEffect(pmSuryaGharProfile) {
+        if (pmSuryaGharProfile == null) viewModel.loadPmRecords()
+    }
+
     val pmProfile = pmSuryaGharProfile
     if (pmProfile != null) {
         BackHandler { pmSuryaGharProfile = null }
         PMSuryaGharFormScreen(
             locationRepository = locationRepository,
             profile = pmProfile,
-            existing = null,   // TODO: pass the saved PMSuryaGharEntity here once Repository can fetch it
+            existing = pmRecords[pmProfile.uuid],   // edit mode me prefill
             onBack = { pmSuryaGharProfile = null }
         )
         return
@@ -223,17 +220,23 @@ fun JeevikaStaffListScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(profiles, key = { it.uuid }) { profile ->
+                                val pmRecord = pmRecords[profile.uuid]
                                 JeevikaProfileCard(
                                     profile = profile,
                                     locationNames = locationNames[profile.uuid]
                                         ?: JeevikaStaffFormViewModel.ProfileLocationNames(),
                                     isUploading = uploadingUuids.contains(profile.uuid),
+                                    pmRecord = pmRecord,
+                                    isPmUploading = pmRecord?.let { uploadingPmUuids.contains(it.uuid) } == true,
                                     onEditClick = { onEditClick(profile) },
                                     onDeleteClick = { pendingDeleteUuid = profile.uuid },
                                     onUploadClick = { viewModel.uploadSingleProfile(profile.uuid) },
                                     onPmSuryaGharClick = {
                                         pmSuryaGharProfile = profile
                                         onPmSuryaGharClick(profile)
+                                    },
+                                    onPmUploadClick = {
+                                        pmRecord?.let { viewModel.uploadPmSuryaGhar(it.uuid) }
                                     }
                                 )
                             }
@@ -275,10 +278,13 @@ private fun JeevikaProfileCard(
     profile: CustomerProfileEntity,
     locationNames: JeevikaStaffFormViewModel.ProfileLocationNames,
     isUploading: Boolean,
+    pmRecord: PMSuryaGharEntity?,
+    isPmUploading: Boolean,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onUploadClick: () -> Unit,
-    onPmSuryaGharClick: () -> Unit
+    onPmSuryaGharClick: () -> Unit,
+    onPmUploadClick: () -> Unit
 ) {
     val isSynced = profile.isExported == 1
     val accent = if (isSynced) SyncedGreen else PendingAmber
@@ -290,8 +296,7 @@ private fun JeevikaProfileCard(
 
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg)
-    )
-    {
+    ) {
         Box(modifier = Modifier.width(4.dp).fillMaxHeight().background(accent))
 
         Column(modifier = Modifier.padding(14.dp).weight(1f)) {
@@ -309,50 +314,31 @@ private fun JeevikaProfileCard(
             HorizontalDivider(color = HairlineGrey, thickness = 1.dp)
             Spacer(modifier = Modifier.height(10.dp))
 
-            InfoRow(
-                icon = Icons.Filled.Phone,
-                text = maskMobileNumberJeevika(profile.MobileNumber)
-            )
+            InfoRow(icon = Icons.Filled.Phone, text = maskMobileNumberJeevika(profile.MobileNumber))
             Spacer(modifier = Modifier.height(4.dp))
             InfoRow(icon = Icons.Filled.LocationOn, text = "${profile.VillageWard} · PIN ${profile.PinCode}")
             Spacer(modifier = Modifier.height(4.dp))
             InfoRow(icon = Icons.Filled.Work, text = "${profile.designation} · ${profile.BlockSPMUBPCU}")
 
-            // ---- District / Block / Panchayat chips (matches the mint-pill
-            // design: Dist + Block side by side, Panchayat below spanning
-            // full width). Only shown once names are resolved. ----
             if (hasDist || hasBlock || hasGp) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (hasDist || hasBlock) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (hasDist) {
-                                LocationChip(
-                                    label = "Dist",
-                                    value = locationNames.districtName,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                LocationChip(label = "Dist", value = locationNames.districtName, modifier = Modifier.weight(1f))
                             }
                             if (hasBlock) {
-                                LocationChip(
-                                    label = "Block",
-                                    value = locationNames.blockName,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                LocationChip(label = "Block", value = locationNames.blockName, modifier = Modifier.weight(1f))
                             }
                         }
                     }
                     if (hasGp) {
-                        LocationChip(
-                            label = "Panchayat",
-                            value = locationNames.gpName,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        LocationChip(label = "Panchayat", value = locationNames.gpName, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
 
-            // ---- Expanded details: employee/posting info + customer extras ----
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically() + fadeIn(),
@@ -361,7 +347,6 @@ private fun JeevikaProfileCard(
                 Column {
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // -- Employee / posting details --
                     if (!profile.employeeOfficeId.isNullOrBlank()) {
                         InfoRow(icon = Icons.Filled.Badge, text = "Emp ID: ${profile.employeeOfficeId}")
                         Spacer(modifier = Modifier.height(4.dp))
@@ -371,10 +356,7 @@ private fun JeevikaProfileCard(
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                     if (!profile.officialMobileNo.isNullOrBlank()) {
-                        InfoRow(
-                            icon = Icons.Filled.Phone,
-                            text = "Official: ${maskMobileNumberJeevika(profile.officialMobileNo)}"
-                        )
+                        InfoRow(icon = Icons.Filled.Phone, text = "Official: ${maskMobileNumberJeevika(profile.officialMobileNo)}")
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                     if (!profile.officialEmailId.isNullOrBlank()) {
@@ -386,7 +368,6 @@ private fun JeevikaProfileCard(
                         Spacer(modifier = Modifier.height(4.dp))
                     }
 
-                    // -- Customer / applicant extras --
                     Spacer(modifier = Modifier.height(4.dp))
                     if (!profile.PANNumber.isNullOrBlank()) {
                         InfoRow(icon = Icons.Filled.Badge, text = "PAN: ${profile.PANNumber}")
@@ -424,61 +405,53 @@ private fun JeevikaProfileCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ---- Expand / collapse toggle ----
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     if (expanded) "Less details" else "More details",
-                    fontSize = 12.sp,
-                    color = Teal,
-                    fontWeight = FontWeight.Medium
+                    fontSize = 12.sp, color = Teal, fontWeight = FontWeight.Medium
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = null,
-                    tint = Teal,
-                    modifier = Modifier.size(16.dp)
+                    contentDescription = null, tint = Teal, modifier = Modifier.size(16.dp)
                 )
             }
 
-            // ---- PM Surya Ghar: only for saved profiles where Recommendation = Yes ----
-            // (IsRecommended is Boolean? — null / false profiles don't get this button.)
-            // Button stays visible once Recommended = Yes, but is disabled (greyed
-            // out) until the profile is actually uploaded/synced, so the field
-            // worker can see it's coming but can't tap it before the data is on
-            // the server.
+            // ---- PM Surya Ghar (Recommended = Yes wale profiles ke liye) ----
             if (profile.IsRecommended == true) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = onPmSuryaGharClick,
-                    enabled = isSynced,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SuryaOrange,
-                        disabledContainerColor = HairlineGrey
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.WbSunny,
-                        contentDescription = null,
-                        tint = if (isSynced) Color.White else MutedText,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (isSynced) "PM Surya Ghar" else "PM Surya Ghar (upload first)",
-                        color = if (isSynced) Color.White else MutedText,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
+                if (pmRecord == null) {
+                    // Form abhi nahi bhara: button, profile upload hone tak disabled
+                    Button(
+                        onClick = onPmSuryaGharClick,
+                        enabled = isSynced,
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = SuryaOrange, disabledContainerColor = HairlineGrey),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.WbSunny, contentDescription = null,
+                            tint = if (isSynced) Color.White else MutedText,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isSynced) "PM Surya Ghar" else "PM Surya Ghar (upload first)",
+                            color = if (isSynced) Color.White else MutedText,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        )
+                    }
+                } else {
+                    PmSuryaGharSection(
+                        record = pmRecord,
+                        isUploading = isPmUploading,
+                        onEdit = onPmSuryaGharClick,
+                        onUpload = onPmUploadClick
                     )
                 }
             }
@@ -528,16 +501,80 @@ private fun JeevikaProfileCard(
 }
 
 /**
- * Small mint-green pill used for Dist / Block / Panchayat, matching the
- * reference screenshot: a location-pin icon + small muted label on the
- * first line, bold value on the second line.
+ * PM Surya Ghar record ka panel. Form save hone ke baad button ki jagah ye dikhta hai.
+ * Upload ke baad (isExported == 1): Edit aur Upload dono disabled.
  */
 @Composable
-private fun LocationChip(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
+private fun PmSuryaGharSection(
+    record: PMSuryaGharEntity,
+    isUploading: Boolean,
+    onEdit: () -> Unit,
+    onUpload: () -> Unit
 ) {
+    val synced = record.isExported == 1
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(SuryaPanelBg)
+            .padding(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.WbSunny, contentDescription = null, tint = SuryaOrange, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("PM Surya Ghar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = InkText)
+                Text(
+                    "Reg. ID: ${record.PMSuryaGharRegistrationID} · ${if (record.IsApproved) "Approved" else "Rejected"}",
+                    fontSize = 11.sp, color = SubInkText, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            SyncBadge(isSynced = synced)
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            // Upload
+            TextButton(
+                onClick = onUpload,
+                enabled = !synced && !isUploading,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                if (isUploading) {
+                    CircularProgressIndicator(modifier = Modifier.size(12.dp), color = SuryaOrange, strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("Uploading…", color = SuryaOrange, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                } else {
+                    val c = if (synced) MutedText else SuryaOrange
+                    Icon(
+                        if (synced) Icons.Filled.CheckCircle else Icons.Filled.Send,
+                        contentDescription = "Upload PM Surya Ghar",
+                        tint = c, modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(if (synced) "Uploaded" else "Upload", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+
+            // Edit: upload ke baad disabled
+            TextButton(
+                onClick = onEdit,
+                enabled = !synced && !isUploading,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                val c = if (synced || isUploading) MutedText else SuryaOrange
+                Icon(Icons.Filled.Edit, contentDescription = "Edit PM Surya Ghar", tint = c, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Edit", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationChip(label: String, value: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
@@ -545,44 +582,23 @@ private fun LocationChip(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Icon(
-            Icons.Filled.LocationOn,
-            contentDescription = null,
-            tint = ChipValue,
-            modifier = Modifier.size(14.dp)
-        )
+        Icon(Icons.Filled.LocationOn, contentDescription = null, tint = ChipValue, modifier = Modifier.size(14.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Column {
             Text(label, fontSize = 10.sp, color = ChipLabel, fontWeight = FontWeight.Medium)
             Spacer(modifier = Modifier.height(1.dp))
-            Text(
-                value,
-                fontSize = 12.sp,
-                color = ChipValue,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Text(value, fontSize = 12.sp, color = ChipValue, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-/** Shows only the last 4 digits — full Aadhaar shouldn't sit exposed in a scrollable list. */
-private fun maskAadhaar(aadhaar: String): String {
-    if (aadhaar.length < 4) return aadhaar
-    return "XXXX-XXXX-" + aadhaar.takeLast(4)
-}
 fun maskMobileNumberJeevika(number: String?): String {
     if (number.isNullOrBlank()) return ""
-
     val digitsOnly = number.filter { it.isDigit() }
-
     return if (digitsOnly.length <= 4) {
-        digitsOnly // agar 4 ya usse kam digits hain, mask karne ki zaroorat nahi
+        digitsOnly
     } else {
-        val lastFour = digitsOnly.takeLast(4)
-        val maskedPart = "X".repeat(digitsOnly.length - 4)
-        "$maskedPart$lastFour"
+        "X".repeat(digitsOnly.length - 4) + digitsOnly.takeLast(4)
     }
 }
 

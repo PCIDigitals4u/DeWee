@@ -85,6 +85,9 @@ class PMSuryaGharFormViewModel(
     private var editingUuid: String? = null
     private var linkedCustomerProfile: CustomerProfileEntity? = null
 
+    // NEW: record server par upload ho chuka hai to edit/save band
+    private var isLocked: Boolean = false
+
     /**
      * Call right after navigating in. Pass the CustomerProfileEntity the
      * "PM Surya Ghar" button was tapped from, and an existing
@@ -93,6 +96,7 @@ class PMSuryaGharFormViewModel(
     fun initialize(profile: CustomerProfileEntity, existing: PMSuryaGharEntity?) {
         linkedCustomerProfile = profile
         editingUuid = existing?.uuid
+        isLocked = existing?.isExported == 1   // NEW
 
         val summary = ApplicantSummary(
             applicantNo = profile.CustomerId.takeIf {
@@ -300,6 +304,12 @@ class PMSuryaGharFormViewModel(
     fun onSaveClicked() {
         val s = _uiState.value
         if (s.isSaving) return                       // ignore double taps
+
+        // NEW: upload ho chuka record edit nahi hoga
+        if (isLocked) {
+            _uiState.update { it.copy(userMessage = "Uploaded record ko edit nahi kar sakte") }
+            return
+        }
 
         val profile = linkedCustomerProfile
         if (profile == null) {

@@ -437,4 +437,11 @@ SELECT
 
     @Query("SELECT COUNT(*) FROM pm_surya_ghar WHERE PMSuryaGharRegistrationID = :regId AND uuid != :excludeUuid")
     suspend fun countByRegistrationId(regId: String, excludeUuid: String): Int
+    @Query("SELECT * FROM pm_surya_ghar WHERE uuid = :uuid LIMIT 1")
+    suspend fun getPmSuryaGharByUuid(uuid: String): PMSuryaGharEntity?
+
+    @Query("UPDATE pm_surya_ghar SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updatePmSuryaGharExported(uuid: String, exported: Int)
+    @Query("SELECT * FROM pm_surya_ghar")
+    suspend fun getAllPmSuryaGhar(): List<PMSuryaGharEntity>
 }

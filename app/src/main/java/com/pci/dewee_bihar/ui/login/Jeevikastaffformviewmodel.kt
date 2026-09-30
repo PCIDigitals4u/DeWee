@@ -81,7 +81,7 @@ data class CustomerProfileState(
     val relationshipTypeId: Int? = 0,
     val otherTypeOfRelative: String? = null,
 
-    // ---- NEW: Verification Details (null = not selected yet) ----
+    // ---- Verification Details (null = not selected yet) ----
     val isPhysicalVerificationConducted: Boolean? = null,
     val isRoofVerified: Boolean? = null,
     val isElectricityBillVerified: Boolean? = null,
@@ -164,7 +164,7 @@ class JeevikaStaffFormViewModel(
     }
 
     // ---------------------------------------------------------------
-    // NEW: Verification Details field updates
+    // Verification Details field updates
     // ---------------------------------------------------------------
     fun onIsPhysicalVerificationConductedChange(v: Boolean) = updateCustomer { copy(isPhysicalVerificationConducted = v) }
     fun onIsRoofVerifiedChange(v: Boolean) = updateCustomer { copy(isRoofVerified = v) }
@@ -294,7 +294,9 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
     private var editingUuid: String? = null
+
     private fun toIsoDate(ddMmYyyy: String): String = try {
         val input = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         val output = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
@@ -321,8 +323,10 @@ class JeevikaStaffFormViewModel(
     } catch (e: Exception) {
         0
     }
+
     // ---------------------------------------------------------------
     // Validation
+    // ---------------------------------------------------------------
     private fun validate(s: JeevikaStaffFormUiState): List<String> {
         val errors = mutableListOf<String>()
 
@@ -394,7 +398,7 @@ class JeevikaStaffFormViewModel(
         if (s.customer.longitude.isBlank()) errors += "Longitude is required"
         if (s.customer.location.isBlank()) errors += "Location is required"
 
-        // ---- NEW: Verification Details ----
+        // ---- Verification Details ----
         if (s.customer.isPhysicalVerificationConducted == null) errors += "Physical Verification Conducted is required"
         if (s.customer.isRoofVerified == null) errors += "Roof Verified is required"
         if (s.customer.isElectricityBillVerified == null) errors += "Electricity Bill Verified is required"
@@ -431,6 +435,7 @@ class JeevikaStaffFormViewModel(
 
     // ---------------------------------------------------------------
     // Save
+    // ---------------------------------------------------------------
     fun onSave() {
         val s = _uiState.value
 
@@ -502,7 +507,7 @@ class JeevikaStaffFormViewModel(
                     Location = s.customer.location,
                     ProgramBFYId = 0,
 
-                    // ---- NEW: Verification Details ----
+                    // ---- Verification Details ----
                     IsPhysicalVerificationConducted = s.customer.isPhysicalVerificationConducted,
                     IsRoofVerified = s.customer.isRoofVerified,
                     IsElectricityBillVerified = s.customer.isElectricityBillVerified,
@@ -526,6 +531,7 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
     fun loadProfileForEdit(entity: CustomerProfileEntity) {
         editingUuid = entity.uuid
 
@@ -589,7 +595,7 @@ class JeevikaStaffFormViewModel(
                         longitude = entity.Longitude,
                         location = entity.Location,
 
-                        // ---- NEW: Verification Details prefill ----
+                        // ---- Verification Details prefill ----
                         isPhysicalVerificationConducted = entity.IsPhysicalVerificationConducted,
                         isRoofVerified = entity.IsRoofVerified,
                         isElectricityBillVerified = entity.IsElectricityBillVerified,
@@ -641,8 +647,9 @@ class JeevikaStaffFormViewModel(
             )
         }
     }
+
     // ----------------------------------------------------------------------
-    // 5. List support — same shape as CustomerProfileViewModel's list additions.
+    // List support
     // ----------------------------------------------------------------------
     private val _profiles = MutableStateFlow<List<CustomerProfileEntity>>(emptyList())
     val profiles: StateFlow<List<CustomerProfileEntity>> = _profiles.asStateFlow()
@@ -658,10 +665,6 @@ class JeevikaStaffFormViewModel(
 
     // ---------------------------------------------------------------
     // District / Block / GP name lookup for the list screen.
-    // The list only stores DistrictId/BlockId/PanchayatId as raw ints on
-    // CustomerProfileEntity, so we resolve them to display names here,
-    // once per loadProfiles() call, and cache the district->blocks and
-    // block->gps lookups so we don't refetch the same one repeatedly.
     // ---------------------------------------------------------------
     data class ProfileLocationNames(
         val districtName: String = "",
@@ -675,9 +678,6 @@ class JeevikaStaffFormViewModel(
     private suspend fun resolveLocationNames(
         list: List<CustomerProfileEntity>
     ): Map<String, ProfileLocationNames> {
-        // getDistrictsByState() currently returns all districts unfiltered
-        // (same limitation noted on onStateSelected), so one call covers
-        // every entity regardless of which state it belongs to.
         val allDistricts = repository.getDistrictsByState()
         val districtNameById = allDistricts.associateBy({ it.DistrictId_pk }, { it.DistrictName })
 
@@ -715,7 +715,7 @@ class JeevikaStaffFormViewModel(
             try {
                 val all = repository.getAllCustomerProfiles(programBFYId)
                 _profiles.value = all
-                // Resolve District/Block/GP names for display in the list.
+                loadPmRecords()   // PM Surya Ghar records bhi refresh
                 _profileLocationNames.value = resolveLocationNames(all)
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message ?: "Failed to load profiles") }
@@ -724,12 +724,14 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
     private val _uploadMessage = MutableStateFlow<String?>(null)
     val uploadMessage: StateFlow<String?> = _uploadMessage
 
     fun consumeUploadMessage() {
         _uploadMessage.value = null
     }
+
     fun uploadPendingProfiles() {
         val pending = _profiles.value.filter { it.isExported != 1 }
         if (pending.isEmpty()) return
@@ -743,6 +745,7 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
     private suspend fun uploadOne(uuid: String) {
         var profile: CustomerProfileEntity? = null
         try {
@@ -777,8 +780,8 @@ class JeevikaStaffFormViewModel(
             _uploadMessage.value = message
             _uiState.update { it.copy(error = message) }
         }
-
     }
+
     private fun saveTextLocally(textData: String, fileName: String) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -813,6 +816,7 @@ class JeevikaStaffFormViewModel(
             Log.e("TXT_SAVE_ERROR", "Error saving TXT: ${e.message}")
         }
     }
+
     fun uploadSingleProfile(uuid: String) {
         if (_uploadingUuids.value.contains(uuid)) return
         viewModelScope.launch {
@@ -825,6 +829,7 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
     fun deleteProfile(uuid: String) {
         viewModelScope.launch {
             try {
@@ -837,6 +842,65 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
+    // ----------------------------------------------------------------------
+    // PM Surya Ghar list support
+    // ----------------------------------------------------------------------
+    // key = CustomerProfileEntity.uuid
+    // (PMSuryaGharFormViewModel isi ko PMSuryaGharEntity.VerificationId me save karta hai)
+    private val _pmRecords = MutableStateFlow<Map<String, PMSuryaGharEntity>>(emptyMap())
+    val pmRecords: StateFlow<Map<String, PMSuryaGharEntity>> = _pmRecords.asStateFlow()
+
+    private val _uploadingPmUuids = MutableStateFlow<Set<String>>(emptySet())
+    val uploadingPmUuids: StateFlow<Set<String>> = _uploadingPmUuids.asStateFlow()
+
+    fun loadPmRecords() {
+        viewModelScope.launch {
+            try {
+                _pmRecords.value = repository.getAllPmSuryaGhar().associateBy { it.VerificationId }
+            } catch (e: Exception) {
+                _uploadMessage.value = e.message ?: "Failed to load PM Surya Ghar records"
+            }
+        }
+    }
+
+    fun uploadPmSuryaGhar(uuid: String) {
+        if (_uploadingPmUuids.value.contains(uuid)) return
+        viewModelScope.launch {
+            _uploadingPmUuids.update { it + uuid }
+            var local: PMSuryaGharEntity? = null
+            try {
+                local = repository.getPmSuryaGharByUuid(uuid)
+                    ?: throw Exception("No local PM Surya Ghar record found")
+                if (local.isExported == 1) return@launch   // already uploaded
+
+                // Local VerificationId = profile.uuid. Server ko real IDs chahiye.
+                val profile = repository.getCustomerProfileByUuid(local.VerificationId)
+                    ?: throw Exception("Linked customer profile not found")
+                if (profile.isExported != 1) throw Exception("Pehle customer profile upload karo")
+
+                // Sirf payload me replace karte hain, local row ko nahi badalte.
+                val payload = local.copy(
+                    CustomerId = profile.CustomerId,
+                    VerificationId = profile.VerificationId_pk.toString()
+                )
+
+                repository.uploadPmSuryaGharData(payload)
+                    .onSuccess {
+                        repository.updateIsExportedPmSuryaGhar(uuid, 1)
+                        _uploadMessage.value = "PM Surya Ghar uploaded successfully"
+                    }
+                    .onFailure { throw it }
+            } catch (e: Exception) {
+                local?.let { saveTextLocally(Gson().toJson(it), "failed_pm_upload_$uuid.json") }
+                _uploadMessage.value = e.message ?: "PM Surya Ghar upload failed"
+            } finally {
+                _uploadingPmUuids.update { it - uuid }
+                loadPmRecords()
+            }
+        }
+    }
+
     /**
      * Plain ViewModelProvider.Factory — no Hilt/Dagger involved.
      * Construct with: JeevikaStaffFormViewModel.Factory(application, repository)

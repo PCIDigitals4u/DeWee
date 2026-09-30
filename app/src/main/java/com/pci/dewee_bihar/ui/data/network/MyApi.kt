@@ -11,6 +11,8 @@ import com.pci.dewee_bihar.ui.login.CustomerProfileApiResponse
 import com.pci.dewee_bihar.utill.AppConstant
 import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
+import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
+import com.pci.dewee_bihar.ui.login.PMSuryaGharUploadResponse
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee_bihar.ui.solar.SolarResponseObject
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiRoomEntity
@@ -116,6 +118,10 @@ interface MyApi {
       @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
       @Body body: CustomerProfileApiRequest
   ): Response<CustomerProfileApiResponse>
+    @POST("APIBRState/PostDataPMSGY")
+    suspend fun uploadPmSuryaGhar(
+        @Body entity: PMSuryaGharEntity
+    ): Response<PMSuryaGharUploadResponse>
 
     companion object {
         operator fun invoke(
