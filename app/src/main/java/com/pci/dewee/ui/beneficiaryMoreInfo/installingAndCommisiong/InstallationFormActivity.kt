@@ -1148,7 +1148,7 @@ class InstallationFormActivity : AppCompatActivity() {
             )
         } else clearError(binding.numberInputLayout)
         // 🔹 Dynamic women names validation
-        val expectedCount = binding.numberInput.text.toString().trim().toIntOrNull() ?: 0
+       /* val expectedCount = binding.numberInput.text.toString().trim().toIntOrNull() ?: 0
         val dynamicContainer = binding.dynamicFieldsContainer
         var actualCount = 0
 
@@ -1174,7 +1174,7 @@ class InstallationFormActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT
             ).show()
             isValid = false
-        }
+        }*/
 
         return isValid
     }
