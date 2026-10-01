@@ -178,33 +178,80 @@ class CustomerProfileViewModel(
      * hokar jaata hai; success par record exported mark hota hai (Edit hide, Installation show).
      */
     fun uploadPMSuryaGhar(uuid: String) {
-        if (_uploadingSuryaGharUuids.value.contains(uuid)) return // already in flight
+
+        if (_uploadingSuryaGharUuids.value.contains(uuid)) return
 
         viewModelScope.launch {
+
             _uploadingSuryaGharUuids.update { it + uuid }
+
             var record: PMSuryaGharEntity? = null
+
             try {
+                // 1. Local database se record nikalo
                 record = repository.getPmSuryaGharByUuid(uuid)
                     ?: throw Exception("No local PM Surya Ghar record found")
 
-                // Document -> Base64 (field name apni entity ke hisaab se check karo)
-                val documentBase64 = fileToBase64(record.CombinedDocumentPath)
+                // 2. Document ko Base64 mein convert karo
+                val documentBase64 = fileToBase64(
+                    record.CombinedDocumentPath
+                )
 
-                // Repository ko record + Base64 document do (signature neeche note me)
-                val result = repository.uploadPmSuryaGharData(record, documentBase64)
+                // 3. Server par upload karo
+                val result = repository.uploadPmSuryaGharData(
+                    record,
+                    documentBase64
+                )
 
-                result.onSuccess {
-                    repository.updateIsExportedPmSuryaGhar(uuid, 1)
-                    _uploadEvent.value = UploadEvent.Success("PM Surya Ghar uploaded successfully")
+                result.onSuccess { response ->
+
+                    // 4. Response mein approval ID check karo
+                    val approvalId = response.approvalId
+                        ?.takeIf { it.isNotBlank() }
+                        ?: throw Exception(
+                            "Upload response mein approval ID nahi mili"
+                        )
+
+                    // 5. Approval ID Room database mein save karo
+                    repository.updateApprovalIdPmSuryaGhar(
+                        uuid,
+                        approvalId
+                    )
+
+                    repository.updatePMSuryagharID(uuid, response.pmSuryaGharId.toString())
+
+
+                    // 6. Export status update karo
+                    repository.updateIsExportedPmSuryaGhar(
+                        uuid,
+                        1
+                    )
+
+                    // 7. Success event
+                    _uploadEvent.value = UploadEvent.Success(
+                        "PM Surya Ghar uploaded successfully. Approval ID: $approvalId"
+                    )
                 }.onFailure { e ->
                     throw e
                 }
+
             } catch (e: Exception) {
-                val msg = e.message ?: "PM Surya Ghar upload failed"
-                // Debug JSON me sirf record jaata hai (file path), Base64 nahi, isliye file chhoti rehti hai
-                record?.let { saveTextLocally(Gson().toJson(it), "failed_upload_pmsg_$uuid.json") }
+
+                val msg = e.message
+                    ?: "PM Surya Ghar upload failed"
+
+                // Failed record ka debug JSON save karo
+                record?.let {
+                    saveTextLocally(
+                        Gson().toJson(it),
+                        "failed_upload_pmsg_$uuid.json"
+                    )
+                }
+
                 _uploadEvent.value = UploadEvent.Failure(msg)
+
             } finally {
+
                 _uploadingSuryaGharUuids.update { it - uuid }
             }
         }

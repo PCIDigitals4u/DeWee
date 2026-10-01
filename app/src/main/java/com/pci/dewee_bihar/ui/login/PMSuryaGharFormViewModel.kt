@@ -373,7 +373,8 @@ class PMSuryaGharFormViewModel(
                     CreatedBy = userId,
                     IsVersion = "1",
                     SysDate = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()),
-                    isExported = 0                   // edits are re-queued for upload
+                    isExported = 0     ,
+                    ApprovalId = UUID.randomUUID().toString()// edits are re-queued for upload
                 )
 
                 withContext(Dispatchers.IO) {

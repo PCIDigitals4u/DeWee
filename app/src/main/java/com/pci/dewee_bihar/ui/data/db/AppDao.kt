@@ -40,6 +40,9 @@ interface AppDao {
 
     @Insert(onConflict = REPLACE)
     suspend fun saveState(villageList: List<State>): Array<Long>
+    @Insert(onConflict = REPLACE)
+    suspend fun savePMSuryaGharALLDataUploaded(villageList: List<PMSuryaGharEntity>): Array<Long>
+
 
     @Insert(onConflict = REPLACE)
     suspend fun saveDistrict(villageList: List<District>): Array<Long>
@@ -446,4 +449,11 @@ SELECT
     suspend fun getAllPmSuryaGhar(): List<PMSuryaGharEntity>
     @Query("SELECT * FROM pm_surya_ghar")
     fun observeAll(): kotlinx.coroutines.flow.Flow<List<PMSuryaGharEntity>>
+    // DAO
+    @Query("UPDATE pm_surya_ghar SET ApprovalId = :approvalId WHERE uuid = :uuid")
+    suspend fun updateApprovalId(uuid: String, approvalId: String)
+
+    @Query("UPDATE pm_surya_ghar SET PMSuryaGharId = :approvalId WHERE uuid = :uuid")
+    suspend fun updatePMSuryagharID(uuid: String, approvalId: String)
+
 }

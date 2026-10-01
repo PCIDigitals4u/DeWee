@@ -50,5 +50,7 @@ data class PMSuryaGharEntity(
 
     // Not in the JSON schema, but needed locally to track sync status —
     // matches the isExported pattern already used across your other tables.
-    val isExported: Int = 0
+    var isExported: Int = 0,
+    val ApprovalId: String? = null,
+    val PMSuryaGharId: String?=null
 )

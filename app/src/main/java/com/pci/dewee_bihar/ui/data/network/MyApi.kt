@@ -120,6 +120,7 @@ interface MyApi {
   ): Response<CustomerProfileApiResponse>
     @POST("APIBRState/PostDataPMSGY")
     suspend fun uploadPmSuryaGhar(
+        @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
         @Body entity: PMSuryaGharEntity
     ): Response<PMSuryaGharUploadResponse>
 

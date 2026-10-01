@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Base64
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -15,11 +16,13 @@ import com.google.gson.Gson
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pixplicity.easyprefs.library.Prefs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -104,6 +107,11 @@ class JeevikaStaffFormViewModel(
     application: Application,
     private val repository: Repository
 ) : AndroidViewModel(application) {
+
+    companion object {
+        /** Profile me ProgramBFYId 0 save hota hai, to server wali valid value use karo. */
+        private const val DEFAULT_PROGRAM_BFY_ID = 27
+    }
 
     private val _uiState = MutableStateFlow(JeevikaStaffFormUiState())
     val uiState: StateFlow<JeevikaStaffFormUiState> = _uiState.asStateFlow()
@@ -864,6 +872,32 @@ class JeevikaStaffFormViewModel(
         }
     }
 
+    /** Base64 se "data:...;base64," prefix aur line breaks hatao. */
+    private suspend fun fileToBase64(path: String?): String = withContext(Dispatchers.IO) {
+        if (path.isNullOrBlank()) throw Exception("Document not attached")
+        val file = File(path)
+        if (!file.exists() || file.length() == 0L) {
+            throw Exception("Document file not found, please attach it again")
+        }
+        Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+    }
+    /**
+     * Local entity + linked profile se server payload banao.
+     * Same PMSuryaGharEntity return hota hai (copy), local DB row nahi badalti.
+     */
+    private suspend fun buildPmPayload(
+        local: PMSuryaGharEntity,
+        profile: CustomerProfileEntity
+    ): PMSuryaGharEntity = local.copy(
+        CustomerId = profile.CustomerId.lowercase(),
+        VerificationId = profile.VerificationId_pk.toString().lowercase(),
+        ProgramBFYId = profile.ProgramBFYId.takeIf { it != 0 } ?: DEFAULT_PROGRAM_BFY_ID,
+        Remarks = local.Remarks.orEmpty(),
+        ApprovalRemarks = local.ApprovalRemarks.orEmpty(),
+        CombinedDocumentPath = fileToBase64(local.CombinedDocumentPath),
+        JeevikaIdPath = fileToBase64(local.JeevikaIdPath)
+    )
+
     fun uploadPmSuryaGhar(uuid: String) {
         if (_uploadingPmUuids.value.contains(uuid)) return
         viewModelScope.launch {
@@ -879,20 +913,31 @@ class JeevikaStaffFormViewModel(
                     ?: throw Exception("Linked customer profile not found")
                 if (profile.isExported != 1) throw Exception("Pehle customer profile upload karo")
 
-                // Sirf payload me replace karte hain, local row ko nahi badalte.
-                val payload = local.copy(
-                    CustomerId = profile.CustomerId,
-                    VerificationId = profile.VerificationId_pk.toString()
-                )
+                val payload = buildPmPayload(local, profile)
 
                 repository.uploadPmSuryaGharData(payload)
-                    .onSuccess {
+                    .onSuccess { response ->
                         repository.updateIsExportedPmSuryaGhar(uuid, 1)
-                        _uploadMessage.value = "PM Surya Ghar uploaded successfully"
+                        // Server se mila ApprovalId local entity me save karo
+                        response.approvalId?.let { approvalId ->
+                            repository.updateApprovalIdPmSuryaGhar(uuid, approvalId,)
+                        }
+                        response.pmSuryaGharId?.let { approvalId ->
+                            repository.updatePMSuryagharID(uuid, approvalId)
+                        }
+                        _uploadMessage.value = response.message
+                            ?: "PM Surya Ghar uploaded successfully"
                     }
                     .onFailure { throw it }
             } catch (e: Exception) {
-                local?.let { saveTextLocally(Gson().toJson(it), "failed_pm_upload_$uuid.json") }
+                // Poora base64 file me mat likho, sirf length (debug ke liye kaafi hai)
+                local?.let {
+                    val debug = it.copy(
+                        CombinedDocumentPath = "base64(len=${it.CombinedDocumentPath?.length ?: 0})",
+                        JeevikaIdPath = "base64(len=${it.JeevikaIdPath?.length ?: 0})"
+                    )
+                    saveTextLocally(Gson().toJson(debug), "failed_pm_upload_$uuid.json")
+                }
                 _uploadMessage.value = e.message ?: "PM Surya Ghar upload failed"
             } finally {
                 _uploadingPmUuids.update { it - uuid }

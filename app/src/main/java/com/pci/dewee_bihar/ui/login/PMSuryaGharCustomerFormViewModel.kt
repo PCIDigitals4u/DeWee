@@ -330,8 +330,9 @@ class PMSuryaGharCustomerFormViewModel(
             IsVersion = old?.IsVersion ?: currentAppVersion(),
             SysDate = sysDateFormat.format(Date()),
 
-            isExported = 0,
-            JeevikaIdPath = ""   // new or edited → needs (re)upload
+            isExported = 0,                       // new or edited -> needs (re)upload
+            JeevikaIdPath = "",
+            ApprovalId = UUID.randomUUID().toString()    // local only; upload payload mein NAHI bhejna
         )
     }
 

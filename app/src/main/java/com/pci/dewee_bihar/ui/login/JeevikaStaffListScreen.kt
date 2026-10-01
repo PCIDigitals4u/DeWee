@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
@@ -78,7 +79,9 @@ fun JeevikaStaffListScreen(
     onBack: () -> Unit = {},
     onEditClick: (CustomerProfileEntity) -> Unit = {},
     onAddClick: () -> Unit = {},
-    onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {}
+    onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {},
+    // Upload + Approved ke baad "Installation" button par.
+    onInstallationClick: (CustomerProfileEntity, PMSuryaGharEntity) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -237,6 +240,9 @@ fun JeevikaStaffListScreen(
                                     },
                                     onPmUploadClick = {
                                         pmRecord?.let { viewModel.uploadPmSuryaGhar(it.uuid) }
+                                    },
+                                    onInstallationClick = {
+                                        pmRecord?.let { onInstallationClick(profile, it) }
                                     }
                                 )
                             }
@@ -284,7 +290,8 @@ private fun JeevikaProfileCard(
     onDeleteClick: () -> Unit,
     onUploadClick: () -> Unit,
     onPmSuryaGharClick: () -> Unit,
-    onPmUploadClick: () -> Unit
+    onPmUploadClick: () -> Unit,
+    onInstallationClick: () -> Unit
 ) {
     val isSynced = profile.isExported == 1
     val accent = if (isSynced) SyncedGreen else PendingAmber
@@ -451,7 +458,8 @@ private fun JeevikaProfileCard(
                         record = pmRecord,
                         isUploading = isPmUploading,
                         onEdit = onPmSuryaGharClick,
-                        onUpload = onPmUploadClick
+                        onUpload = onPmUploadClick,
+                        onInstallation = onInstallationClick
                     )
                 }
             }
@@ -502,14 +510,17 @@ private fun JeevikaProfileCard(
 
 /**
  * PM Surya Ghar record ka panel. Form save hone ke baad button ki jagah ye dikhta hai.
- * Upload ke baad (isExported == 1): Edit aur Upload dono disabled.
+ *  - Upload se pehle: Upload + Edit
+ *  - Upload ke baad: Upload "Uploaded" (disabled), Edit hide,
+ *    aur Approved ho to Edit ki jagah "Installation" button.
  */
 @Composable
 private fun PmSuryaGharSection(
     record: PMSuryaGharEntity,
     isUploading: Boolean,
     onEdit: () -> Unit,
-    onUpload: () -> Unit
+    onUpload: () -> Unit,
+    onInstallation: () -> Unit
 ) {
     val synced = record.isExported == 1
 
@@ -558,16 +569,28 @@ private fun PmSuryaGharSection(
                 }
             }
 
-            // Edit: upload ke baad disabled
-            TextButton(
-                onClick = onEdit,
-                enabled = !synced && !isUploading,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                val c = if (synced || isUploading) MutedText else SuryaOrange
-                Icon(Icons.Filled.Edit, contentDescription = "Edit PM Surya Ghar", tint = c, modifier = Modifier.size(14.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Edit", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            if (!synced) {
+                // Edit: sirf upload se pehle
+                TextButton(
+                    onClick = onEdit,
+                    enabled = !isUploading,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    val c = if (isUploading) MutedText else SuryaOrange
+                    Icon(Icons.Filled.Edit, contentDescription = "Edit PM Surya Ghar", tint = c, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Edit", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            } else if (record.IsApproved) {
+                // Upload ke baad Edit ki jagah Installation
+                TextButton(
+                    onClick = onInstallation,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Icon(Icons.Filled.Build, contentDescription = "Installation", tint = Teal, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Installation", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

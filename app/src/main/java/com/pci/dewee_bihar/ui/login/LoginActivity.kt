@@ -39,6 +39,7 @@ import com.pci.dewee_bihar.ui.data.db.User
 import com.pci.dewee_bihar.ui.data.network.MyApi
 import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee_bihar.ui.data.repositry.Repository
+import com.pci.dewee_bihar.ui.login.toPMSuryaGharEntities
 import com.pci.dewee_bihar.utill.Coroutines
 import com.pci.dewee_bihar.utill.DialogUtil
 import com.pci.dewee_bihar.utill.NetworkUtils
@@ -580,6 +581,13 @@ class LoginActivity : AppCompatActivity() {
                             ?.let { responses ->
                                 repository.saveCustomerProfile(
                                     responses.toCustomerProfileEntities()
+                                )
+                            }
+                        authResponse.PMSuryaGhar
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.let { responses ->
+                                repository.savePMSuryaGharALLDataUploaded(
+                                    responses.toPMSuryaGharEntities()
                                 )
                             }
 

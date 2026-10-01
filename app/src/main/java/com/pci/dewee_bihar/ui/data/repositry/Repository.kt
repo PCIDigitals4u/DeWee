@@ -1,6 +1,8 @@
 package com.pci.dewee_bihar.ui.data.repositry
 
 
+import android.util.Log
+import com.google.gson.Gson
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.LoanSourceRoomCredit
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
@@ -68,6 +70,7 @@ class Repository(
     }
     fun observePMSuryaGharCustomers() = db.getDao().observeAll()
     suspend fun saveUser1(user: User) = db.getDao().addUser(user)
+    suspend fun savePMSuryaGharALLDataUploaded(user: List<PMSuryaGharEntity>) = db.getDao().savePMSuryaGharALLDataUploaded(user)
     suspend fun saveDistrict(user: List<District>) = db.getDao().saveDistrict(user)
     suspend fun saveBlock(user: List<Block>) = db.getDao().saveBlock(user)
     suspend fun saveState(user: List<State>) = db.getDao().saveState(user)
@@ -648,12 +651,20 @@ class Repository(
         entity: PMSuryaGharEntity,
         documentBase64: String
     ): Result<PMSuryaGharUploadResponse> {
+
         return try {
-            // Sirf upload ke liye copy: path ki jagah Base64. Room wali entity change nahi hoti.
             val uploadEntity = entity.copy(
-                CombinedDocumentPath = documentBase64      // field name check karo
+                CombinedDocumentPath = documentBase64
             )
 
+            // Convert entity to JSON
+            val gson = Gson()
+            val jsonData = gson.toJson(uploadEntity)
+
+            // Print JSON in Logcat
+            Log.d("PMSuryaGharJSON", jsonData)
+
+            // API upload
             val response = api.uploadPmSuryaGhar(
                 entity = uploadEntity
             )
@@ -670,9 +681,16 @@ class Repository(
                     Exception("Upload failed: $reason")
                 )
             }
+
         } catch (e: Exception) {
+            Log.e("PMSuryaGharJSON", "Upload error", e)
             Result.failure(e)
         }
     }
+    // Repository
+    suspend fun updateApprovalIdPmSuryaGhar(uuid: String, approvalId: String) =
+        db.getDao().updateApprovalId(uuid, approvalId)
+    suspend fun updatePMSuryagharID(uuid: String, approvalId: String) =
+        db.getDao().updatePMSuryagharID(uuid, approvalId)
 
 }
