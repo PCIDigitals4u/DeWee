@@ -1,6 +1,7 @@
 package com.pci.dewee_bihar.ui.login
 
 import android.app.Application
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DateRange
@@ -51,10 +53,6 @@ import com.pci.dewee_bihar.ui.data.repositry.Repository
 
 // ---------------------------------------------------------------------------
 // Design tokens
-// A field data-collection app for rural beneficiary records — earthy and
-// trustworthy rather than generic "Material blue on white." Deep teal reads
-// as official/on-duty, warm paper background is easy on the eyes for long
-// field sessions, amber/moss carry the sync-status meaning throughout.
 // ---------------------------------------------------------------------------
 private val Teal = Color(0xFF0F6B5C)
 private val PaperBg = Color(0xFFF6F4EF)
@@ -72,9 +70,8 @@ private val DangerRed = Color(0xFFB3413A)
 
 // PM Surya Ghar button — solar/saffron orange, distinct from the teal actions
 private val SuryaOrange = Color(0xFFE8890C)
+private val SuryaPanelBg = Color(0xFFFFF4E0)
 
-// Location chip accent — a soft teal-tinted "place" tag distinct from the
-// sync-status colors, so District/Block/Panchayat reads as geography, not status.
 private val LocationChipBg = Color(0xFFEAF1EF)
 private val LocationChipFg = Color(0xFF2E6E5F)
 
@@ -86,7 +83,10 @@ fun CustomerProfileListScreen(
     onItemClick: (CustomerProfileEntity) -> Unit = {},
     onEditClick: (CustomerProfileEntity) -> Unit = {},
     onAddClick: () -> Unit = {},
-    onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {}   // NEW: PM Surya Ghar button tap
+    // Form list screen ke andar hi khulta hai (JeevikaStaffListScreen jaisa). Ye sirf notification hai.
+    onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {},
+    // Upload + Approved ke baad "Installation" button par.
+    onInstallationClick: (CustomerProfileEntity, PMSuryaGharEntity) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -100,6 +100,9 @@ fun CustomerProfileListScreen(
     val isUploading by viewModel.isUploading.collectAsState()
     val uploadingUuids by viewModel.uploadingUuids.collectAsState()
 
+    // PM Surya Ghar records keyed by VerificationId (= CustomerProfileEntity.VerificationId_pk)
+    val suryaGharMap by viewModel.suryaGharByVerificationId.collectAsState()
+    val uploadingSuryaUuids by viewModel.uploadingSuryaGharUuids.collectAsState()
 
     var pendingDeleteUuid by remember { mutableStateOf<String?>(null) }
     var isErrorSnackbar by remember { mutableStateOf(false) }
@@ -107,7 +110,7 @@ fun CustomerProfileListScreen(
     val districtNameMap by viewModel.districtNameMap.collectAsState()
     val blockNameMap by viewModel.blockNameMap.collectAsState()
     val panchayatNameMap by viewModel.panchayatNameMap.collectAsState()
-    // Message aate hi Snackbar dikhao, fir clear kar do
+
     LaunchedEffect(uploadEvent) {
         val event = uploadEvent
         if (event != null) {
@@ -123,6 +126,20 @@ fun CustomerProfileListScreen(
 
     val pendingCount = profiles.count { it.isExported != 1 }
     val syncedCount = profiles.size - pendingCount
+
+    // ---- PM Surya Ghar form: list screen ke andar hi khulta hai ----
+    var pmSuryaGharProfile by remember { mutableStateOf<CustomerProfileEntity?>(null) }
+    val pmProfile = pmSuryaGharProfile
+    if (pmProfile != null) {
+        BackHandler { pmSuryaGharProfile = null }
+        PMSuryaGharCustomerFormScreen(
+            locationRepository = locationRepository,
+            profile = pmProfile,
+            existing = suryaGharMap[pmProfile.VerificationId_pk],   // edit mode me prefill
+            onBack = { pmSuryaGharProfile = null }
+        )
+        return
+    }
 
     Scaffold(
         containerColor = PaperBg,
@@ -169,10 +186,8 @@ fun CustomerProfileListScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            // ---- Summary strip: field worker's upload backlog at a glance ----
             SummaryStrip(pendingCount = pendingCount, syncedCount = syncedCount)
 
-            // ---- Single upload action, as requested ----
             UploadBar(
                 pendingCount = pendingCount,
                 isUploading = isUploading,
@@ -197,17 +212,26 @@ fun CustomerProfileListScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(profiles, key = { it.uuid }) { profile ->
+                                val suryaRecord = suryaGharMap[profile.VerificationId_pk]
                                 CustomerProfileCard(
                                     profile = profile,
                                     districtName = districtNameMap[profile.DistrictId] ?: "District ${profile.DistrictId}",
                                     blockName = blockNameMap[profile.BlockId] ?: "Block ${profile.BlockId}",
                                     panchayatName = panchayatNameMap[profile.PanchayatId] ?: "Panchayat ${profile.PanchayatId}",
                                     isUploading = uploadingUuids.contains(profile.uuid),
+                                    suryaRecord = suryaRecord,
+                                    isSuryaUploading = suryaRecord != null && uploadingSuryaUuids.contains(suryaRecord.uuid),
                                     onClick = { onItemClick(profile) },
                                     onEditClick = { onEditClick(profile) },
                                     onDeleteClick = { pendingDeleteUuid = profile.uuid },
                                     onUploadClick = { viewModel.uploadSingleProfile(profile.uuid) },
-                                    onPmSuryaGharClick = { onPmSuryaGharClick(profile) }
+                                    onPmSuryaGharClick = {
+                                        pmSuryaGharProfile = profile
+                                        onPmSuryaGharClick(profile)
+                                    },
+                                    onSuryaEditClick = { pmSuryaGharProfile = profile },
+                                    onSuryaUploadClick = { suryaRecord?.let { viewModel.uploadPMSuryaGhar(it.uuid) } },
+                                    onInstallationClick = { suryaRecord?.let { onInstallationClick(profile, it) } }
                                 )
                             }
                         }
@@ -241,7 +265,7 @@ fun CustomerProfileListScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Summary strip — one glance tells the field worker their backlog
+// Summary strip
 // ---------------------------------------------------------------------------
 @Composable
 private fun SummaryStrip(pendingCount: Int, syncedCount: Int) {
@@ -276,7 +300,7 @@ private fun StatItem(label: String, value: Int, color: Color) {
 }
 
 // ---------------------------------------------------------------------------
-// Upload bar — the one requested upload button
+// Upload bar
 // ---------------------------------------------------------------------------
 @Composable
 private fun UploadBar(
@@ -366,7 +390,7 @@ private fun EmptyState(modifier: Modifier = Modifier) {
 }
 
 // ---------------------------------------------------------------------------
-// Card — signature element: initials avatar + status accent bar
+// Card
 // ---------------------------------------------------------------------------
 @Composable
 private fun CustomerProfileCard(
@@ -375,11 +399,16 @@ private fun CustomerProfileCard(
     blockName: String,
     panchayatName: String,
     isUploading: Boolean,
+    suryaRecord: PMSuryaGharEntity?,
+    isSuryaUploading: Boolean,
     onClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onUploadClick: () -> Unit,
-    onPmSuryaGharClick: () -> Unit
+    onPmSuryaGharClick: () -> Unit,
+    onSuryaEditClick: () -> Unit,
+    onSuryaUploadClick: () -> Unit,
+    onInstallationClick: () -> Unit
 ) {
     val isSynced = profile.isExported == 1
     val accent = if (isSynced) SyncedGreen else PendingAmber
@@ -392,7 +421,6 @@ private fun CustomerProfileCard(
             .background(CardBg)
             .clickable { onClick() }
     ) {
-        // Status accent bar
         Box(
             modifier = Modifier
                 .width(4.dp)
@@ -441,14 +469,12 @@ private fun CustomerProfileCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ---- District / Block / Panchayat — shown as small location chips ----
             LocationChipRow(
                 districtName = districtName,
                 blockName = blockName,
                 panchayatName = panchayatName
             )
 
-            // ---- Expanded details: PAN, email, DOB, gender, address, SHG info ----
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically() + fadeIn(),
@@ -495,7 +521,6 @@ private fun CustomerProfileCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ---- Expand / collapse toggle ----
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -517,41 +542,18 @@ private fun CustomerProfileCard(
                 )
             }
 
-            // ---- PM Surya Ghar: only for saved profiles where Recommendation = Yes ----
-            // (IsRecommended is Boolean? — null / false profiles don't get this button.)
-            // Button stays visible once Recommended = Yes, but is disabled (greyed
-            // out) until the profile is actually uploaded/synced, so the field
-            // worker can see it's coming but can't tap it before the data is on
-            // the server.
+            // ---- PM Surya Ghar flow (only for Recommended = Yes profiles) ----
             if (profile.IsRecommended == true) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = onPmSuryaGharClick,
-                    enabled = isSynced,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SuryaOrange,
-                        disabledContainerColor = HairlineGrey
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.WbSunny,
-                        contentDescription = null,
-                        tint = if (isSynced) Color.White else MutedText,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (isSynced) "PM Surya Ghar" else "PM Surya Ghar (upload first)",
-                        color = if (isSynced) Color.White else MutedText,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
+                PmSuryaGharSection(
+                    profileSynced = isSynced,
+                    record = suryaRecord,
+                    isUploading = isSuryaUploading,
+                    onOpenForm = onPmSuryaGharClick,
+                    onEdit = onSuryaEditClick,
+                    onUpload = onSuryaUploadClick,
+                    onInstallation = onInstallationClick
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -574,7 +576,6 @@ private fun CustomerProfileCard(
                     Text(profile.ApplicationDate, fontSize = 12.sp, color = MutedText)
                 }
 
-                // ---- Upload / Edit / Delete — all hidden once the profile is synced ----
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!isSynced) {
                         TextButton(
@@ -636,18 +637,134 @@ private fun CustomerProfileCard(
     }
 }
 
-/** Shows only the last 4 digits — full Aadhaar shouldn't sit exposed in a scrollable list. */
+// ---------------------------------------------------------------------------
+// PM Surya Ghar — JeevikaStaffListScreen jaisa hi panel:
+//  record nahi    -> orange "PM Surya Ghar" button (profile upload hone tak disabled)
+//  record hai     -> panel: Reg. ID · Approved/Rejected + sync badge, Upload + Edit
+//  upload ke baad -> Upload "Uploaded" (disabled), Edit hide, Approved ho to Installation
+// ---------------------------------------------------------------------------
+@Composable
+private fun PmSuryaGharSection(
+    profileSynced: Boolean,
+    record: PMSuryaGharEntity?,
+    isUploading: Boolean,
+    onOpenForm: () -> Unit,
+    onEdit: () -> Unit,
+    onUpload: () -> Unit,
+    onInstallation: () -> Unit
+) {
+    if (record == null) {
+        // Form abhi nahi bhara: button, profile upload hone tak disabled
+        Button(
+            onClick = onOpenForm,
+            enabled = profileSynced,
+            modifier = Modifier.fillMaxWidth().height(42.dp),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = SuryaOrange, disabledContainerColor = HairlineGrey),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+        ) {
+            Icon(
+                Icons.Filled.WbSunny, contentDescription = null,
+                tint = if (profileSynced) Color.White else MutedText,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (profileSynced) "PM Surya Ghar" else "PM Surya Ghar (upload first)",
+                color = if (profileSynced) Color.White else MutedText,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            )
+        }
+        return
+    }
+
+    val synced = record.isExported == 1
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(SuryaPanelBg)
+            .padding(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.WbSunny, contentDescription = null, tint = SuryaOrange, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("PM Surya Ghar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = InkText)
+                Text(
+                    "Reg. ID: ${record.PMSuryaGharRegistrationID} · ${if (record.IsApproved) "Approved" else "Rejected"}",
+                    fontSize = 11.sp, color = SubInkText, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            SyncBadge(isSynced = synced)
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            // Upload
+            TextButton(
+                onClick = onUpload,
+                enabled = !synced && !isUploading,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                if (isUploading) {
+                    CircularProgressIndicator(modifier = Modifier.size(12.dp), color = SuryaOrange, strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("Uploading…", color = SuryaOrange, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                } else {
+                    val c = if (synced) MutedText else SuryaOrange
+                    Icon(
+                        if (synced) Icons.Filled.CheckCircle else Icons.Filled.Send,
+                        contentDescription = "Upload PM Surya Ghar",
+                        tint = c, modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(if (synced) "Uploaded" else "Upload", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+
+            if (!synced) {
+                // Edit: sirf upload se pehle
+                TextButton(
+                    onClick = onEdit,
+                    enabled = !isUploading,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    val c = if (isUploading) MutedText else SuryaOrange
+                    Icon(Icons.Filled.Edit, contentDescription = "Edit PM Surya Ghar", tint = c, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Edit", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            } else if (record.IsApproved) {
+                // Upload ke baad Edit ki jagah Installation
+                TextButton(
+                    onClick = onInstallation,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Icon(Icons.Filled.Build, contentDescription = "Installation", tint = Teal, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Installation", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
 private fun maskAadhaar(aadhaar: String): String {
     if (aadhaar.length < 4) return aadhaar
     return "XXXX-XXXX-" + aadhaar.takeLast(4)
 }
+
 fun maskMobileNumber(number: String?): String {
     if (number.isNullOrBlank()) return ""
 
     val digitsOnly = number.filter { it.isDigit() }
 
     return if (digitsOnly.length <= 4) {
-        digitsOnly // agar 4 ya usse kam digits hain, mask karne ki zaroorat nahi
+        digitsOnly
     } else {
         val lastFour = digitsOnly.takeLast(4)
         val maskedPart = "X".repeat(digitsOnly.length - 4)
@@ -684,17 +801,12 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text:
     }
 }
 
-// ---------------------------------------------------------------------------
-// Location chips — District / Block / Panchayat, wrapped in a scroll-free
-// row of small pills so the card stays readable even on narrow screens.
-// ---------------------------------------------------------------------------
 @Composable
 private fun LocationChipRow(districtName: String, blockName: String, panchayatName: String) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // District + Block share the row — usually short names
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -702,8 +814,6 @@ private fun LocationChipRow(districtName: String, blockName: String, panchayatNa
             LocationChip(label = "Dist", value = districtName, modifier = Modifier.weight(1f))
             LocationChip(label = "Block", value = blockName, modifier = Modifier.weight(1f))
         }
-
-        // Panchayat gets the full width — names here tend to run longer
         LocationChip(
             label = "Panchayat",
             value = panchayatName,
@@ -711,7 +821,6 @@ private fun LocationChipRow(districtName: String, blockName: String, panchayatNa
         )
     }
 }
-
 
 @Composable
 private fun LocationChip(label: String, value: String, modifier: Modifier = Modifier) {

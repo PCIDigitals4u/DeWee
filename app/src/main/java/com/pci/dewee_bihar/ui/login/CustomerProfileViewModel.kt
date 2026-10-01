@@ -18,8 +18,11 @@ import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -60,7 +63,7 @@ data class CustomerProfileFormState(
     val clfName: String = "",
     val shgMember: Boolean = false,
 
-    // ---- NEW: Verification Details (null = not selected yet) ----
+    // ---- Verification Details (null = not selected yet) ----
     val isPhysicalVerificationConducted: Boolean? = null,
     val isRoofVerified: Boolean? = null,
     val isElectricityBillVerified: Boolean? = null,
@@ -135,6 +138,56 @@ class CustomerProfileViewModel(
     fun consumeUploadEvent() {
         _uploadEvent.value = null
     }
+
+    // =========================================================================
+    // PM Surya Ghar
+    // =========================================================================
+
+    /**
+     * Saved PM Surya Ghar records keyed by record uuid — which is the profile's uuid
+     * (one record per profile).
+     * Room Flow, so the list card updates by itself after save / upload.
+     */
+    val suryaGharByVerificationId: StateFlow<Map<String, PMSuryaGharEntity>> =
+        repository.observePMSuryaGharCustomers()
+            .map { list -> list.associateBy { it.uuid } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val _uploadingSuryaGharUuids = MutableStateFlow<Set<String>>(emptySet())
+    val uploadingSuryaGharUuids: StateFlow<Set<String>> = _uploadingSuryaGharUuids.asStateFlow()
+
+    /** Uploads one saved PM Surya Ghar record; on success it's marked exported (Edit hides, Installation shows). */
+    fun uploadPMSuryaGhar(uuid: String) {
+        if (_uploadingSuryaGharUuids.value.contains(uuid)) return // already in flight
+
+        viewModelScope.launch {
+            _uploadingSuryaGharUuids.update { it + uuid }
+            var record: PMSuryaGharEntity? = null
+            try {
+                record = repository.getPmSuryaGharByUuid(uuid)
+                    ?: throw Exception("No local PM Surya Ghar record found")
+
+                val result = repository.uploadPmSuryaGharData(record)
+
+                result.onSuccess {
+                    repository.updateIsExportedPmSuryaGhar(uuid,1)
+                    _uploadEvent.value = UploadEvent.Success("PM Surya Ghar uploaded successfully")
+                }.onFailure { e ->
+                    throw e
+                }
+            } catch (e: Exception) {
+                val msg = e.message ?: "PM Surya Ghar upload failed"
+                // Same fallback as profile upload: keep the JSON in Downloads for debugging
+                record?.let { saveTextLocally(Gson().toJson(it), "failed_upload_pmsg_$uuid.json") }
+                _uploadEvent.value = UploadEvent.Failure(msg)
+            } finally {
+                _uploadingSuryaGharUuids.update { it - uuid }
+            }
+        }
+    }
+
+    // =========================================================================
+
     fun loadProfiles(programBFYId: Int) {
         viewModelScope.launch {
             _isLoading.value = true
@@ -391,7 +444,7 @@ class CustomerProfileViewModel(
     fun onLongitudeChange(v: String) = update { it.copy(longitude = v) }
     fun onLocationChange(v: String) = update { it.copy(location = v) }
 
-    // ---- NEW: Verification Details field updates ----
+    // ---- Verification Details field updates ----
     fun onIsPhysicalVerificationConductedChange(v: Boolean) = update { it.copy(isPhysicalVerificationConducted = v) }
     fun onIsRoofVerifiedChange(v: Boolean) = update { it.copy(isRoofVerified = v) }
     fun onIsElectricityBillVerifiedChange(v: Boolean) = update { it.copy(isElectricityBillVerified = v) }
@@ -431,7 +484,7 @@ class CustomerProfileViewModel(
         if (s.longitude.isBlank()) errors["longitude"] = "Required"
         if (s.location.isBlank()) errors["location"] = "Required"
 
-        // ---- NEW: Verification Details ----
+        // ---- Verification Details ----
         if (s.isPhysicalVerificationConducted == null) errors["isPhysicalVerificationConducted"] = "Required"
         if (s.isRoofVerified == null) errors["isRoofVerified"] = "Required"
         if (s.isElectricityBillVerified == null) errors["isElectricityBillVerified"] = "Required"
@@ -516,7 +569,7 @@ class CustomerProfileViewModel(
                     Location = current.location,
                     ProgramBFYId = 0,
 
-                    // ---- NEW: Verification Details ----
+                    // ---- Verification Details ----
                     IsPhysicalVerificationConducted = current.isPhysicalVerificationConducted,
                     IsRoofVerified = current.isRoofVerified,
                     IsElectricityBillVerified = current.isElectricityBillVerified,
@@ -625,7 +678,7 @@ class CustomerProfileViewModel(
                     voName = entity.VOName ?: "",
                     clfName = entity.CLFName ?: "",
 
-                    // ---- NEW: Verification Details prefill ----
+                    // ---- Verification Details prefill ----
                     isPhysicalVerificationConducted = entity.IsPhysicalVerificationConducted,
                     isRoofVerified = entity.IsRoofVerified,
                     isElectricityBillVerified = entity.IsElectricityBillVerified,

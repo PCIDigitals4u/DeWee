@@ -66,7 +66,7 @@ class Repository(
     ): LoginResponseModel {
         return apiRequest { api.userLoginPhase3New(loginRequestModel) }
     }
-
+    fun observePMSuryaGharCustomers() = db.getDao().observeAll()
     suspend fun saveUser1(user: User) = db.getDao().addUser(user)
     suspend fun saveDistrict(user: List<District>) = db.getDao().saveDistrict(user)
     suspend fun saveBlock(user: List<Block>) = db.getDao().saveBlock(user)

@@ -444,4 +444,6 @@ SELECT
     suspend fun updatePmSuryaGharExported(uuid: String, exported: Int)
     @Query("SELECT * FROM pm_surya_ghar")
     suspend fun getAllPmSuryaGhar(): List<PMSuryaGharEntity>
+    @Query("SELECT * FROM pm_surya_ghar")
+    fun observeAll(): kotlinx.coroutines.flow.Flow<List<PMSuryaGharEntity>>
 }
