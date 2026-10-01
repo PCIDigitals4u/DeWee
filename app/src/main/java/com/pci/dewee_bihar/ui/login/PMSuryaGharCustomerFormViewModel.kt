@@ -105,7 +105,7 @@ class PMSuryaGharCustomerFormViewModel(
             PMSuryaGharCustomerUiState(
                 summary = summary,
                 // sensible prefill from profile; user can still edit
-                consumerName = profile.applicantName()
+//                consumerName = profile.applicantName()
             )
         } else {
             PMSuryaGharCustomerUiState(

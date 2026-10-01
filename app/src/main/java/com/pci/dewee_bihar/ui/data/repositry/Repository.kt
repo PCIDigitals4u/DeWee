@@ -644,5 +644,35 @@ class Repository(
             Result.failure(e)
         }
     }
+    suspend fun uploadPmSuryaGharData(
+        entity: PMSuryaGharEntity,
+        documentBase64: String
+    ): Result<PMSuryaGharUploadResponse> {
+        return try {
+            // Sirf upload ke liye copy: path ki jagah Base64. Room wali entity change nahi hoti.
+            val uploadEntity = entity.copy(
+                CombinedDocumentPath = documentBase64      // field name check karo
+            )
+
+            val response = api.uploadPmSuryaGhar(
+                entity = uploadEntity
+            )
+
+            val body = response.body()
+
+            if (response.isSuccessful && body?.success == true) {
+                Result.success(body)
+            } else {
+                val reason = body?.message
+                    ?: "HTTP ${response.code()} ${response.message()}"
+
+                Result.failure(
+                    Exception("Upload failed: $reason")
+                )
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 
 }

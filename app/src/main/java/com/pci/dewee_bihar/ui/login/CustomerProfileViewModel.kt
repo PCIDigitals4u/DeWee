@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Base64
 import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.AndroidViewModel
@@ -17,6 +18,7 @@ import com.google.gson.Gson
 import com.pci.dewee_bihar.ui.data.db.CustomerProfileEntity
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pixplicity.easyprefs.library.Prefs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -156,7 +159,24 @@ class CustomerProfileViewModel(
     private val _uploadingSuryaGharUuids = MutableStateFlow<Set<String>>(emptySet())
     val uploadingSuryaGharUuids: StateFlow<Set<String>> = _uploadingSuryaGharUuids.asStateFlow()
 
-    /** Uploads one saved PM Surya Ghar record; on success it's marked exported (Edit hides, Installation shows). */
+    /**
+     * Saved document file ko Base64 (NO_WRAP) string me badalta hai.
+     * NO_WRAP zaroori hai: default flag line-break daalta hai jo server reject kar sakta hai.
+     * File read + encode heavy hai, isliye IO thread par.
+     */
+    private suspend fun fileToBase64(path: String?): String = withContext(Dispatchers.IO) {
+        if (path.isNullOrBlank()) throw Exception("Document not attached")
+        val file = File(path)
+        if (!file.exists() || file.length() == 0L) {
+            throw Exception("Document file not found, please attach it again")
+        }
+        Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+    }
+
+    /**
+     * Uploads one saved PM Surya Ghar record. Upload click par document Base64 me convert
+     * hokar jaata hai; success par record exported mark hota hai (Edit hide, Installation show).
+     */
     fun uploadPMSuryaGhar(uuid: String) {
         if (_uploadingSuryaGharUuids.value.contains(uuid)) return // already in flight
 
@@ -167,17 +187,21 @@ class CustomerProfileViewModel(
                 record = repository.getPmSuryaGharByUuid(uuid)
                     ?: throw Exception("No local PM Surya Ghar record found")
 
-                val result = repository.uploadPmSuryaGharData(record)
+                // Document -> Base64 (field name apni entity ke hisaab se check karo)
+                val documentBase64 = fileToBase64(record.CombinedDocumentPath)
+
+                // Repository ko record + Base64 document do (signature neeche note me)
+                val result = repository.uploadPmSuryaGharData(record, documentBase64)
 
                 result.onSuccess {
-                    repository.updateIsExportedPmSuryaGhar(uuid,1)
+                    repository.updateIsExportedPmSuryaGhar(uuid, 1)
                     _uploadEvent.value = UploadEvent.Success("PM Surya Ghar uploaded successfully")
                 }.onFailure { e ->
                     throw e
                 }
             } catch (e: Exception) {
                 val msg = e.message ?: "PM Surya Ghar upload failed"
-                // Same fallback as profile upload: keep the JSON in Downloads for debugging
+                // Debug JSON me sirf record jaata hai (file path), Base64 nahi, isliye file chhoti rehti hai
                 record?.let { saveTextLocally(Gson().toJson(it), "failed_upload_pmsg_$uuid.json") }
                 _uploadEvent.value = UploadEvent.Failure(msg)
             } finally {

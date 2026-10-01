@@ -100,7 +100,7 @@ fun CustomerProfileListScreen(
     val isUploading by viewModel.isUploading.collectAsState()
     val uploadingUuids by viewModel.uploadingUuids.collectAsState()
 
-    // PM Surya Ghar records keyed by VerificationId (= CustomerProfileEntity.VerificationId_pk)
+    // PM Surya Ghar records keyed by record uuid (= CustomerProfileEntity.uuid)
     val suryaGharMap by viewModel.suryaGharByVerificationId.collectAsState()
     val uploadingSuryaUuids by viewModel.uploadingSuryaGharUuids.collectAsState()
 
@@ -135,7 +135,7 @@ fun CustomerProfileListScreen(
         PMSuryaGharCustomerFormScreen(
             locationRepository = locationRepository,
             profile = pmProfile,
-            existing = suryaGharMap[pmProfile.VerificationId_pk],   // edit mode me prefill
+            existing = suryaGharMap[pmProfile.uuid],   // FIX: was VerificationId_pk
             onBack = { pmSuryaGharProfile = null }
         )
         return
@@ -212,7 +212,7 @@ fun CustomerProfileListScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(profiles, key = { it.uuid }) { profile ->
-                                val suryaRecord = suryaGharMap[profile.VerificationId_pk]
+                                val suryaRecord = suryaGharMap[profile.uuid]   // FIX: was VerificationId_pk
                                 CustomerProfileCard(
                                     profile = profile,
                                     districtName = districtNameMap[profile.DistrictId] ?: "District ${profile.DistrictId}",

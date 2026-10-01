@@ -96,7 +96,8 @@ data class CustomerProfileResponse(
     val IsElectricityBillVerifiedText: String? = null,
     val IsGeoTaggingCompletedText: String? = null,
     val IsRecommendedText: String? = null,
-    val VRemarks: String? = null
+    val VRemarks: String? = null,
+    val VerificationId_pk: String? = null
 )
 
 /** "Yes" -> true, anything else (No / null / blank) -> false. Case-insensitive, trims spaces. */
@@ -188,8 +189,9 @@ fun CustomerProfileResponse.toCustomerProfileEntity(): CustomerProfileEntity {
         IsGeoTaggingCompleted = IsGeoTaggingCompletedText.isYes(),
         IsRecommended = IsRecommendedText.isYes(),
         VerificationRemarks = VRemarks,
+        VerificationId_pk = VerificationId_pk,
+        isExported = 1   // came from the server, already synced,
 
-        isExported = 1   // came from the server, already synced
     )
 }
 

@@ -78,6 +78,15 @@ private const val MAX_DOC_SIZE_BYTES = 1L * 1024 * 1024 // 1 MB
 // Share of the table width taken by the grey label column.
 private const val LABEL_WEIGHT = 0.40f
 
+/**
+ * Server placeholder ("00000000-0000-...") ya blank ko khali string maanta hai,
+ * taaki summary me "—" dikhe, zeros nahi.
+ */
+private fun String?.orBlankIfPlaceholder(): String {
+    val v = this?.trim().orEmpty()
+    return if (v.isEmpty() || v.all { it == '0' || it == '-' }) "" else v
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PMSuryaGharCustomerFormScreen(
@@ -197,6 +206,8 @@ fun PMSuryaGharCustomerFormScreen(
 
             // -----------------------------------------------------------
             // Applicant / Verification Summary
+            // Pehle se bhari values `profile` (customer list) se aati hain,
+            // ViewModel ki value khali ho to bhi form ke start me dikhti hain.
             // -----------------------------------------------------------
             Column {
                 SectionTitle("Applicant / Verification Summary")
@@ -231,11 +242,23 @@ fun PMSuryaGharCustomerFormScreen(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    SummaryLine("Applicant No", state.summary.applicantNo)
-                    SummaryLine("Applicant", state.summary.applicantName)
+                    // Applicant No: customer profile se (CustomerId). Field alag ho to yahin badlo.
+                    SummaryLine(
+                        "Applicant No",
+                        state.summary.applicantNo.ifBlank { profile.CustomerId.orBlankIfPlaceholder() }
+                    )
+                    // Verification ID: customer profile se (profile upload ke baad server se aati hai)
+//                    SummaryLine(
+//                        "Verification ID",
+//                        profile.VerificationId_pk.orBlankIfPlaceholder()
+//                    )
+                    SummaryLine(
+                        "Applicant",
+                        state.summary.applicantName.ifBlank { profile.ApplicantName }
+                    )
                     SummaryLine(
                         "Recommended",
-                        when (state.summary.recommended) {
+                        when (state.summary.recommended ?: profile.IsRecommended) {
                             true -> "Yes"
                             false -> "No"
                             null -> "—"
