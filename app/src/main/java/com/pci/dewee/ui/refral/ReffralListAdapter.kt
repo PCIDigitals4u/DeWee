@@ -243,7 +243,10 @@ class ReffralListAdapter(
                 }
             }
             binding.btnEditData.setOnClickListener {
-                val intent = Intent(beneficiaryList1, AddReffralForm::class.java)
+//                val intent = Intent(beneficiaryList1, AddReffralForm::class.java)
+//                intent.putExtra("referralData", beneficiary)
+//                beneficiaryList1.startActivity(intent)
+                val intent = Intent(beneficiaryList1, AddReffralFormCompose::class.java)
                 intent.putExtra("referralData", beneficiary)
                 beneficiaryList1.startActivity(intent)
             }

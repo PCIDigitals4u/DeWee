@@ -61,7 +61,8 @@ class ReffralListActivity : AppCompatActivity() {
         }
         setupRecyclerView()
         binding.fabAdd.setOnClickListener {
-            startActivity(Intent(this, AddReffralForm::class.java))
+//            startActivity(Intent(this, AddReffralForm::class.java))
+            startActivity(Intent(this, AddReffralFormCompose::class.java))
         }
 
         binding.backB.setOnClickListener {
