@@ -24,6 +24,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -33,7 +35,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.location.LocationManagerCompat
@@ -659,6 +664,7 @@ fun FormScreen(
                             options = state.yearOptions.mapIndexed { i, y -> i to y },
                             error = state.errors["businessStartYear"],
                             fieldKey = "businessStartYear",
+                            sortAlphabetically = false, // keep ViewModel's year order
                             onSelected = { _, label -> viewModel.onBusinessStartYearSelected(label) }
                         )
                         XmlStyleField(
@@ -724,6 +730,7 @@ fun FormScreen(
                             options = state.educationOptions.map { (it.first ?: -1) to it.second },
                             error = state.errors["education"],
                             fieldKey = "education",
+                            sortAlphabetically = false, // keep logical order (Primary -> Graduate)
                             onSelected = { id, label -> viewModel.onEducationSelected(id.takeIf { it != -1 }, label) }
                         )
                         if (state.otherEducationVisible) {
@@ -878,47 +885,145 @@ private fun filterDecimal(s: String): String {
     return sb.toString()
 }
 
+// ---------------------------------------------------------------------------
+// Searchable + sorted dropdown (used by every spinner)
+// ---------------------------------------------------------------------------
+
+private val NaturalChunk = Regex("\\d+|\\D+")
+
+/** "District 2" < "District 10", case-insensitive natural order. */
+private fun naturalCompare(a: String, b: String): Int {
+    val x = NaturalChunk.findAll(a.trim()).map { it.value }.toList()
+    val y = NaturalChunk.findAll(b.trim()).map { it.value }.toList()
+    for (i in 0 until minOf(x.size, y.size)) {
+        val p = x[i]
+        val q = y[i]
+        val c = if (p[0].isDigit() && q[0].isDigit()) {
+            val n1 = p.trimStart('0').ifEmpty { "0" }
+            val n2 = q.trimStart('0').ifEmpty { "0" }
+            if (n1.length != n2.length) n1.length - n2.length else n1.compareTo(n2)
+        } else p.compareTo(q, ignoreCase = true)
+        if (c != 0) return c
+    }
+    return x.size - y.size
+}
+
+@Composable
+private fun SearchableSelectDialog(
+    options: List<Pair<Int, String>>,
+    sortAlphabetically: Boolean,
+    onSelected: (Int, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+
+    val ordered = remember(options, sortAlphabetically) {
+        if (sortAlphabetically) options.sortedWith { a, b -> naturalCompare(a.second, b.second) }
+        else options
+    }
+    val filtered = remember(ordered, query) {
+        val q = query.trim()
+        if (q.isEmpty()) ordered else ordered.filter { it.second.contains(q, ignoreCase = true) }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(12.dp), color = Color.White) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search / खोजें") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = FieldStroke,
+                        unfocusedBorderColor = FieldStroke.copy(alpha = 0.6f),
+                        cursorColor = FieldStroke
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+
+                if (filtered.isEmpty()) {
+                    Text(
+                        "No results found",
+                        color = BoxTextColor,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 350.dp)) {
+                        items(filtered) { (id, label) ->
+                            Text(
+                                text = label,
+                                color = BoxTextColor,
+                                fontSize = 15.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onSelected(id, label)
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                            )
+                            HorizontalDivider(color = Color(0xFFEEEEEE)) // use Divider(...) on older Material3
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun RoundedClickBox(
     text: String,
     options: List<Pair<Int, String>>,
     error: String? = null,
     fieldKey: String? = null,
+    sortAlphabetically: Boolean = true,
     onSelected: (Int, String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.padding(5.dp).anchor(fieldKey)) {
-        Box {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color.White)
-                    .border(
-                        1.dp,
-                        if (error != null) FieldErrorStroke else Color(0xFFCCCCCC),
-                        RoundedCornerShape(6.dp)
-                    )
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { expanded = true }
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(text, color = BoxTextColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (id, label) ->
-                    DropdownMenuItem(text = { Text(label) }, onClick = {
-                        onSelected(id, label)
-                        expanded = false
-                    })
-                }
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color.White)
+                .border(
+                    1.dp,
+                    if (error != null) FieldErrorStroke else Color(0xFFCCCCCC),
+                    RoundedCornerShape(6.dp)
+                )
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) { expanded = true }
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(text, color = BoxTextColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         ErrorText(error)
+    }
+    if (expanded) {
+        SearchableSelectDialog(
+            options = options,
+            sortAlphabetically = sortAlphabetically,
+            onSelected = onSelected,
+            onDismiss = { expanded = false }
+        )
     }
 }
 
@@ -929,45 +1034,42 @@ private fun SpinnerStyleBox(
     enabled: Boolean = true,
     error: String? = null,
     fieldKey: String? = null,
+    sortAlphabetically: Boolean = true,
     onSelected: (Int, String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.padding(5.dp).anchor(fieldKey)) {
-        Box {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (enabled) Color.White else Color(0xFFEEEEEE))
-                    .border(
-                        1.dp,
-                        if (error != null) FieldErrorStroke else Color(0xFFCCCCCC),
-                        RoundedCornerShape(4.dp)
-                    )
-                    .let {
-                        if (enabled) it.clickable(
-                            indication = null,
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) { expanded = true } else it
-                    }
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(selectedLabel, color = BoxTextColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (enabled) {
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    options.forEach { (id, label) ->
-                        DropdownMenuItem(text = { Text(label) }, onClick = {
-                            onSelected(id, label)
-                            expanded = false
-                        })
-                    }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(if (enabled) Color.White else Color(0xFFEEEEEE))
+                .border(
+                    1.dp,
+                    if (error != null) FieldErrorStroke else Color(0xFFCCCCCC),
+                    RoundedCornerShape(4.dp)
+                )
+                .let {
+                    if (enabled) it.clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) { expanded = true } else it
                 }
-            }
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(selectedLabel, color = BoxTextColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         ErrorText(error)
+    }
+    if (enabled && expanded) {
+        SearchableSelectDialog(
+            options = options,
+            sortAlphabetically = sortAlphabetically,
+            onSelected = onSelected,
+            onDismiss = { expanded = false }
+        )
     }
 }
 
