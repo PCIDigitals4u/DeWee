@@ -32,20 +32,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +71,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -981,9 +985,28 @@ class AddSoloarActivityCompose : AppCompatActivity() {
 }
 
 // ----------------------------------------------------------------------------------------
-// Reusable dropdown (replacement for Spinner)
+// Searchable + sorted dropdown (replacement for Spinner)
 // ----------------------------------------------------------------------------------------
-@OptIn(ExperimentalMaterial3Api::class)
+
+private val NaturalChunk = Regex("\\d+|\\D+")
+
+/** "Block 2" < "Block 10", case-insensitive natural order. */
+private fun naturalCompare(a: String, b: String): Int {
+    val x = NaturalChunk.findAll(a.trim()).map { it.value }.toList()
+    val y = NaturalChunk.findAll(b.trim()).map { it.value }.toList()
+    for (i in 0 until minOf(x.size, y.size)) {
+        val p = x[i]
+        val q = y[i]
+        val c = if (p[0].isDigit() && q[0].isDigit()) {
+            val n1 = p.trimStart('0').ifEmpty { "0" }
+            val n2 = q.trimStart('0').ifEmpty { "0" }
+            if (n1.length != n2.length) n1.length - n2.length else n1.compareTo(n2)
+        } else p.compareTo(q, ignoreCase = true)
+        if (c != 0) return c
+    }
+    return x.size - y.size
+}
+
 @Composable
 private fun DropdownField(
     label: String,
@@ -991,37 +1014,113 @@ private fun DropdownField(
     items: List<SpinnerItem>,
     selected: SpinnerItem?,
     onSelected: (SpinnerItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sortAlphabetically: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = modifier
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = selected?.name ?: placeholder,
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .menuAnchor()
-                .fillMaxWidth()
+            trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth()
         )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
+        // Transparent overlay so a tap anywhere on the field opens the dialog
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable { expanded = true }
+        )
+    }
+
+    if (expanded) {
+        SearchableSelectDialog(
+            title = label,
+            items = items,
+            sortAlphabetically = sortAlphabetically,
+            onSelected = onSelected,
+            onDismiss = { expanded = false }
+        )
+    }
+}
+
+@Composable
+private fun SearchableSelectDialog(
+    title: String,
+    items: List<SpinnerItem>,
+    sortAlphabetically: Boolean,
+    onSelected: (SpinnerItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+
+    val ordered = remember(items, sortAlphabetically) {
+        if (sortAlphabetically) items.sortedWith { a, b -> naturalCompare(a.name, b.name) }
+        else items
+    }
+    val filtered = remember(ordered, query) {
+        val q = query.trim()
+        if (q.isEmpty()) ordered else ordered.filter { it.name.contains(q, ignoreCase = true) }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface
         ) {
-            items.forEach { item ->
-                DropdownMenuItem(
-                    text = { Text(item.name) },
-                    onClick = {
-                        onSelected(item)
-                        expanded = false
-                    }
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                 )
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search / खोजें") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+
+                if (filtered.isEmpty()) {
+                    Text(
+                        text = "No results found",
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 350.dp)) {
+                        items(filtered) { item ->
+                            Text(
+                                text = item.name,
+                                fontSize = 15.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onSelected(item)
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                            )
+                            HorizontalDivider() // use Divider() on older Material3
+                        }
+                    }
+                }
             }
         }
     }
