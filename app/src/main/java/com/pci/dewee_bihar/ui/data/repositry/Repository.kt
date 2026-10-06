@@ -28,6 +28,7 @@ import com.pci.dewee_bihar.ui.login.District
 import com.pci.dewee_bihar.ui.login.EducationalAttainmentEntity
 import com.pci.dewee_bihar.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee_bihar.ui.login.GP
+import com.pci.dewee_bihar.ui.login.InstallationEntityBihar
 import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
 import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
@@ -68,9 +69,12 @@ class Repository(
     ): LoginResponseModel {
         return apiRequest { api.userLoginPhase3New(loginRequestModel) }
     }
+
     fun observePMSuryaGharCustomers() = db.getDao().observeAll()
     suspend fun saveUser1(user: User) = db.getDao().addUser(user)
-    suspend fun savePMSuryaGharALLDataUploaded(user: List<PMSuryaGharEntity>) = db.getDao().savePMSuryaGharALLDataUploaded(user)
+    suspend fun savePMSuryaGharALLDataUploaded(user: List<PMSuryaGharEntity>) =
+        db.getDao().savePMSuryaGharALLDataUploaded(user)
+
     suspend fun saveDistrict(user: List<District>) = db.getDao().saveDistrict(user)
     suspend fun saveBlock(user: List<Block>) = db.getDao().saveBlock(user)
     suspend fun saveState(user: List<State>) = db.getDao().saveState(user)
@@ -621,6 +625,7 @@ class Repository(
     suspend fun getPmSuryaGharByUuid(uuid: String) = db.getDao().getPmSuryaGharByUuid(uuid)
     suspend fun updateIsExportedPmSuryaGhar(uuid: String, exported: Int) =
         db.getDao().updatePmSuryaGharExported(uuid, exported)
+
     suspend fun getAllPmSuryaGhar(): List<PMSuryaGharEntity> = db.getDao().getAllPmSuryaGhar()
     suspend fun uploadPmSuryaGharData(
         entity: PMSuryaGharEntity
@@ -647,6 +652,7 @@ class Repository(
             Result.failure(e)
         }
     }
+
     suspend fun uploadPmSuryaGharData(
         entity: PMSuryaGharEntity,
         documentBase64: String
@@ -687,10 +693,22 @@ class Repository(
             Result.failure(e)
         }
     }
+
     // Repository
     suspend fun updateApprovalIdPmSuryaGhar(uuid: String, approvalId: String) =
         db.getDao().updateApprovalId(uuid, approvalId)
+
     suspend fun updatePMSuryagharID(uuid: String, approvalId: String) =
         db.getDao().updatePMSuryagharID(uuid, approvalId)
+
+    suspend fun insertInstallationEntityBihar(intsll: InstallationEntityBihar) =
+        db.getDao().insertInstallationEntityBihar(intsll)
+    suspend fun getInstallationEntityBiharByProfileUuid(profileuuid: String) =
+        db.getDao().getInstallationEntityBiharByProfileUuid(profileuuid)
+    suspend fun getInstallationEntityBiharByUuid(profileuuid: String) =
+        db.getDao().getInstallationEntityBiharByUuid(profileuuid)
+    suspend fun getAllInstallationEntitiesBihar() =
+        db.getDao().getAllInstallationEntityBihar()
+
 
 }

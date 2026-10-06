@@ -80,7 +80,7 @@ fun JeevikaStaffListScreen(
     onEditClick: (CustomerProfileEntity) -> Unit = {},
     onAddClick: () -> Unit = {},
     onPmSuryaGharClick: (CustomerProfileEntity) -> Unit = {},
-    // Upload + Approved ke baad "Installation" button par.
+    // Upload + Approved ke baad "Installation" button par (optional notify).
     onInstallationClick: (CustomerProfileEntity, PMSuryaGharEntity) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
@@ -100,10 +100,19 @@ fun JeevikaStaffListScreen(
     val pmRecords by viewModel.pmRecords.collectAsState()
     val uploadingPmUuids by viewModel.uploadingPmUuids.collectAsState()
 
+    // Installation records (profileUuid -> record) + upload state
+    val installRecords by viewModel.installRecords.collectAsState()
+    val uploadingInstallUuids by viewModel.uploadingInstallUuids.collectAsState()
+
     val uploadMessage by viewModel.uploadMessage.collectAsState()
 
     var pendingDeleteUuid by remember { mutableStateOf<String?>(null) }
     var pmSuryaGharProfile by remember { mutableStateOf<CustomerProfileEntity?>(null) }
+
+    // Installation form ke liye: (profile, uska PM Surya Ghar record)
+    var installationTarget by remember {
+        mutableStateOf<Pair<CustomerProfileEntity, PMSuryaGharEntity>?>(null)
+    }
 
     val pendingCount = profiles.count { it.isExported != 1 }
     val syncedCount = profiles.size - pendingCount
@@ -117,12 +126,32 @@ fun JeevikaStaffListScreen(
         }
     }
 
-    // Form band hone par (save / back / cancel) PM records dobara load karo.
+    // Form band hone par (save / back / cancel) records dobara load karo.
     // Ye early return se PEHLE rehna chahiye.
     LaunchedEffect(pmSuryaGharProfile) {
         if (pmSuryaGharProfile == null) viewModel.loadPmRecords()
     }
+    LaunchedEffect(installationTarget) {
+        if (installationTarget == null) {
+            viewModel.loadPmRecords()
+            viewModel.loadInstallRecords()
+        }
+    }
 
+    // ---- Installation form (3rd screen) ----
+    val installTarget = installationTarget
+    if (installTarget != null) {
+        BackHandler { installationTarget = null }
+        InstallationFormScreenBihar(
+            locationRepository = locationRepository,
+            profile = installTarget.first,
+            pmRecord = installTarget.second,
+            onBack = { installationTarget = null }
+        )
+        return
+    }
+
+    // ---- PM Surya Ghar form ----
     val pmProfile = pmSuryaGharProfile
     if (pmProfile != null) {
         BackHandler { pmSuryaGharProfile = null }
@@ -149,7 +178,11 @@ fun JeevikaStaffListScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.loadProfiles(2) }) {
+                    IconButton(onClick = {
+                        viewModel.loadProfiles(2)
+                        viewModel.loadPmRecords()
+                        viewModel.loadInstallRecords()
+                    }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White)
                     }
                 },
@@ -224,6 +257,7 @@ fun JeevikaStaffListScreen(
                         ) {
                             items(profiles, key = { it.uuid }) { profile ->
                                 val pmRecord = pmRecords[profile.uuid]
+                                val installRecord = installRecords[profile.uuid]
                                 JeevikaProfileCard(
                                     profile = profile,
                                     locationNames = locationNames[profile.uuid]
@@ -231,6 +265,8 @@ fun JeevikaStaffListScreen(
                                     isUploading = uploadingUuids.contains(profile.uuid),
                                     pmRecord = pmRecord,
                                     isPmUploading = pmRecord?.let { uploadingPmUuids.contains(it.uuid) } == true,
+                                    installRecord = installRecord,
+                                    isInstallUploading = installRecord?.let { uploadingInstallUuids.contains(it.uuid) } == true,
                                     onEditClick = { onEditClick(profile) },
                                     onDeleteClick = { pendingDeleteUuid = profile.uuid },
                                     onUploadClick = { viewModel.uploadSingleProfile(profile.uuid) },
@@ -242,7 +278,13 @@ fun JeevikaStaffListScreen(
                                         pmRecord?.let { viewModel.uploadPmSuryaGhar(it.uuid) }
                                     },
                                     onInstallationClick = {
-                                        pmRecord?.let { onInstallationClick(profile, it) }
+                                        pmRecord?.let {
+                                            installationTarget = profile to it   // Installation form kholo (edit me prefill)
+                                            onInstallationClick(profile, it)     // optional: caller ko notify
+                                        }
+                                    },
+                                    onInstallUploadClick = {
+                                        installRecord?.let { viewModel.uploadInstallation(it.uuid) }
                                     }
                                 )
                             }
@@ -286,12 +328,15 @@ private fun JeevikaProfileCard(
     isUploading: Boolean,
     pmRecord: PMSuryaGharEntity?,
     isPmUploading: Boolean,
+    installRecord: InstallationEntityBihar?,
+    isInstallUploading: Boolean,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onUploadClick: () -> Unit,
     onPmSuryaGharClick: () -> Unit,
     onPmUploadClick: () -> Unit,
-    onInstallationClick: () -> Unit
+    onInstallationClick: () -> Unit,
+    onInstallUploadClick: () -> Unit
 ) {
     val isSynced = profile.isExported == 1
     val accent = if (isSynced) SyncedGreen else PendingAmber
@@ -430,37 +475,53 @@ private fun JeevikaProfileCard(
             // ---- PM Surya Ghar (Recommended = Yes wale profiles ke liye) ----
             if (profile.IsRecommended == true) {
                 Spacer(modifier = Modifier.height(8.dp))
-                if (pmRecord == null) {
-                    // Form abhi nahi bhara: button, profile upload hone tak disabled
-                    Button(
-                        onClick = onPmSuryaGharClick,
-                        enabled = isSynced,
-                        modifier = Modifier.fillMaxWidth().height(42.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = SuryaOrange, disabledContainerColor = HairlineGrey),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.WbSunny, contentDescription = null,
-                            tint = if (isSynced) Color.White else MutedText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isSynced) "PM Surya Ghar" else "PM Surya Ghar (upload first)",
-                            color = if (isSynced) Color.White else MutedText,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
+                when {
+                    pmRecord == null -> {
+                        // Form abhi nahi bhara: button, profile upload hone tak disabled
+                        Button(
+                            onClick = onPmSuryaGharClick,
+                            enabled = isSynced,
+                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SuryaOrange, disabledContainerColor = HairlineGrey),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.WbSunny, contentDescription = null,
+                                tint = if (isSynced) Color.White else MutedText,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isSynced) "PM Surya Ghar" else "PM Surya Ghar (upload first)",
+                                color = if (isSynced) Color.White else MutedText,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                    installRecord == null -> {
+                        // Installation abhi save nahi hua: purana single panel
+                        PmSuryaGharSection(
+                            record = pmRecord,
+                            isUploading = isPmUploading,
+                            onEdit = onPmSuryaGharClick,
+                            onUpload = onPmUploadClick,
+                            onInstallation = onInstallationClick
                         )
                     }
-                } else {
-                    PmSuryaGharSection(
-                        record = pmRecord,
-                        isUploading = isPmUploading,
-                        onEdit = onPmSuryaGharClick,
-                        onUpload = onPmUploadClick,
-                        onInstallation = onInstallationClick
-                    )
+                    else -> {
+                        // Installation save ho gaya: 2 tabs
+                        SuryaInstallationTabs(
+                            pmRecord = pmRecord,
+                            isPmUploading = isPmUploading,
+                            installRecord = installRecord,
+                            isInstallUploading = isInstallUploading,
+                            onPmUpload = onPmUploadClick,
+                            onInstallEdit = onInstallationClick,   // form existing data prefill karta hai
+                            onInstallUpload = onInstallUploadClick
+                        )
+                    }
                 }
             }
 
@@ -509,7 +570,7 @@ private fun JeevikaProfileCard(
 }
 
 /**
- * PM Surya Ghar record ka panel. Form save hone ke baad button ki jagah ye dikhta hai.
+ * PM Surya Ghar record ka panel (Installation save hone se pehle).
  *  - Upload se pehle: Upload + Edit
  *  - Upload ke baad: Upload "Uploaded" (disabled), Edit hide,
  *    aur Approved ho to Edit ki jagah "Installation" button.
@@ -590,6 +651,145 @@ private fun PmSuryaGharSection(
                     Icon(Icons.Filled.Build, contentDescription = "Installation", tint = Teal, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Installation", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Installation save hone ke baad 2 tab:
+ *  Tab 1 "PM Surya Ghar": details + Upload
+ *  Tab 2 "Installation": details + Upload + Edit (upload ke baad Edit hide)
+ */
+@Composable
+private fun SuryaInstallationTabs(
+    pmRecord: PMSuryaGharEntity,
+    isPmUploading: Boolean,
+    installRecord: InstallationEntityBihar,
+    isInstallUploading: Boolean,
+    onPmUpload: () -> Unit,
+    onInstallEdit: () -> Unit,
+    onInstallUpload: () -> Unit
+) {
+    var tab by remember { mutableIntStateOf(0) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(SuryaPanelBg)
+    ) {
+        TabRow(
+            selectedTabIndex = tab,
+            containerColor = Color.Transparent,
+            contentColor = SuryaOrange
+        ) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("PM Surya Ghar", fontSize = 12.sp) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Installation", fontSize = 12.sp) })
+        }
+
+        Column(modifier = Modifier.padding(10.dp)) {
+            if (tab == 0) {
+                val synced = pmRecord.isExported == 1
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Reg. ID: ${pmRecord.PMSuryaGharRegistrationID}",
+                            fontSize = 12.sp, color = InkText, fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            if (pmRecord.IsApproved) "Approved" else "Rejected",
+                            fontSize = 11.sp, color = SubInkText
+                        )
+                        // NOTE: field ka naam/type apne PMSuryaGharEntity ke hisaab se adjust karo
+                        val approval = pmRecord.ApprovalId?.toString().orEmpty()
+                        if (approval.isNotBlank()) {
+                            Text("Approval ID: $approval", fontSize = 11.sp, color = SubInkText)
+                        }
+                    }
+                    SyncBadge(isSynced = synced)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = onPmUpload,
+                        enabled = !synced && !isPmUploading,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        if (isPmUploading) {
+                            CircularProgressIndicator(modifier = Modifier.size(12.dp), color = SuryaOrange, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(5.dp))
+                            Text("Uploading…", color = SuryaOrange, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        } else {
+                            val c = if (synced) MutedText else SuryaOrange
+                            Icon(
+                                if (synced) Icons.Filled.CheckCircle else Icons.Filled.Send,
+                                contentDescription = "Upload PM Surya Ghar",
+                                tint = c, modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (synced) "Uploaded" else "Upload", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            } else {
+                val synced = installRecord.isExported == 1
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Brand: ${installRecord.brandName}",
+                            fontSize = 12.sp, color = InkText, fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "Capacity: ${installRecord.totalInstalledCapacity} kW · Date: ${installRecord.installationDate}",
+                            fontSize = 11.sp, color = SubInkText
+                        )
+                        Text(
+                            "Advance: ₹${installRecord.advancePayment} · Dues: ₹${installRecord.duesAmount}",
+                            fontSize = 11.sp, color = SubInkText
+                        )
+                        if (installRecord.emiAmount > 0.0) {
+                            Text(
+                                "EMI: ₹${installRecord.emiAmount} · ${installRecord.repaymentDuration}",
+                                fontSize = 11.sp, color = SubInkText
+                            )
+                        }
+                    }
+                    SyncBadge(isSynced = synced)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = onInstallUpload,
+                        enabled = !synced && !isInstallUploading,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        if (isInstallUploading) {
+                            CircularProgressIndicator(modifier = Modifier.size(12.dp), color = Teal, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(5.dp))
+                            Text("Uploading…", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        } else {
+                            val c = if (synced) MutedText else Teal
+                            Icon(
+                                if (synced) Icons.Filled.CheckCircle else Icons.Filled.Send,
+                                contentDescription = "Upload Installation",
+                                tint = c, modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (synced) "Uploaded" else "Upload", color = c, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                    // Upload ke baad Edit hide
+                    if (!synced) {
+                        TextButton(
+                            onClick = onInstallEdit,
+                            enabled = !isInstallUploading,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Edit Installation", tint = Teal, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Edit", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
             }
         }

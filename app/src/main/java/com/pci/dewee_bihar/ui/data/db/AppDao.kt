@@ -19,6 +19,7 @@ import com.pci.dewee_bihar.ui.login.District
 import com.pci.dewee_bihar.ui.login.EducationalAttainmentEntity
 import com.pci.dewee_bihar.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee_bihar.ui.login.GP
+import com.pci.dewee_bihar.ui.login.InstallationEntityBihar
 import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
@@ -40,6 +41,7 @@ interface AppDao {
 
     @Insert(onConflict = REPLACE)
     suspend fun saveState(villageList: List<State>): Array<Long>
+
     @Insert(onConflict = REPLACE)
     suspend fun savePMSuryaGharALLDataUploaded(villageList: List<PMSuryaGharEntity>): Array<Long>
 
@@ -433,22 +435,28 @@ SELECT
 
     @Query("SELECT COUNT(*) FROM customer_profile WHERE isExported = 0")
     suspend fun getPendingCustomerProfileCount(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun savePMSuryaGhar(entity: PMSuryaGharEntity)
+
     @Query("SELECT * FROM pm_surya_ghar WHERE VerificationId = :verificationId LIMIT 1")
     suspend fun getByVerificationId(verificationId: String): PMSuryaGharEntity?
 
     @Query("SELECT COUNT(*) FROM pm_surya_ghar WHERE PMSuryaGharRegistrationID = :regId AND uuid != :excludeUuid")
     suspend fun countByRegistrationId(regId: String, excludeUuid: String): Int
+
     @Query("SELECT * FROM pm_surya_ghar WHERE uuid = :uuid LIMIT 1")
     suspend fun getPmSuryaGharByUuid(uuid: String): PMSuryaGharEntity?
 
     @Query("UPDATE pm_surya_ghar SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updatePmSuryaGharExported(uuid: String, exported: Int)
+
     @Query("SELECT * FROM pm_surya_ghar")
     suspend fun getAllPmSuryaGhar(): List<PMSuryaGharEntity>
+
     @Query("SELECT * FROM pm_surya_ghar")
     fun observeAll(): kotlinx.coroutines.flow.Flow<List<PMSuryaGharEntity>>
+
     // DAO
     @Query("UPDATE pm_surya_ghar SET ApprovalId = :approvalId WHERE uuid = :uuid")
     suspend fun updateApprovalId(uuid: String, approvalId: String)
@@ -456,4 +464,14 @@ SELECT
     @Query("UPDATE pm_surya_ghar SET PMSuryaGharId = :approvalId WHERE uuid = :uuid")
     suspend fun updatePMSuryagharID(uuid: String, approvalId: String)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertInstallationEntityBihar(entity: InstallationEntityBihar)
+
+    @Query("SELECT * FROM installation_details_bihar WHERE profileUuid = :profileUuid LIMIT 1")
+    suspend fun getInstallationEntityBiharByProfileUuid(profileUuid: String): InstallationEntityBihar?
+
+    @Query("SELECT * FROM installation_details_bihar")
+    suspend fun getAllInstallationEntityBihar(): List<InstallationEntityBihar>
+    @Query("SELECT * FROM installation_details_bihar where uuid=:uuid ")
+    suspend fun getInstallationEntityBiharByUuid(uuid: String): List<InstallationEntityBihar>
 }

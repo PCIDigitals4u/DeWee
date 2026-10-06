@@ -723,7 +723,8 @@ class JeevikaStaffFormViewModel(
             try {
                 val all = repository.getAllCustomerProfiles(programBFYId)
                 _profiles.value = all
-                loadPmRecords()   // PM Surya Ghar records bhi refresh
+                loadPmRecords()        // PM Surya Ghar records bhi refresh
+                loadInstallRecords()   // Installation records bhi refresh
                 _profileLocationNames.value = resolveLocationNames(all)
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message ?: "Failed to load profiles") }
@@ -945,6 +946,70 @@ class JeevikaStaffFormViewModel(
             }
         }
     }
+
+    // ----------------------------------------------------------------------
+    // Installation list + upload support
+    // ----------------------------------------------------------------------
+    // key = CustomerProfileEntity.uuid (InstallationEntityBihar.profileUuid)
+    private val _installRecords = MutableStateFlow<Map<String, InstallationEntityBihar>>(emptyMap())
+    val installRecords: StateFlow<Map<String, InstallationEntityBihar>> = _installRecords.asStateFlow()
+
+    private val _uploadingInstallUuids = MutableStateFlow<Set<String>>(emptySet())
+    val uploadingInstallUuids: StateFlow<Set<String>> = _uploadingInstallUuids.asStateFlow()
+
+    fun loadInstallRecords() {
+        viewModelScope.launch {
+            try {
+                _installRecords.value = repository.getAllInstallationEntitiesBihar()
+                    .associateBy { it.profileUuid }
+            } catch (e: Exception) {
+                _uploadMessage.value = e.message ?: "Failed to load installation records"
+            }
+        }
+    }
+
+    /**
+     * Server payload: image ko base64 me badlo. Local DB row nahi badalti.
+     * applicantId / pmSuryaGharApprovedId save ke time hi real server IDs se bhare ja chuke hain.
+     */
+    private suspend fun buildInstallPayload(local: InstallationEntityBihar): InstallationEntityBihar =
+        local.copy(
+            applicantId = local.applicantId.lowercase(),
+            pmSuryaGharApprovedId = local.pmSuryaGharApprovedId.lowercase(),
+            installationImagePath = fileToBase64(local.installationImagePath)
+        )
+
+//    fun uploadInstallation(uuid: String) {
+//        if (_uploadingInstallUuids.value.contains(uuid)) return
+//        viewModelScope.launch {
+//            _uploadingInstallUuids.update { it + uuid }
+//            var local: InstallationEntityBihar? = null
+//            try {
+//                local = repository.getInstallationEntityBiharByUuid(uuid)
+//                    ?: throw Exception("No local installation record found")
+//                if (local.isExported == 1) return@launch   // already uploaded
+//
+//                val payload = buildInstallPayload(local)
+//
+//                repository.uploadInstallationDataBihar(payload)
+//                    .onSuccess {
+//                        repository.updateIsExportedInstallationBihar(uuid, 1)
+//                        _uploadMessage.value = "Installation uploaded successfully"
+//                    }
+//                    .onFailure { throw it }
+//            } catch (e: Exception) {
+//                // Poora base64 file me mat likho
+//                local?.let {
+//                    val debug = it.copy(installationImagePath = "path=${it.installationImagePath}")
+//                    saveTextLocally(Gson().toJson(debug), "failed_installation_upload_$uuid.json")
+//                }
+//                _uploadMessage.value = e.message ?: "Installation upload failed"
+//            } finally {
+//                _uploadingInstallUuids.update { it - uuid }
+//                loadInstallRecords()
+//            }
+//        }
+//    }
 
     /**
      * Plain ViewModelProvider.Factory — no Hilt/Dagger involved.
