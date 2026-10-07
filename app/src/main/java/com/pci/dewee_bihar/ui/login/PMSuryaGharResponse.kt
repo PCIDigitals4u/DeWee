@@ -5,6 +5,9 @@ import java.util.UUID
 /**
  * Server row of the PM Surya Ghar section (login response), same pattern as
  * CustomerProfileResponse. Property names = JSON keys, everything nullable.
+ *
+ * NOTE: server IsApproved ko "Yes" / "No" string me bhejta hai (boolean nahi).
+ * Isliye yahan String? hai; Boolean field hota to Gson "Yes" ko bhi false bana deta.
  */
 data class PMSuryaGharResponse(
     val uuid: String? = null,                 // server ko upload ke time jo uuid gaya tha (= profile uuid)
@@ -21,7 +24,7 @@ data class PMSuryaGharResponse(
     val ElectricityMeterType: String? = null,
     val RoofType: String? = null,
     val Remarks: String? = null,
-    val IsApproved: Boolean? = null,
+    val IsApprovedText: String? = null,           // "Yes" -> true, "No" -> false
     val ApprovalRemarks: String? = null,
     val CombinedDocumentPath: String? = null,
     val JeevikaIdPath: String? = null,
@@ -32,6 +35,18 @@ data class PMSuryaGharResponse(
     val ApprovalId: String? = null,
     val PMSuryaGharId: String? = null
 )
+
+/**
+ * "Yes" -> true, "No" -> false.
+ * "true", "1", "approved" bhi true maane jate hain (agar server kabhi boolean/number bheje).
+ * Null ya koi aur value -> false.
+ */
+fun String?.toYesNoBoolean(): Boolean {
+    return when (this?.trim()?.lowercase()) {
+        "Yes", "y", "true", "1", "approved" -> true
+        else -> false
+    }
+}
 
 /**
  * isExported = 1 : server se aaya, already synced.
@@ -57,7 +72,7 @@ fun PMSuryaGharResponse.toPMSuryaGharEntity(): PMSuryaGharEntity {
         RoofType = RoofType.orEmpty(),
         Remarks = Remarks,
 
-        IsApproved = IsApproved ?: false,
+        IsApproved = IsApprovedText.toYesNoBoolean(),
         ApprovalRemarks = ApprovalRemarks.orEmpty(),
         CombinedDocumentPath = CombinedDocumentPath,
         JeevikaIdPath = JeevikaIdPath,

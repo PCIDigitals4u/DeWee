@@ -475,7 +475,24 @@ SELECT
     suspend fun getAllInstallationEntityBihar(): List<InstallationEntityBihar>
     @Query("SELECT * FROM installation_details_bihar where uuid=:uuid ")
     suspend fun getInstallationEntityBiharByUuid(uuid: String): List<InstallationEntityBihar>
+    @Query("SELECT * FROM installation_details_bihar where uuid=:uuid ")
+    suspend fun getInstallationEntityBiharByUuidUpload(uuid: String): InstallationEntityBihar?
+
     @Query("SELECT * FROM installation_details_bihar")
     fun observeInstallationEntitiesBihar(): Flow<List<InstallationEntityBihar>>
+    @Query("UPDATE installation_details_bihar SET isExported = :exported WHERE uuid = :uuid")
+    suspend fun updateIsExportedInstallationBihar(uuid: String, exported: Int)
+    @Query(
+        """UPDATE installation_details_bihar
+       SET isExported = 1,
+           installationId = :installationId,
+           applicantId = COALESCE(:customerId, applicantId)
+       WHERE uuid = :uuid"""
+    )
+    suspend fun updateInstallationUploadResult(
+        uuid: String,
+        installationId: String?,
+        customerId: String?
+    )
 
 }

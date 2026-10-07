@@ -29,6 +29,7 @@ import com.pci.dewee_bihar.ui.login.EducationalAttainmentEntity
 import com.pci.dewee_bihar.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee_bihar.ui.login.GP
 import com.pci.dewee_bihar.ui.login.InstallationEntityBihar
+import com.pci.dewee_bihar.ui.login.InstallationUploadResponseBihar
 import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
 import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
@@ -702,15 +703,62 @@ class Repository(
     suspend fun updatePMSuryagharID(uuid: String, approvalId: String) =
         db.getDao().updatePMSuryagharID(uuid, approvalId)
 
+    // ----------------------------------------------------------------------
+    // Installation (Bihar)
+    // ----------------------------------------------------------------------
     suspend fun insertInstallationEntityBihar(intsll: InstallationEntityBihar) =
         db.getDao().insertInstallationEntityBihar(intsll)
+
     suspend fun getInstallationEntityBiharByProfileUuid(profileuuid: String) =
         db.getDao().getInstallationEntityBiharByProfileUuid(profileuuid)
+
     suspend fun getInstallationEntityBiharByUuid(profileuuid: String) =
         db.getDao().getInstallationEntityBiharByUuid(profileuuid)
+
     suspend fun getAllInstallationEntitiesBihar() =
         db.getDao().getAllInstallationEntityBihar()
 
     fun observeInstallationEntitiesBihar(): Flow<List<InstallationEntityBihar>> =
         db.getDao().observeInstallationEntitiesBihar()
+
+    /**
+     * Installation upload. payload.installationImagePath me image Base64 string aati hai
+     * (JeevikaStaffFormViewModel.buildInstallPayload se).
+     */
+    suspend fun uploadInstallationDataBihar(
+        payload: InstallationEntityBihar
+    ): Result<InstallationUploadResponseBihar> {
+        return try {
+            val response = api.uploadInstallationBihar(entity = payload)
+            val body = response.body()
+
+            if (response.isSuccessful && body?.Success == true) {
+                Result.success(body)
+            } else {
+                val reason = body?.Message
+                    ?: "HTTP ${response.code()} ${response.message()}"
+                Result.failure(Exception("Upload failed: $reason"))
+            }
+        } catch (e: Exception) {
+            Log.e("InstallationUpload", "Upload error", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateIsExportedInstallationBihar(uuid: String, exported: Int) =
+        db.getDao().updateIsExportedInstallationBihar(uuid, exported)
+
+    suspend fun getInstallationEntityBiharByUuidUpload(profileuuid: String) =
+        db.getDao().getInstallationEntityBiharByUuidUpload(profileuuid)
+
+    /** Upload success ke baad: isExported = 1, server InstallationId aur CustomerId local row me save. */
+    suspend fun updateInstallationUploadResult(
+        uuid: String,
+        installationId: String?,
+        customerId: String?
+    ) = db.getDao().updateInstallationUploadResult(
+        uuid = uuid,
+        installationId = installationId?.lowercase(),
+        customerId = customerId?.lowercase()
+    )
 }

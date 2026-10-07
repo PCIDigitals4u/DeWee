@@ -866,14 +866,33 @@ class JeevikaStaffFormViewModel(
     fun loadPmRecords() {
         viewModelScope.launch {
             try {
-                _pmRecords.value = repository.getAllPmSuryaGhar().associateBy { it.VerificationId }
+                val zeroGuid = "00000000-0000-0000-0000-000000000000"
+                val allPm = repository.getAllPmSuryaGhar()
+                val result = mutableMapOf<String, PMSuryaGharEntity>()
+
+                for (p in _profiles.value) {
+                    // 1st: VerificationId (= profile.uuid), 2nd: CustomerId (zero GUID ignore)
+                    val match = allPm.firstOrNull { it.VerificationId.equals(p.uuid, ignoreCase = true) }
+                        ?: allPm.firstOrNull {
+                            !p.CustomerId.equals(zeroGuid, ignoreCase = true) &&
+                                    it.CustomerId.equals(p.CustomerId, ignoreCase = true)
+                        }
+
+                    if (match != null) {
+                        result[p.uuid] = match                       // uuid se lookup
+                        if (!p.CustomerId.equals(zeroGuid, ignoreCase = true)) {
+                            result[p.CustomerId] = match             // CustomerId se lookup
+                        }
+                    }
+                }
+                _pmRecords.value = result
             } catch (e: Exception) {
                 _uploadMessage.value = e.message ?: "Failed to load PM Surya Ghar records"
             }
         }
     }
 
-    /** Base64 se "data:...;base64," prefix aur line breaks hatao. */
+    /** File ko Base64 string me badlo (NO_WRAP: line breaks nahi, "data:...;base64," prefix nahi). */
     private suspend fun fileToBase64(path: String?): String = withContext(Dispatchers.IO) {
         if (path.isNullOrBlank()) throw Exception("Document not attached")
         val file = File(path)
@@ -882,6 +901,7 @@ class JeevikaStaffFormViewModel(
         }
         Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
     }
+
     /**
      * Local entity + linked profile se server payload banao.
      * Same PMSuryaGharEntity return hota hai (copy), local DB row nahi badalti.
@@ -921,7 +941,7 @@ class JeevikaStaffFormViewModel(
                         repository.updateIsExportedPmSuryaGhar(uuid, 1)
                         // Server se mila ApprovalId local entity me save karo
                         response.approvalId?.let { approvalId ->
-                            repository.updateApprovalIdPmSuryaGhar(uuid, approvalId,)
+                            repository.updateApprovalIdPmSuryaGhar(uuid, approvalId)
                         }
                         response.pmSuryaGharId?.let { approvalId ->
                             repository.updatePMSuryagharID(uuid, approvalId)
@@ -969,7 +989,8 @@ class JeevikaStaffFormViewModel(
     }
 
     /**
-     * Server payload: image ko base64 me badlo. Local DB row nahi badalti.
+     * Server payload: installation image ko Base64 string me badlo (installationImagePath field me).
+     * Local DB row nahi badalti, sirf copy bhejte hain.
      * applicantId / pmSuryaGharApprovedId save ke time hi real server IDs se bhare ja chuke hain.
      */
     private suspend fun buildInstallPayload(local: InstallationEntityBihar): InstallationEntityBihar =
@@ -979,37 +1000,44 @@ class JeevikaStaffFormViewModel(
             installationImagePath = fileToBase64(local.installationImagePath)
         )
 
-//    fun uploadInstallation(uuid: String) {
-//        if (_uploadingInstallUuids.value.contains(uuid)) return
-//        viewModelScope.launch {
-//            _uploadingInstallUuids.update { it + uuid }
-//            var local: InstallationEntityBihar? = null
-//            try {
-//                local = repository.getInstallationEntityBiharByUuid(uuid)
-//                    ?: throw Exception("No local installation record found")
-//                if (local.isExported == 1) return@launch   // already uploaded
-//
-//                val payload = buildInstallPayload(local)
-//
-//                repository.uploadInstallationDataBihar(payload)
-//                    .onSuccess {
-//                        repository.updateIsExportedInstallationBihar(uuid, 1)
-//                        _uploadMessage.value = "Installation uploaded successfully"
-//                    }
-//                    .onFailure { throw it }
-//            } catch (e: Exception) {
-//                // Poora base64 file me mat likho
-//                local?.let {
-//                    val debug = it.copy(installationImagePath = "path=${it.installationImagePath}")
-//                    saveTextLocally(Gson().toJson(debug), "failed_installation_upload_$uuid.json")
-//                }
-//                _uploadMessage.value = e.message ?: "Installation upload failed"
-//            } finally {
-//                _uploadingInstallUuids.update { it - uuid }
-//                loadInstallRecords()
-//            }
-//        }
-//    }
+    fun uploadInstallation(uuid: String) {
+        if (_uploadingInstallUuids.value.contains(uuid)) return
+        viewModelScope.launch {
+            _uploadingInstallUuids.update { it + uuid }
+            var local: InstallationEntityBihar? = null
+            try {
+                local = repository.getInstallationEntityBiharByUuidUpload(uuid)
+                    ?: throw Exception("No local installation record found")
+                if (local.isExported == 1) return@launch   // already uploaded
+
+                // Image Base64 me convert hokar payload me jayegi
+                val payload = buildInstallPayload(local)
+
+                repository.uploadInstallationDataBihar(payload)
+                    .onSuccess { response ->
+                        // isExported = 1 + server InstallationId + CustomerId, ek hi query me
+                        repository.updateInstallationUploadResult(
+                            uuid = uuid,
+                            installationId = response.InstallationId,
+                            customerId = response.CustomerId
+                        )
+                        _uploadMessage.value = response.Message
+                            ?: "Installation uploaded successfully"
+                    }
+                    .onFailure { throw it }
+            } catch (e: Exception) {
+                // Poora base64 file me mat likho, sirf path (debug ke liye kaafi hai)
+                local?.let {
+                    val debug = it.copy(installationImagePath = "path=${it.installationImagePath}")
+                    saveTextLocally(Gson().toJson(debug), "failed_installation_upload_$uuid.json")
+                }
+                _uploadMessage.value = e.message ?: "Installation upload failed"
+            } finally {
+                _uploadingInstallUuids.update { it - uuid }
+                loadInstallRecords()
+            }
+        }
+    }
 
     /**
      * Plain ViewModelProvider.Factory — no Hilt/Dagger involved.

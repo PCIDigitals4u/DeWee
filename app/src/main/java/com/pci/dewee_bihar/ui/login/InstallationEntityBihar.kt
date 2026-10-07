@@ -25,5 +25,6 @@ data class InstallationEntityBihar(
     val createdBy: String,
     val isVersion: String,
     val sysDate: String,                          // yyyy-MM-dd'T'HH:mm:ss
-    val isExported: Int                           // 0 = pending, 1 = uploaded
+    val isExported: Int  ,
+    val installationId: String? = null// 0 = pending, 1 = uploaded
 )

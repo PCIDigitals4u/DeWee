@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,10 +42,13 @@ import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_ADVANCE
 import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_BRAND
 import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_CAPACITY
+import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_DATE
 import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_DUES
 import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_DURATION
 import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_EMI
 import com.pci.dewee_bihar.ui.login.InstallationFormViewModel.Companion.KEY_IMAGE
+import java.util.Calendar
+import java.util.TimeZone
 
 private val Teal = Color(0xFF0F6B5C)
 private val PaperBg = Color(0xFFF6F4EF)
@@ -75,6 +80,7 @@ fun InstallationFormScreenBihar(
     )
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         viewModel.onImagePicked(uri)
@@ -91,6 +97,52 @@ fun InstallationFormScreenBihar(
         if (state.saveSuccess) {
             Toast.makeText(context, "Installation details saved", Toast.LENGTH_SHORT).show()
             onBack()
+        }
+    }
+
+    // ---------------- Date picker dialog (max = today) ----------------
+    if (showDatePicker) {
+        // DatePicker UTC millis use karta hai, isliye aaj ki local date ko UTC midnight me convert karte hain
+        val todayUtcMillis = remember {
+            val local = Calendar.getInstance()
+            Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                clear()
+                set(
+                    local.get(Calendar.YEAR),
+                    local.get(Calendar.MONTH),
+                    local.get(Calendar.DAY_OF_MONTH)
+                )
+            }.timeInMillis
+        }
+        val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
+
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = todayUtcMillis,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis <= todayUtcMillis
+
+                override fun isSelectableYear(year: Int): Boolean = year <= currentYear
+            }
+        )
+
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        viewModel.onDateSelected(millis)
+                    }
+                    showDatePicker = false
+                }) { Text("OK", color = Teal, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel", color = SubInkText)
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 
@@ -143,21 +195,35 @@ fun InstallationFormScreenBihar(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                FieldBlock(label = "Date of Installation", required = true) {
-                    OutlinedTextField(
-                        value = state.dateOfInstallation,
-                        onValueChange = {},
-                        readOnly = true,
-                        enabled = false,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            disabledContainerColor = Color(0xFFEFEDE6),
-                            disabledTextColor = InkText,
-                            disabledBorderColor = HairlineGrey
+                FieldBlock(label = "Date of Installation", required = true, error = state.errors[KEY_DATE]) {
+                    // Disabled TextField click nahi leta, isliye Box par clickable lagaya hai
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showDatePicker = true }
+                    ) {
+                        OutlinedTextField(
+                            value = state.dateOfInstallation,
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = false,
+                            singleLine = true,
+                            placeholder = { Text("dd-MMM-yyyy", fontSize = 13.sp, color = MutedText) },
+                            trailingIcon = {
+                                Icon(Icons.Filled.DateRange, contentDescription = "Pick date", tint = Teal)
+                            },
+                            isError = state.errors.containsKey(KEY_DATE),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                disabledContainerColor = CardBg,
+                                disabledTextColor = InkText,
+                                disabledBorderColor = if (state.errors.containsKey(KEY_DATE)) DangerRed else HairlineGrey,
+                                disabledPlaceholderColor = MutedText,
+                                disabledTrailingIconColor = Teal
+                            )
                         )
-                    )
+                    }
                 }
 
                 FieldBlock(label = "Brand Name", required = true, error = state.errors[KEY_BRAND]) {
@@ -176,7 +242,8 @@ fun InstallationFormScreenBihar(
                         placeholder = "0.00",
                         keyboardType = KeyboardType.Decimal,
                         suffix = "kW",
-                        isError = state.errors.containsKey(KEY_CAPACITY)
+                        isError = state.errors.containsKey(KEY_CAPACITY),
+
                     )
                 }
 
@@ -202,11 +269,16 @@ fun InstallationFormScreenBihar(
                     )
                 }
 
-                FieldBlock(label = "Repayment Duration", error = state.errors[KEY_DURATION]) {
+                // Sirf digits, max 3 length
+                FieldBlock(label = "Repayment Duration in month", error = state.errors[KEY_DURATION]) {
                     AppTextField(
                         value = state.repaymentDuration,
-                        onChange = viewModel::onDurationChange,
-                        placeholder = "e.g. 12 months",
+                        onChange = { input ->
+                            viewModel.onDurationChange(input.filter { it.isDigit() }.take(3))
+                        },
+                        placeholder = "e.g. 12",
+                        keyboardType = KeyboardType.Number,
+                        suffix = "months",
                         isError = state.errors.containsKey(KEY_DURATION)
                     )
                 }

@@ -20,17 +20,19 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.math.BigDecimal
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 data class InstallationFormState(
-    val dateOfInstallation: String = "",     // display: dd-MMM-yyyy (read-only)
+    val dateOfInstallation: String = "",     // display: dd-MMM-yyyy (date picker se set hota hai)
     val brandName: String = "",
     val totalCapacity: String = "",
     val advancePayment: String = "",
     val duesAmount: String = "",
-    val repaymentDuration: String = "",
+    val repaymentDuration: String = "",      // months, sirf digits, max 3
     val emiAmount: String = "",
     val imagePath: String? = null,           // app ke private folder me copy ki hui image
     val imageName: String? = null,
@@ -48,6 +50,7 @@ class InstallationFormViewModel(
 ) : AndroidViewModel(application) {
 
     companion object {
+        const val KEY_DATE = "date"
         const val KEY_BRAND = "brand"
         const val KEY_CAPACITY = "capacity"
         const val KEY_ADVANCE = "advance"
@@ -93,10 +96,11 @@ class InstallationFormViewModel(
                     dateOfInstallation = runCatching { DISPLAY_DATE.format(ISO_DATE.parse(e.installationDate)!!) }
                         .getOrDefault(it.dateOfInstallation),
                     brandName = e.brandName,
-                    totalCapacity = e.totalInstalledCapacity.toInput(),
+                    totalCapacity = e.totalInstalledCapacity.toInput().take(3),
                     advancePayment = e.advancePayment.toInput(),
                     duesAmount = e.duesAmount.toInput(),
-                    repaymentDuration = e.repaymentDuration,
+                    // purana data "12 months" jaisa ho sakta hai, isliye sirf digits rakhte hain
+                    repaymentDuration = e.repaymentDuration.filter { c -> c.isDigit() }.take(3),
                     emiAmount = e.emiAmount.toInput(),
                     imagePath = e.installationImagePath.takeIf { p -> File(p).exists() },
                     imageName = File(e.installationImagePath).name
@@ -106,14 +110,44 @@ class InstallationFormViewModel(
     }
 
     // ---------------------------------------------------------------
+    // Date picker: DatePicker UTC midnight millis deta hai
+    // ---------------------------------------------------------------
+    fun onDateSelected(utcMillis: Long) {
+        // UTC se y/m/d nikal ke local date banate hain, taaki timezone se din aage-peeche na ho
+        val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
+        val picked = Calendar.getInstance().apply {
+            clear()
+            set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
+        }.time
+
+        if (picked.after(endOfToday())) {
+            _state.update { it.copy(errors = it.errors + (KEY_DATE to "Future date is not allowed")) }
+            return
+        }
+
+        installDateIso = ISO_DATE.format(picked)
+        _state.update {
+            it.copy(dateOfInstallation = DISPLAY_DATE.format(picked), errors = it.errors - KEY_DATE)
+        }
+    }
+
+    private fun endOfToday(): Date = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 23)
+        set(Calendar.MINUTE, 59)
+        set(Calendar.SECOND, 59)
+        set(Calendar.MILLISECOND, 999)
+    }.time
+
+    // ---------------------------------------------------------------
     // Field updates (type karte hi us field ka error hat jata hai)
     // ---------------------------------------------------------------
     fun onBrandChange(v: String) = _state.update {
         it.copy(brandName = v.take(50), errors = it.errors - KEY_BRAND)
     }
 
+    /** Decimal allowed, total max 3 characters (jaise 5, 10, 5.5, 99). */
     fun onCapacityChange(v: String) = _state.update {
-        it.copy(totalCapacity = v.sanitizeDecimal(), errors = it.errors - KEY_CAPACITY)
+        it.copy(totalCapacity = v.sanitizeDecimal().take(3), errors = it.errors - KEY_CAPACITY)
     }
 
     fun onAdvanceChange(v: String) = _state.update {
@@ -124,8 +158,12 @@ class InstallationFormViewModel(
         it.copy(duesAmount = v.sanitizeDecimal(), errors = it.errors - KEY_DUES)
     }
 
+    /** Sirf digits, max 3 length (months). */
     fun onDurationChange(v: String) = _state.update {
-        it.copy(repaymentDuration = v.take(30), errors = it.errors - KEY_DURATION)
+        it.copy(
+            repaymentDuration = v.filter { c -> c.isDigit() }.take(3),
+            errors = it.errors - KEY_DURATION
+        )
     }
 
     fun onEmiChange(v: String) = _state.update {
@@ -193,6 +231,13 @@ class InstallationFormViewModel(
     private fun validate(s: InstallationFormState): Map<String, String> {
         val e = linkedMapOf<String, String>()
 
+        // Date: required aur aaj se aage ki nahi
+        val parsedDate = runCatching { ISO_DATE.parse(installDateIso) }.getOrNull()
+        when {
+            s.dateOfInstallation.isBlank() || parsedDate == null -> e[KEY_DATE] = "Date of Installation is required"
+            parsedDate.after(endOfToday()) -> e[KEY_DATE] = "Future date is not allowed"
+        }
+
         when {
             s.brandName.isBlank() -> e[KEY_BRAND] = "Brand Name is required"
             s.brandName.trim().length < 2 -> e[KEY_BRAND] = "Brand Name is too short"
@@ -211,6 +256,11 @@ class InstallationFormViewModel(
         if (s.emiAmount.isNotBlank() && s.emiAmount.toDoubleOrNull() == null)
             e[KEY_EMI] = "Enter a valid amount"
 
+        // Duration: bhari ho to 1-999 months
+        if (s.repaymentDuration.isNotBlank()) {
+            val months = s.repaymentDuration.toIntOrNull()
+            if (months == null || months <= 0) e[KEY_DURATION] = "Enter duration in months (1-999)"
+        }
         // EMI bhari hai to duration zaroori
         if ((s.emiAmount.toDoubleOrNull() ?: 0.0) > 0.0 && s.repaymentDuration.isBlank())
             e[KEY_DURATION] = "Repayment Duration is required when EMI is entered"

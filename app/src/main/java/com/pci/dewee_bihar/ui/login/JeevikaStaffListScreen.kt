@@ -284,7 +284,7 @@ fun JeevikaStaffListScreen(
                                         }
                                     },
                                     onInstallUploadClick = {
-//                                        installRecord?.let { viewModel.uploadInstallation(it.uuid) }
+                                        installRecord?.let { viewModel.uploadInstallation(it.uuid) }
                                     }
                                 )
                             }

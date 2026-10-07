@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -152,9 +153,30 @@ class CustomerProfileViewModel(
      * Room Flow, so the list card updates by itself after save / upload.
      */
     val suryaGharByVerificationId: StateFlow<Map<String, PMSuryaGharEntity>> =
-        repository.observePMSuryaGharCustomers()
-            .map { list -> list.associateBy { it.uuid } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        combine(repository.observePMSuryaGharCustomers(), _profiles) { pmList, profiles ->
+            val zeroGuid = "00000000-0000-0000-0000-000000000000"
+            val result = mutableMapOf<String, PMSuryaGharEntity>()
+
+            // Fallback: PM row ki apni uuid se bhi lookup chale (purana behaviour)
+            pmList.forEach { result[it.uuid] = it }
+
+            for (p in profiles) {
+                // 1st: VerificationId (= profile.uuid), 2nd: CustomerId (zero GUID ignore)
+                val match = pmList.firstOrNull { it.VerificationId.equals(p.uuid, ignoreCase = true) }
+                    ?: pmList.firstOrNull {
+                        !p.CustomerId.equals(zeroGuid, ignoreCase = true) &&
+                                it.CustomerId.equals(p.CustomerId, ignoreCase = true)
+                    }
+
+                if (match != null) {
+                    result[p.uuid] = match                          // profile.uuid se lookup
+                    if (!p.CustomerId.equals(zeroGuid, ignoreCase = true)) {
+                        result[p.CustomerId] = match                // profile.CustomerId se lookup
+                    }
+                }
+            }
+            result.toMap()
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _uploadingSuryaGharUuids = MutableStateFlow<Set<String>>(emptySet())
     val uploadingSuryaGharUuids: StateFlow<Set<String>> = _uploadingSuryaGharUuids.asStateFlow()
@@ -278,10 +300,11 @@ class CustomerProfileViewModel(
     val uploadingInstallationUuids: StateFlow<Set<String>> = _uploadingInstallationUuids.asStateFlow()
 
     /**
-     * Uploads one saved installation record. Image Base64 (NO_WRAP) me convert hokar jaati hai;
-     * success par isExported = 1 (list me Edit hide ho jata hai).
+     * Uploads one saved installation record. Image Base64 (NO_WRAP) me convert hokar jaati hai.
+     * Success par ek hi query me: isExported = 1 + server InstallationId + CustomerId save hota hai
+     * (list me Edit hide ho jata hai).
      */
-    /*fun uploadInstallation(uuid: String) {
+    fun uploadInstallation(uuid: String) {
         if (_uploadingInstallationUuids.value.contains(uuid)) return
 
         viewModelScope.launch {
@@ -290,7 +313,7 @@ class CustomerProfileViewModel(
             var record: InstallationEntityBihar? = null
 
             try {
-                record = repository.getInstallationEntityBiharByUuid(uuid)
+                record = repository.getInstallationEntityBiharByUuidUpload(uuid)
                     ?: throw Exception("No local installation record found")
 
                 if (record.isExported == 1) return@launch   // already uploaded
@@ -303,9 +326,16 @@ class CustomerProfileViewModel(
                 )
 
                 repository.uploadInstallationDataBihar(payload)
-                    .onSuccess {
-                        repository.updateIsExportedInstallationBihar(uuid, 1)
-                        _uploadEvent.value = UploadEvent.Success("Installation uploaded successfully")
+                    .onSuccess { response ->
+                        // isExported = 1 + InstallationId + CustomerId, ek hi query me
+                        repository.updateInstallationUploadResult(
+                            uuid = uuid,
+                            installationId = response.InstallationId,
+                            customerId = response.CustomerId
+                        )
+                        _uploadEvent.value = UploadEvent.Success(
+                            response.Message ?: "Installation uploaded successfully"
+                        )
                     }
                     .onFailure { throw it }
 
@@ -320,7 +350,7 @@ class CustomerProfileViewModel(
                 _uploadingInstallationUuids.update { it - uuid }
             }
         }
-    }*/
+    }
 
     // =========================================================================
 

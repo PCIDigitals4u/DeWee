@@ -8,6 +8,8 @@ import com.pci.dewee_bihar.ui.gp.AddGpRoomTable
 import com.pci.dewee_bihar.ui.login.BeneficiaryModelResponse
 import com.pci.dewee_bihar.ui.login.CustomerProfileApiRequest
 import com.pci.dewee_bihar.ui.login.CustomerProfileApiResponse
+import com.pci.dewee_bihar.ui.login.InstallationEntityBihar
+import com.pci.dewee_bihar.ui.login.InstallationUploadResponseBihar
 import com.pci.dewee_bihar.utill.AppConstant
 import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
@@ -123,6 +125,11 @@ interface MyApi {
         @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
         @Body entity: PMSuryaGharEntity
     ): Response<PMSuryaGharUploadResponse>
+    @POST("APIBRState/PostDataInstallationBR")
+    suspend fun uploadInstallationBihar(
+        @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
+        @Body entity: InstallationEntityBihar
+    ): Response<InstallationUploadResponseBihar>
 
     companion object {
         operator fun invoke(
