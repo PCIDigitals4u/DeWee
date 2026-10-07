@@ -28,6 +28,7 @@ import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiRoomEntity
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiWithLocation
+import kotlinx.coroutines.flow.Flow
 
 
 @Dao
@@ -474,4 +475,7 @@ SELECT
     suspend fun getAllInstallationEntityBihar(): List<InstallationEntityBihar>
     @Query("SELECT * FROM installation_details_bihar where uuid=:uuid ")
     suspend fun getInstallationEntityBiharByUuid(uuid: String): List<InstallationEntityBihar>
+    @Query("SELECT * FROM installation_details_bihar")
+    fun observeInstallationEntitiesBihar(): Flow<List<InstallationEntityBihar>>
+
 }

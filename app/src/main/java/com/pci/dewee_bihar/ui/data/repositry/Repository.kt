@@ -43,6 +43,7 @@ import com.pci.dewee_bihar.ui.solar.SolarResponseObject
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiRoomEntity
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiWithLocation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -710,5 +711,6 @@ class Repository(
     suspend fun getAllInstallationEntitiesBihar() =
         db.getDao().getAllInstallationEntityBihar()
 
-
+    fun observeInstallationEntitiesBihar(): Flow<List<InstallationEntityBihar>> =
+        db.getDao().observeInstallationEntitiesBihar()
 }

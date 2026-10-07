@@ -258,6 +258,71 @@ class CustomerProfileViewModel(
     }
 
     // =========================================================================
+    // Installation
+    // =========================================================================
+
+    /**
+     * Saved installation records keyed by profileUuid (CustomerProfileEntity.uuid).
+     * Room Flow, so save / upload ke baad card apne aap 2 tab me badal jata hai.
+     *
+     * Repository / DAO me add karo:
+     *   @Query("SELECT * FROM installation_details_bihar")
+     *   fun observeInstallationEntitiesBihar(): Flow<List<InstallationEntityBihar>>
+     */
+    val installationByProfileUuid: StateFlow<Map<String, InstallationEntityBihar>> =
+        repository.observeInstallationEntitiesBihar()
+            .map { list -> list.associateBy { it.profileUuid } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val _uploadingInstallationUuids = MutableStateFlow<Set<String>>(emptySet())
+    val uploadingInstallationUuids: StateFlow<Set<String>> = _uploadingInstallationUuids.asStateFlow()
+
+    /**
+     * Uploads one saved installation record. Image Base64 (NO_WRAP) me convert hokar jaati hai;
+     * success par isExported = 1 (list me Edit hide ho jata hai).
+     */
+    /*fun uploadInstallation(uuid: String) {
+        if (_uploadingInstallationUuids.value.contains(uuid)) return
+
+        viewModelScope.launch {
+            _uploadingInstallationUuids.update { it + uuid }
+
+            var record: InstallationEntityBihar? = null
+
+            try {
+                record = repository.getInstallationEntityBiharByUuid(uuid)
+                    ?: throw Exception("No local installation record found")
+
+                if (record.isExported == 1) return@launch   // already uploaded
+
+                // Local DB row nahi badalti, sirf payload copy me base64 image jati hai
+                val payload = record.copy(
+                    applicantId = record.applicantId.lowercase(),
+                    pmSuryaGharApprovedId = record.pmSuryaGharApprovedId.lowercase(),
+                    installationImagePath = fileToBase64(record.installationImagePath)
+                )
+
+                repository.uploadInstallationDataBihar(payload)
+                    .onSuccess {
+                        repository.updateIsExportedInstallationBihar(uuid, 1)
+                        _uploadEvent.value = UploadEvent.Success("Installation uploaded successfully")
+                    }
+                    .onFailure { throw it }
+
+            } catch (e: Exception) {
+                // Poora base64 file me mat likho, sirf image ka path
+                record?.let {
+                    val debug = it.copy(installationImagePath = "path=${it.installationImagePath}")
+                    saveTextLocally(Gson().toJson(debug), "failed_installation_upload_$uuid.json")
+                }
+                _uploadEvent.value = UploadEvent.Failure(e.message ?: "Installation upload failed")
+            } finally {
+                _uploadingInstallationUuids.update { it - uuid }
+            }
+        }
+    }*/
+
+    // =========================================================================
 
     fun loadProfiles(programBFYId: Int) {
         viewModelScope.launch {
