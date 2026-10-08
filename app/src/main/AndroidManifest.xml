@@ -77,6 +77,7 @@
         <activity android:name="com.pci.dewee_bihar.ui.login.JeevikaProfileActivity" />
         <activity android:name="com.pci.dewee_bihar.ui.login.FormComposeActivity" />
         <activity android:name="com.pci.dewee_bihar.ui.refral.AddReffralFormCompose" />
+        <activity android:name="com.pci.dewee_bihar.ui.login.TblBeneficiaryActivityCompose" />
 
 
         <provider
