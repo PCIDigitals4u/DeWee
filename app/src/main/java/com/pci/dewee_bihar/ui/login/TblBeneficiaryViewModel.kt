@@ -141,7 +141,8 @@ class TblBeneficiaryViewModel(
     }
 
     fun uploadImage(b: TblBeneficiary) {
-        if (b.isExported == 0) {
+        if (_progress.value != null) return                 // double tap par dobara upload na ho
+        if ((b.isExported ?: 0) == 0) {
             toast("Please upload data first")
             return
         }
@@ -163,15 +164,16 @@ class TblBeneficiaryViewModel(
                     toast("Failed to encode image!")
                     return@launch
                 }
+                Log.d("IMG_UPLOAD", "uuid=${b.uuid} path=$photoPath base64Length=${imageBase64.length}")
 
                 val response = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.uploadEnterpriseImage(
                         ImageUploadModel(versionName(), imageBase64, b.uuid!!, "png")
                     ).execute()
                 }
-                saveTextLocally(
-                    imageBase64,
-                    "beneficiary_data_image_${b.PrimaryMobileNo}_${b.uuid}.json"
+                Log.d(
+                    "IMG_UPLOAD",
+                    "http=${response.code()} body=${Gson().toJson(response.body())} error=${response.errorBody()?.string()}"
                 )
 
                 if (response.isSuccessful) {
@@ -186,15 +188,35 @@ class TblBeneficiaryViewModel(
                         toast(body?.Table?.firstOrNull()?.msg ?: "Image upload failed!")
                     }
                 } else {
-                    toast("Image upload failed!")
+                    toast("Image upload failed! (${response.code()})")
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {                         // OutOfMemoryError bhi pakdega
+                Log.e("IMG_UPLOAD", "failed", e)
                 toast("Error: ${e.message}")
             } finally {
                 _progress.value = null
             }
         }
     }
+
+    private suspend fun fetchImageFromSDCard(imageName: String): String =
+        withContext(Dispatchers.IO) {
+            val imagesDir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            val imgFile = File(imagesDir, imageName)
+            if (!imgFile.exists() || imgFile.length() == 0L) {
+                Log.e("IMG_UPLOAD", "Image file missing or empty: ${imgFile.absolutePath}")
+                return@withContext ""
+            }
+
+            val compressed = Compressor.compress(app, imgFile) {
+                quality(30)
+                size(524_288) // max 512 KB
+            }
+            if (!compressed.exists() || compressed.length() == 0L) return@withContext ""
+
+            // Dobara bitmap decode/compress nahi, bani hui file ke bytes seedha; NO_WRAP = koi newline nahi
+            Base64.encodeToString(compressed.readBytes(), Base64.NO_WRAP)
+        }
 
     fun delete(b: TblBeneficiary) {
         viewModelScope.launch {
@@ -209,21 +231,21 @@ class TblBeneficiaryViewModel(
     }
 
     // ── helpers ──────────────────────────────────────────────
-    private suspend fun fetchImageFromSDCard(imageName: String): String =
-        withContext(Dispatchers.IO) {
-            val imagesDir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-            val imgFile = File("$imagesDir/$imageName")
-            val compressed = Compressor.compress(app, imgFile) {
-                quality(30)
-                size(524_288) // max 512 KB
-            }
-            if (!compressed.exists()) return@withContext ""
-            val bitmap: Bitmap = BitmapFactory.decodeFile(compressed.absolutePath)
-                ?: return@withContext ""
-            val out = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, out)
-            Base64.encodeToString(out.toByteArray(), Base64.DEFAULT)
-        }
+//    private suspend fun fetchImageFromSDCard(imageName: String): String =
+//        withContext(Dispatchers.IO) {
+//            val imagesDir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+//            val imgFile = File("$imagesDir/$imageName")
+//            val compressed = Compressor.compress(app, imgFile) {
+//                quality(30)
+//                size(524_288) // max 512 KB
+//            }
+//            if (!compressed.exists()) return@withContext ""
+//            val bitmap: Bitmap = BitmapFactory.decodeFile(compressed.absolutePath)
+//                ?: return@withContext ""
+//            val out = ByteArrayOutputStream()
+//            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, out)
+//            Base64.encodeToString(out.toByteArray(), Base64.DEFAULT)
+//        }
 
     private fun versionName(): String = try {
         app.packageManager.getPackageInfo(app.packageName, 0).versionName.toString()
