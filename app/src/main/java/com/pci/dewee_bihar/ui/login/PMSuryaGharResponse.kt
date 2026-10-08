@@ -43,7 +43,7 @@ data class PMSuryaGharResponse(
  */
 fun String?.toYesNoBoolean(): Boolean {
     return when (this?.trim()?.lowercase()) {
-        "Yes", "y", "true", "1", "approved" -> true
+        "yes", "y", "true", "1", "approved" -> true
         else -> false
     }
 }

@@ -590,6 +590,8 @@ class LoginActivity : AppCompatActivity() {
                                     responses.toPMSuryaGharEntities()
                                 )
                             }
+                        val installations = authResponse.InstallationCapacityBR.orEmpty().toInstallationEntitiesBihar()
+                        repository.insertAllInstalltionBihar(installations)
 
                         Prefs.putString("username", username)
                         Prefs.putString("password", password)

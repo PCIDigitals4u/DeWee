@@ -494,5 +494,7 @@ SELECT
         installationId: String?,
         customerId: String?
     )
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllInstallBihar(list: List<InstallationEntityBihar>)
 
 }

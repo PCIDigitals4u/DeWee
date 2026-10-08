@@ -761,4 +761,8 @@ class Repository(
         installationId = installationId?.lowercase(),
         customerId = customerId?.lowercase()
     )
+
+    suspend fun insertAllInstalltionBihar(list: List<InstallationEntityBihar>) {
+        db.getDao().insertAllInstallBihar(list)
+    }
 }

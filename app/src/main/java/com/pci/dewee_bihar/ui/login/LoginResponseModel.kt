@@ -33,5 +33,6 @@ data class LoginResponseModel(
     val mstTypeofSolarServices: List<SolarServiceEntity>?=null,
     val CustomerProfile: List<CustomerProfileResponse>?=null,
     val PMSuryaGhar: List<PMSuryaGharResponse>?=null,
+    val InstallationCapacityBR: List<InstallationCapacityBRResponse>? = null,
     val Message: String? = null,
 )
