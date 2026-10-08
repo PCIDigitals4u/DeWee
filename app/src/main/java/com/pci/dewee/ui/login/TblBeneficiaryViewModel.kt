@@ -55,6 +55,11 @@ class TblBeneficiaryViewModel(
     private val repository: Repository
 ) : AndroidViewModel(app) {
 
+    companion object {
+        // Image max size: 1 MB se niche (1 MB = 1,048,576 bytes; thoda margin rakha hai)
+        private const val MAX_IMAGE_BYTES = 1_000_000L
+    }
+
     private val _events = Channel<BeneficiaryEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
@@ -208,11 +213,14 @@ class TblBeneficiaryViewModel(
                 return@withContext ""
             }
 
+            // Pehle quality 80 par compress, phir size constraint quality
+            // ghata-ghata kar file ko 1 MB se niche le aata hai
             val compressed = Compressor.compress(app, imgFile) {
-                quality(30)
-                size(524_288) // max 512 KB
+                quality(80)
+                size(MAX_IMAGE_BYTES)
             }
             if (!compressed.exists() || compressed.length() == 0L) return@withContext ""
+            Log.d("IMG_UPLOAD", "original=${imgFile.length()} bytes, compressed=${compressed.length()} bytes")
 
             // Dobara bitmap decode/compress nahi, bani hui file ke bytes seedha; NO_WRAP = koi newline nahi
             Base64.encodeToString(compressed.readBytes(), Base64.NO_WRAP)

@@ -225,7 +225,7 @@ private fun BeneficiaryCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
-            // ── Header: name + status ──
+            // ── Header: name (left) + More Info & status (right) ──
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -239,11 +239,25 @@ private fun BeneficiaryCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Pill(
-                    text = b.IsAppovedEnterpriseCategoryText ?: "Pending",
-                    fg = statusFg,
-                    bg = statusBg
-                )
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Button(
+                        onClick = onMoreInfo,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        modifier = Modifier.height(30.dp)
+                    ) {
+                        Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("More Info", fontSize = 12.sp)
+                    }
+                    /*Pill(
+                        text = b.IsAppovedEnterpriseCategoryText ?: "Pending",
+                        fg = statusFg,
+                        bg = statusBg
+                    )*/
+                }
             }
 
             if (b.ReferralId != null && b.ReferralId != 0) {
@@ -362,9 +376,8 @@ private fun BeneficiaryCard(
                 )
             }
 
-            // ── Actions (visibility rules purane adapter jaisi) ──
-            val showActions = dataPending || imagePending || (dataExported && imageExported)
-            if (showActions) {
+            // ── Pending upload buttons ──
+            if (dataPending || imagePending) {
                 Separator()
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -383,34 +396,31 @@ private fun BeneficiaryCard(
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) { Text("Upload Image") }
                     }
-                    if (dataPending) {
-                        OutlinedButton(
-                            onClick = onEdit,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Edit")
-                        }
-                        OutlinedButton(
-                            onClick = { showDeleteConfirm = true },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Red),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Delete")
-                        }
+                }
+            }
+
+            // ── Edit / Delete (sirf data pending me) ──
+            if (dataPending) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onEdit,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Edit")
                     }
-                    if (dataExported && imageExported) {
-                        Button(
-                            onClick = onMoreInfo,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Icon(Icons.Default.Info, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("More Info")
-                        }
+                    OutlinedButton(
+                        onClick = { showDeleteConfirm = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Red),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Delete")
                     }
                 }
             }
