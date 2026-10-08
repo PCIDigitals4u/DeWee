@@ -30,6 +30,7 @@ import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.gp.GPAddActivity
 
 import com.pci.dewee.ui.login.TblBeneficiaryActivity
+import com.pci.dewee.ui.login.TblBeneficiaryActivityCompose
 import com.pci.dewee.ui.refral.ReffralListActivity
 import com.pci.dewee.ui.solar.SolarListActivity
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity
@@ -88,7 +89,9 @@ class DashboardActivity : AppCompatActivity() {
 
         }
         binding.cardAddBeneficiary.setOnClickListener {
-            val intent = Intent(this, TblBeneficiaryActivity::class.java)
+           /* val intent = Intent(this, TblBeneficiaryActivity::class.java)
+            startActivity(intent)*/
+            val intent = Intent(this, TblBeneficiaryActivityCompose::class.java)
             startActivity(intent)
             /* val intent = Intent(this, CustomerProfileActivity::class.java)
              startActivity(intent)*/

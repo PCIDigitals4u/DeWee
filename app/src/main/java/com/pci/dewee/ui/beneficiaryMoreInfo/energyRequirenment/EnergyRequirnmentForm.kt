@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputFilter
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
@@ -280,17 +281,41 @@ class EnergyRequirnmentForm : AppCompatActivity() {
     }
 
     private fun setupCapacityProposedWatcher() {
+
+        // Maximum 2 digits before decimal and 2 digits after decimal
+        binding.editCapacityProposed.filters = arrayOf(
+            InputFilter { source, start, end, dest, dstart, dend ->
+
+                val newValue = StringBuilder(dest).apply {
+                    replace(dstart, dend, source.subSequence(start, end).toString())
+                }.toString()
+
+                if (newValue.isEmpty() || newValue.matches(Regex("^\\d{0,2}(\\.\\d{0,2})?$"))) {
+                    null
+                } else {
+                    ""
+                }
+            }
+        )
+
         binding.editCapacityProposed.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
+
                 // Show or hide spinner based on whether capacity proposed is filled
                 binding.spinnerPurchaseMode.visibility =
                     if (!s.isNullOrBlank()) View.VISIBLE else View.GONE
+
                 binding.sppnerpurchedlabel.visibility =
                     if (!s.isNullOrBlank()) View.VISIBLE else View.GONE
             }
 
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun beforeTextChanged(
+                s: CharSequence?, start: Int, count: Int, after: Int
+            ) {}
+
+            override fun onTextChanged(
+                s: CharSequence?, start: Int, before: Int, count: Int
+            ) {}
         })
     }
 

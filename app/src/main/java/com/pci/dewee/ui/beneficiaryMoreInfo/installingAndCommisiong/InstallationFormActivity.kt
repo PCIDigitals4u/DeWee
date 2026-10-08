@@ -22,6 +22,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.text.InputFilter
 import android.util.Base64
 import android.util.Log
 import android.view.Gravity
@@ -710,8 +711,27 @@ class InstallationFormActivity : AppCompatActivity() {
         binding.editMaintenanceDue.isEnabled = false
         binding.editMaintenanceDue.isFocusable = false
         binding.editMaintenanceDue.isClickable = false
+        setupCapacityInstalledWatcher()
     }
+    private fun setupCapacityInstalledWatcher() {
 
+        binding.editCapacityInstalled.filters = arrayOf(
+            InputFilter { source, start, end, dest, dstart, dend ->
+
+                val newValue = StringBuilder(dest).apply {
+                    replace(dstart, dend, source.subSequence(start, end).toString())
+                }.toString()
+
+                if (newValue.isEmpty() ||
+                    newValue.matches(Regex("^\\d{0,2}(\\.\\d{0,2})?$"))
+                ) {
+                    null
+                } else {
+                    ""
+                }
+            }
+        )
+    }
     private suspend fun getFormattedAddress(
         context: Context,
         latitude: Double,
