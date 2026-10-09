@@ -354,9 +354,8 @@ class LoginActivity : AppCompatActivity() {
                         if (!authResponse.BFYD.isNullOrEmpty()) {
 
                             authResponse.BFYD.forEach {
-
                                 it.isExported = 1
-                                it.isExportedImage = 1
+                                it.isExportedImage = if (it.EnterpriseImgPath.isNullOrBlank()) 0 else 1
                             }
 
                             repository.saveBeneficaryMaster(

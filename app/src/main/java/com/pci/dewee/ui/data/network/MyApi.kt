@@ -91,8 +91,6 @@ interface MyApi {
         @Query("Langauge") language: String
     ): Response<BeneficiaryModelResponse>
 
-
-
     companion object {
         operator fun invoke(
             networkConnectionInterceptor: NetworkConnectionInterceptor

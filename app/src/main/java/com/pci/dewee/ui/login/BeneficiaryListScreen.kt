@@ -1,6 +1,7 @@
 package com.pci.dewee.ui.login
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -101,11 +102,26 @@ fun BeneficiaryListScreen(
     val context = LocalContext.current
     val progress by viewModel.progress.collectAsState()
 
+    // Image upload fail hone par Retry popup
+    var failedImage by remember { mutableStateOf<BeneficiaryEvent.ImageUploadFailed?>(null) }
+
+    // Image phone me nahi mili (jaise uninstall ke baad): file manager se select karwane ka popup
+    var missingFor by remember { mutableStateOf<TblBeneficiary?>(null) }   // popup dikhane ke liye
+    var pickFor by remember { mutableStateOf<TblBeneficiary?>(null) }      // picker ke baad kiske liye upload
+
+    val imagePicker = rememberLauncherForActivityResult(OpenImageDocument()) { uri ->
+        val b = pickFor
+        if (uri != null && b != null) viewModel.importImageAndUpload(b, uri)
+        pickFor = null
+    }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
                 is BeneficiaryEvent.ShowToast ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                is BeneficiaryEvent.ImageUploadFailed -> failedImage = event
+                is BeneficiaryEvent.ImageMissing -> missingFor = event.beneficiary
                 BeneficiaryEvent.Reload -> onReload()
             }
         }
@@ -158,6 +174,43 @@ fun BeneficiaryListScreen(
                 }
             }
         }
+    }
+
+    // Image upload fail / EnterpriseImgPath null: dobara upload ka option
+    failedImage?.let { failed ->
+        AlertDialog(
+            onDismissRequest = { failedImage = null },
+            title = { Text("Image upload failed") },
+            text = { Text("${failed.reason}\n\nDo you want to upload the image again?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    failedImage = null
+                    viewModel.uploadImage(failed.beneficiary)
+                }) { Text("Retry") }
+            },
+            dismissButton = {
+                TextButton(onClick = { failedImage = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Image nahi mili: file manager (Pictures > DeweeImages) se select karo
+    missingFor?.let { b ->
+        AlertDialog(
+            onDismissRequest = { missingFor = null },
+            title = { Text("Image not found") },
+            text = { Text("Select the image from file manager (Pictures > DeweeImages).") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickFor = b
+                    missingFor = null
+                    imagePicker.launch(arrayOf("image/*"))
+                }) { Text("Select Image") }
+            },
+            dismissButton = {
+                TextButton(onClick = { missingFor = null }) { Text("Cancel") }
+            }
+        )
     }
 }
 
@@ -225,7 +278,7 @@ private fun BeneficiaryCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
-            // ── Header: name (left) + More Info & status (right) ──
+            // ── Header: name (left) + More Info (right, sirf image upload hone ke baad) ──
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -239,10 +292,7 @@ private fun BeneficiaryCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                if (dataExported && imageExported) {
                     Button(
                         onClick = onMoreInfo,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
@@ -252,11 +302,6 @@ private fun BeneficiaryCard(
                         Spacer(Modifier.width(4.dp))
                         Text("More Info", fontSize = 12.sp)
                     }
-                    /*Pill(
-                        text = b.IsAppovedEnterpriseCategoryText ?: "Pending",
-                        fg = statusFg,
-                        bg = statusBg
-                    )*/
                 }
             }
 
@@ -377,6 +422,7 @@ private fun BeneficiaryCard(
             }
 
             // ── Pending upload buttons ──
+            // Image fail hone par isExportedImage 0 hi rehta hai, to Upload Image yahan wapas dikhta hai
             if (dataPending || imagePending) {
                 Separator()
                 FlowRow(

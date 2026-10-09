@@ -1142,7 +1142,7 @@ class FormViewModel(
     }
 
     /** Same compression/encoding approach as the original Activity, using Compressor. */
-    private suspend fun fetchImageFromSDCard(imageName: String): String = withContext(Dispatchers.IO) {
+  /*  private suspend fun fetchImageFromSDCard(imageName: String): String = withContext(Dispatchers.IO) {
         var workPhotoBase64 = ""
         val context = getApplication<Application>()
         val imagesDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
@@ -1166,6 +1166,17 @@ class FormViewModel(
         val imagesDir = getApplication<Application>().getExternalFilesDir(Environment.DIRECTORY_PICTURES)
         val imgFile = File("$imagesDir/$imageName")
         return if (imgFile.exists()) BitmapFactory.decodeFile(imgFile.absolutePath) else null
+    }*/
+    /** File pehle hi <1MB hai (badi ho to ImageUtils khud compress kar deta hai), seedha base64. */
+    private suspend fun fetchImageFromSDCard(imageName: String): String = withContext(Dispatchers.IO) {
+        val file = PersistentImageStore.getFile(getApplication(), imageName) ?: return@withContext ""
+        ImageUtils.fileToBase64(file.absolutePath)
+    }
+
+    private fun fetchImageBase64(imageName: String): Bitmap? {
+        val imgFile = PersistentImageStore.getFile(getApplication(), imageName) ?: return null
+        return ImageUtils.decodeSampledBitmap(imgFile.absolutePath, 1024, 1024)
+            ?.let { ImageUtils.rotateByExif(imgFile.absolutePath, it) }
     }
 
     private inline fun <reified T> readRawList(resId: Int): List<T> {

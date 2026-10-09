@@ -2,12 +2,10 @@ package com.pci.dewee.ui.login
 
 import android.app.Application
 import android.content.ContentValues
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Base64
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -18,9 +16,6 @@ import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.NetworkUtils
 import com.pixplicity.easyprefs.library.Prefs
-import id.zelory.compressor.Compressor
-import id.zelory.compressor.constraint.quality
-import id.zelory.compressor.constraint.size
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,15 +23,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 
 // ─────────────────────────────────────────────────────────────
-// ViewModel: saara upload / delete logic yahan (pehle adapter me tha)
+// ViewModel: saara upload / delete logic yahan
 // ─────────────────────────────────────────────────────────────
 sealed interface BeneficiaryEvent {
     data class ShowToast(val message: String) : BeneficiaryEvent
-    object Reload : BeneficiaryEvent        // list dobara load karo (pehle activity restart hoti thi)
+
+    /** Image upload fail hui (ya server ne path nahi diya): popup me Retry dikhao. */
+    data class ImageUploadFailed(
+        val beneficiary: TblBeneficiary,
+        val reason: String
+    ) : BeneficiaryEvent
+
+    /** Image phone me nahi mili (jaise uninstall ke baad): user se file manager se select karwao. */
+    data class ImageMissing(val beneficiary: TblBeneficiary) : BeneficiaryEvent
+
+    object Reload : BeneficiaryEvent        // list dobara load karo
 }
 
 data class CardExtras(
@@ -54,11 +58,6 @@ class TblBeneficiaryViewModel(
     private val app: Application,
     private val repository: Repository
 ) : AndroidViewModel(app) {
-
-    companion object {
-        // Image max size: 1 MB se niche (1 MB = 1,048,576 bytes; thoda margin rakha hai)
-        private const val MAX_IMAGE_BYTES = 1_000_000L
-    }
 
     private val _events = Channel<BeneficiaryEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -158,9 +157,14 @@ class TblBeneficiaryViewModel(
         viewModelScope.launch {
             _progress.value = "Uploading image, please wait..."
             try {
-                val photoPath = b.EnterprisePhotoPath
-                if (photoPath.isNullOrEmpty()) {
-                    toast("No image available!")
+                val photoPath = photoName(b)
+
+                // image mili nahi (jaise uninstall ke baad) -> file manager se select karwao
+                val found = withContext(Dispatchers.IO) {
+                    PersistentImageStore.getFile(app, photoPath) != null
+                }
+                if (!found) {
+                    _events.send(BeneficiaryEvent.ImageMissing(b))
                     return@launch
                 }
 
@@ -178,53 +182,62 @@ class TblBeneficiaryViewModel(
                 }
                 Log.d(
                     "IMG_UPLOAD",
-                    "http=${response.code()} body=${Gson().toJson(response.body())} error=${response.errorBody()?.string()}"
+                    "http=${response.code()} body=${Gson().toJson(response.body())}"
                 )
 
                 if (response.isSuccessful) {
                     val body = response.body()
-                    if (body != null && body.Table.isNotEmpty() && body.Table[0].statuscode == "200") {
+                    if (body.uploadedPath() != null) {
                         withContext(Dispatchers.IO) {
                             repository.updateIsExportedImage(b.uuid!!, 1)
                         }
                         toast("Image uploaded successfully!")
                         _events.send(BeneficiaryEvent.Reload)
                     } else {
-                        toast(body?.Table?.firstOrNull()?.msg ?: "Image upload failed!")
+                        // image mark nahi hogi: list me Upload Image button bana rahega + popup
+                        _events.send(BeneficiaryEvent.ImageUploadFailed(b, body.failureReason()))
                     }
                 } else {
-                    toast("Image upload failed! (${response.code()})")
+                    _events.send(
+                        BeneficiaryEvent.ImageUploadFailed(
+                            b, "Image upload failed (HTTP ${response.code()})."
+                        )
+                    )
                 }
             } catch (e: Throwable) {                         // OutOfMemoryError bhi pakdega
                 Log.e("IMG_UPLOAD", "failed", e)
-                toast("Error: ${e.message}")
+                _events.send(BeneficiaryEvent.ImageUploadFailed(b, "Error: ${e.message}"))
             } finally {
                 _progress.value = null
             }
         }
     }
 
-    private suspend fun fetchImageFromSDCard(imageName: String): String =
-        withContext(Dispatchers.IO) {
-            val imagesDir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-            val imgFile = File(imagesDir, imageName)
-            if (!imgFile.exists() || imgFile.length() == 0L) {
-                Log.e("IMG_UPLOAD", "Image file missing or empty: ${imgFile.absolutePath}")
-                return@withContext ""
-            }
+    /** Image ka naam: record me ho to wahi, nahi to uuid.jpg */
+    private fun photoName(b: TblBeneficiary): String =
+        b.EnterprisePhotoPath?.takeIf { it.isNotEmpty() } ?: "${b.uuid}.jpg"
 
-            // Pehle quality 80 par compress, phir size constraint quality
-            // ghata-ghata kar file ko 1 MB se niche le aata hai
-            val compressed = Compressor.compress(app, imgFile) {
-                quality(80)
-                size(MAX_IMAGE_BYTES)
+    /**
+     * File manager se chuni hui image ko app ke folder me us naam se copy karo
+     * jo record me hai, phir seedha upload shuru karo.
+     */
+    fun importImageAndUpload(b: TblBeneficiary, uri: Uri) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val dir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+                    val target = File(dir, photoName(b))
+                    val input = app.contentResolver.openInputStream(uri) ?: return@withContext false
+                    input.use { i -> target.outputStream().use { o -> i.copyTo(o) } }
+                    target.length() > 0
+                } catch (e: Exception) {
+                    Log.e("IMG_UPLOAD", "import failed", e)
+                    false
+                }
             }
-            if (!compressed.exists() || compressed.length() == 0L) return@withContext ""
-            Log.d("IMG_UPLOAD", "original=${imgFile.length()} bytes, compressed=${compressed.length()} bytes")
-
-            // Dobara bitmap decode/compress nahi, bani hui file ke bytes seedha; NO_WRAP = koi newline nahi
-            Base64.encodeToString(compressed.readBytes(), Base64.NO_WRAP)
+            if (ok) uploadImage(b) else toast("Selected image could not be read")
         }
+    }
 
     fun delete(b: TblBeneficiary) {
         viewModelScope.launch {
@@ -239,21 +252,20 @@ class TblBeneficiaryViewModel(
     }
 
     // ── helpers ──────────────────────────────────────────────
-//    private suspend fun fetchImageFromSDCard(imageName: String): String =
-//        withContext(Dispatchers.IO) {
-//            val imagesDir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-//            val imgFile = File("$imagesDir/$imageName")
-//            val compressed = Compressor.compress(app, imgFile) {
-//                quality(30)
-//                size(524_288) // max 512 KB
-//            }
-//            if (!compressed.exists()) return@withContext ""
-//            val bitmap: Bitmap = BitmapFactory.decodeFile(compressed.absolutePath)
-//                ?: return@withContext ""
-//            val out = ByteArrayOutputStream()
-//            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, out)
-//            Base64.encodeToString(out.toByteArray(), Base64.DEFAULT)
-//        }
+
+    /**
+     * Pehle public folder (Pictures/DeweeImages, uninstall ke baad bhi rehta hai),
+     * nahi mile to app ka purana folder. Badi ho to ImageUtils khud compress karta hai.
+     */
+    private suspend fun fetchImageFromSDCard(imageName: String): String =
+        withContext(Dispatchers.IO) {
+            val imgFile = PersistentImageStore.getFile(app, imageName)
+            if (imgFile == null) {
+                Log.e("IMG_UPLOAD", "Image file missing: $imageName")
+                return@withContext ""
+            }
+            ImageUtils.fileToBase64(imgFile.absolutePath)
+        }
 
     private fun versionName(): String = try {
         app.packageManager.getPackageInfo(app.packageName, 0).versionName.toString()

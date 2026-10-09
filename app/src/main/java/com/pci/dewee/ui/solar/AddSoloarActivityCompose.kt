@@ -6,8 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
@@ -89,6 +91,7 @@ import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -97,6 +100,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+
+// ----------------------------------------------------------------------------------------
+// Image limits
+// ----------------------------------------------------------------------------------------
+private const val MAX_IMAGE_BYTES = 1_000_000   // 1 MB se kam
+private const val MAX_IMAGE_SIDE = 1600         // lambi side max pixels
 
 /** Simple holder used by every dropdown (State / District / Block). */
 private data class SpinnerItem(val id: Int, val name: String)
@@ -183,19 +192,15 @@ class AddSoloarActivityCompose : AppCompatActivity() {
         var mobileError by remember { mutableStateOf<String?>(null) }
 
         // ---- photo state ----
-        // FIX 1: rememberSaveable survives both configuration changes AND process death
-        // (Compose restores it from the SavedStateRegistry bundle), unlike a plain Activity
-        // field. This is what was causing "Failed to load image" intermittently: the old
-        // mCurrentPhotoPath field was wiped when the OS killed the Activity while the
-        // camera app was in the foreground.
+        // rememberSaveable survives configuration changes AND process death, unlike a plain
+        // Activity field (camera app foreground hone par OS Activity kill kar sakta hai).
         var pendingPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
         var pendingFileName by rememberSaveable { mutableStateOf("") }
         var adarImageName by rememberSaveable { mutableStateOf("") }
         var photoBitmap by remember { mutableStateOf<Bitmap?>(null) }
         var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
-        // Re-render the thumbnail after process death: if we come back with a saved path
-        // and image name but no in-memory bitmap yet, decode it once from disk.
+        // Process death ke baad thumbnail dobara banao
         LaunchedEffect(pendingPhotoPath, adarImageName) {
             if (photoBitmap == null && adarImageName.isNotEmpty()) {
                 val imagesDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
@@ -219,7 +224,6 @@ class AddSoloarActivityCompose : AppCompatActivity() {
             }
 
             scope.launch {
-                // FIX 3: verify the file actually landed and has bytes before decoding.
                 val photoFile = File(path)
                 if (!photoFile.exists() || photoFile.length() == 0L) {
                     Log.e(
@@ -230,36 +234,21 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                     return@launch
                 }
 
-                val rotated = withContext(Dispatchers.IO) {
-                    // FIX 3: bounds-first, downsampled decode avoids OOM on high-res photos.
-                    val bitmap = decodeSampledBitmap(path, 1600, 1600)
-                    if (bitmap != null) {
-                        try {
-                            getRotateImage(path, bitmap)
-                        } catch (e: IOException) {
-                            Log.e("Camera", "EXIF read failed, using un-rotated bitmap", e)
-                            bitmap
-                        }
-                    } else {
-                        null
-                    }
-                }
+                // resize + rotate + Lat/Long/Date stamp + <1MB compress, sab IO thread par
+                val finalBitmap = withContext(Dispatchers.IO) { processCapturedPhoto(path) }
 
-                if (rotated != null) {
-                    photoBitmap = rotated
+                if (finalBitmap != null) {
+                    photoBitmap = finalBitmap
                     adarImageName = pendingFileName
-                    previewBitmap = rotated // opens preview dialog
+                    previewBitmap = finalBitmap      // preview dialog khulega
                 } else {
-                    Log.e("Camera", "decodeSampledBitmap returned null for $path")
+                    Log.e("Camera", "processCapturedPhoto returned null for $path")
                     Toast.makeText(context, "Failed to load image", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
-        // FIX 2: request CAMERA permission before ever launching the camera intent.
-        // Some OEM camera apps silently refuse to write to a FileProvider Uri if the
-        // calling app hasn't been granted CAMERA at runtime, which also shows up as
-        // "Failed to load image" (empty/missing file) rather than a clear error.
+        // CAMERA permission camera launch karne se pehle
         val cameraPermissionLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
@@ -635,9 +624,6 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                                             ).show()
                                             finish()
                                         } catch (e: Exception) {
-                                            // FIX: catch the real DB/insert error instead of
-                                            // letting an uncaught coroutine exception crash
-                                            // the whole app. Now the actual reason shows up.
                                             Log.e("SaveDraft", "insertSolarData failed", e)
                                             Toast.makeText(
                                                 context,
@@ -647,8 +633,6 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                                         }
                                     }
                                 } catch (e: Exception) {
-                                    // FIX: catch anything that fails before we even reach the
-                                    // coroutine (e.g. building solarData, date formatting).
                                     Log.e("SaveDraft", "buildSolarData/setup failed", e)
                                     Toast.makeText(
                                         context,
@@ -665,6 +649,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
 
         // ------------------------------------------------------------------------------
         // Image preview dialog (dialogPreviewImage)
+        // File pehle hi resize + stamp + compress (<1MB) ho chuki hai, Confirm par kuch aur nahi karna.
         // ------------------------------------------------------------------------------
         previewBitmap?.let { bmp ->
             Dialog(
@@ -697,26 +682,9 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                             Button(
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    scope.launch {
-                                        try {
-                                            withContext(Dispatchers.IO) {
-                                                saveCompressImageToSDCardNew(
-                                                    bmp,
-                                                    50,
-                                                    pendingFileName
-                                                )
-                                            }
-                                            photoBitmap = bmp
-                                            adarImageName = pendingFileName
-                                            previewBitmap = null
-                                        } catch (e: Exception) {
-                                            Toast.makeText(
-                                                context,
-                                                "Failed to capture image",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
+                                    photoBitmap = bmp
+                                    adarImageName = pendingFileName
+                                    previewBitmap = null
                                 }
                             ) { Text("Confirm") }
                         }
@@ -806,9 +774,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     // ------------------------------------------------------------------------------------
     /**
      * Creates the target file and returns its FileProvider Uri (was takePicture1()).
-     * Reports the created file's path/name back through [onPrepared] instead of writing to
-     * an Activity field, so the caller can push it into rememberSaveable Compose state
-     * (FIX 1 - survives process death, unlike a plain class var).
+     * Path/name Compose rememberSaveable state me [onPrepared] se jate hain.
      */
     private fun prepareCameraFile(onPrepared: (path: String, name: String) -> Unit): Uri? {
         val file = createFile()
@@ -901,13 +867,123 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------------------------
-    // Image decode / rotate / save helpers
+    // Image decode / rotate / resize / stamp / compress helpers
     // ------------------------------------------------------------------------------------
 
     /**
-     * FIX 3: decodes bounds first, then loads a downsampled bitmap. A raw, full-resolution
-     * decodeFile() can throw OutOfMemoryError on modern high-megapixel camera photos, which
-     * also surfaces as a null bitmap / "Failed to load image".
+     * Camera ki file ko resize + rotate + Lat/Long/Date stamp + compress karke usi file me
+     * wapas likhta hai (size MAX_IMAGE_BYTES se kam). Return: preview ke liye final bitmap,
+     * fail par null. IO thread par chalao.
+     */
+    private fun processCapturedPhoto(path: String): Bitmap? {
+        val decoded = decodeSampledBitmap(path, MAX_IMAGE_SIDE, MAX_IMAGE_SIDE) ?: return null
+
+        val resized = scaleToMaxSide(decoded, MAX_IMAGE_SIDE)
+        if (resized !== decoded) decoded.recycle()
+
+        // EXIF file overwrite hone se PEHLE padhna zaroori hai
+        val rotated = try {
+            getRotateImage(path, resized) ?: resized
+        } catch (e: IOException) {
+            Log.e("Camera", "EXIF read failed, using un-rotated bitmap", e)
+            resized
+        }
+        if (rotated !== resized) resized.recycle()
+
+        // image par Lat / Long / Date likho
+        val stamped = drawStamp(rotated, stringLatitude, stringLongituide, Date())
+
+        return try {
+            val bytes = compressUnderLimit(stamped)
+            FileOutputStream(File(path)).use {
+                it.write(bytes)
+                it.flush()
+            }
+            Log.d(
+                "Camera",
+                "Compressed photo: ${bytes.size / 1024} KB, ${stamped.width}x${stamped.height}"
+            )
+            stamped
+        } catch (e: Throwable) {            // OutOfMemoryError bhi
+            Log.e("Camera", "processCapturedPhoto failed", e)
+            null
+        }
+    }
+
+    /** Bitmap ke neeche black strip me "Lat / Long" aur "Date" likhta hai. */
+    private fun drawStamp(src: Bitmap, lat: String, lng: String, time: Date): Bitmap {
+        val bmp = if (src.isMutable) src else (src.copy(Bitmap.Config.ARGB_8888, true) ?: return src)
+        if (bmp !== src) src.recycle()
+
+        val la = lat.replace(',', '.').toDoubleOrNull()
+        val lo = lng.replace(',', '.').toDoubleOrNull()
+        val latLongText = if (la != null && lo != null)
+            String.format(Locale.US, "Lat: %.6f   Long: %.6f", la, lo)
+        else "Location not available"
+        val dateText = "Date: " + SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(time)
+        val lines = listOf(latLongText, dateText)
+
+        val ts = bmp.width / 30f
+        val pad = ts * 0.5f
+        val lineH = ts * 1.3f
+        val boxH = pad * 2 + lineH * lines.size
+
+        val canvas = Canvas(bmp)
+        canvas.drawRect(
+            0f, bmp.height - boxH, bmp.width.toFloat(), bmp.height.toFloat(),
+            Paint().apply { color = Color.argb(150, 0, 0, 0) }
+        )
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = ts
+        }
+        lines.forEachIndexed { i, line ->
+            canvas.drawText(line, pad, bmp.height - boxH + pad + ts + i * lineH, textPaint)
+        }
+        return bmp
+    }
+
+    /** Bitmap ko JPEG me compress karta hai jab tak size maxBytes se kam na ho jaye. */
+    private fun compressUnderLimit(source: Bitmap, maxBytes: Int = MAX_IMAGE_BYTES): ByteArray {
+        var bitmap = source
+        var quality = 90
+        val bos = ByteArrayOutputStream()
+        try {
+            while (true) {
+                bos.reset()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, bos)
+                if (bos.size() <= maxBytes) break
+
+                if (quality > 50) {
+                    quality -= 10                       // pehle quality kam karo
+                } else {
+                    // quality kaafi kam ho gayi, ab resolution 20% kam karo
+                    val w = (bitmap.width * 0.8f).toInt()
+                    val h = (bitmap.height * 0.8f).toInt()
+                    if (w < 480 || h < 480) break       // isse chhota nahi karenge
+                    val scaled = Bitmap.createScaledBitmap(bitmap, w, h, true)
+                    if (bitmap !== source) bitmap.recycle()
+                    bitmap = scaled
+                    quality = 80
+                }
+            }
+        } finally {
+            if (bitmap !== source) bitmap.recycle()
+        }
+        return bos.toByteArray()
+    }
+
+    private fun scaleToMaxSide(src: Bitmap, maxSide: Int): Bitmap {
+        val longest = maxOf(src.width, src.height)
+        if (longest <= maxSide) return src
+        val ratio = maxSide.toFloat() / longest
+        return Bitmap.createScaledBitmap(
+            src, (src.width * ratio).toInt(), (src.height * ratio).toInt(), true
+        )
+    }
+
+    /**
+     * Bounds pehle, phir downsampled decode, taaki badi photo par OutOfMemoryError na aaye.
      */
     private fun decodeSampledBitmap(path: String, reqWidth: Int, reqHeight: Int): Bitmap? {
         return try {
@@ -959,28 +1035,6 @@ class AddSoloarActivityCompose : AppCompatActivity() {
         return Bitmap.createBitmap(
             source, 0, 0, source.width, source.height, matrix, true
         )
-    }
-
-    private fun saveCompressImageToSDCardNew(bitmap: Bitmap, quality: Int, fileName: String) {
-        if (fileName.isEmpty()) return
-        val imagesDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        val file = File("$imagesDir/$fileName")
-        if (file.exists()) {
-            Log.d("Camera", "saveCompressImageToSDCardNew: $fileName")
-
-            val bos = java.io.ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, bos)
-            val bitmapdata = bos.toByteArray()
-
-            try {
-                FileOutputStream(file).use { fos ->
-                    fos.write(bitmapdata)
-                    fos.flush()
-                }
-            } catch (e: IOException) {
-                e.printStackTrace()
-            }
-        }
     }
 }
 

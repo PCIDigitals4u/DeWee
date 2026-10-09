@@ -177,6 +177,7 @@ data class TblBeneficiary(
     var EnterpriseCategoryOtherData: String? = null,
     var LoadEnterprisekW : String? = null,
     var Remarks: String? = null,
+    var EnterpriseImgPath: String? = null,
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0

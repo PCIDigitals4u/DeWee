@@ -18,7 +18,7 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 54
-        versionName = "10.4"
+        versionName = "10.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -84,4 +84,5 @@ dependencies {
     implementation ("androidx.compose.ui:ui-tooling-preview:1.6.0")
     debugImplementation ("androidx.compose.ui:ui-tooling:1.6.0")
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }
