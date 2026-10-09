@@ -16,6 +16,7 @@ import com.pci.dewee.databinding.LayoutDashboardBeneficiaryBinding
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileAddActivity
 import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentForm
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivity
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivityCompose
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
@@ -255,13 +256,17 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
     }
 
     private fun startInstallationForm(beneficiaryId: String) {
-        val intent = Intent(
-            this@DashboardActivityBeneficiary,
-            InstallationFormActivity::class.java
+      /*  val intent = Intent(this@DashboardActivityBeneficiary, InstallationFormActivity::class.java
+        ).apply {
+            putExtra("beneficiaryId", beneficiaryId)
+        }
+        startActivity(intent)*/
+        val intent = Intent(this@DashboardActivityBeneficiary, InstallationFormActivityCompose::class.java
         ).apply {
             putExtra("beneficiaryId", beneficiaryId)
         }
         startActivity(intent)
+
     }
 
     private fun openSolarIfCredUpload(beneficiaryId: String) {
