@@ -8,6 +8,7 @@ import android.app.Dialog
 import android.app.ProgressDialog
 import android.content.ContentValues
 import android.content.Context
+import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -18,6 +19,7 @@ import android.graphics.Paint
 import android.graphics.drawable.ColorDrawable
 import android.location.Geocoder
 import android.media.ExifInterface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -69,6 +71,7 @@ import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.login.ImageUploadModelInstall
 import com.pci.dewee.ui.login.ImageUploadResponse
 import com.pci.dewee.ui.login.LoginRequestModel
+import com.pci.dewee.ui.login.OpenImageDocument
 import com.pci.dewee.ui.login.PersistentImageStore
 import com.pci.dewee.ui.login.failureReason
 import com.pci.dewee.ui.login.uploadedPath
@@ -244,6 +247,11 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     private var mCurrentPhotoPath: String? = null
     private val CAMERA_REQUEST_CODE = 0
 
+    // Image na mile (jaise uninstall ke baad) to file manager se chunne ke liye (list screen jaisa hi contract)
+    private val imagePicker = registerForActivityResult(OpenImageDocument()) { uri ->
+        if (uri != null) handlePickedImage(uri)
+    }
+
     /** Purana `var adarImageName`; ab FormState me rakha hai. */
     var adarImageName: String
         get() = f.photoName
@@ -289,18 +297,29 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
         lifecycleScope.launch {
             formData = repository.getAllInstallnmentData(beneficiaryuuid)
-            if (formData != null) {
-                f.populate(formData!!)
+            formData?.let { data ->
+                f.populate(data)
 
-                if (formData?.isExported == 1) {
-                    if (!formData!!.EnterpriseImagePathRoot.isNullOrEmpty()) {
-                        f.remoteImageUrl = formData!!.EnterpriseImagePathRoot!!      // Glide se dikhega
+                // local image name hamesha set rakho (Upload Image / Update Data ke liye zaroori)
+                if (data.enterpriseImagePath.isNotEmpty()) {
+                    adarImageName = data.enterpriseImagePath
+                }
+
+                if (data.isExported == 1) {
+                    if (!data.EnterpriseImagePathRoot.isNullOrBlank() &&
+                        !data.EnterpriseImagePathRoot.equals("null", ignoreCase = true)
+                    ) {
+                        // server par image hai -> URL se dikhao
+                        f.remoteImageUrl = data.EnterpriseImagePathRoot!!
+                    } else if (data.enterpriseImagePath.isNotEmpty()) {
+                        // abhi image upload nahi hui -> local image, na mile (uninstall ke baad) to gallery se
+                        f.photoBitmap = fetchImageBase64(data.enterpriseImagePath)
+                            ?: restoreImageFromGallery(data.enterpriseImagePath)
                     }
-                    // disableAllInstallationForm(): Mode (computeMode) se ho jata hai
                 } else {
-                    if (formData!!.enterpriseImagePath != "") {
-                        adarImageName = formData!!.enterpriseImagePath
-                        f.photoBitmap = fetchImageBase64(formData!!.enterpriseImagePath)
+                    if (data.enterpriseImagePath.isNotEmpty()) {
+                        f.photoBitmap = fetchImageBase64(data.enterpriseImagePath)
+                            ?: restoreImageFromGallery(data.enterpriseImagePath)
                     }
                 }
             }
@@ -556,7 +575,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                             Box(
                                 modifier = Modifier
                                     .size(150.dp)
-                                    .clickable(enabled = mode.photoClickable) { takePicture1(0) },
+                                    .clickable(enabled = mode.photoClickable) { onPhotoClick() },
                                 contentAlignment = Alignment.Center
                             ) {
                                 val bmp = f.photoBitmap
@@ -840,30 +859,36 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
     // binding.uploadImage
     private fun onUploadImageClick() {
-        formData?.let {
-            if (it.isExported == 0) {
-                Toast.makeText(this, "Please upload data first", Toast.LENGTH_SHORT)
-                    .show()
-            } else if (it.enterpriseImagePath == "" && adarImageName == "") {
-                Toast.makeText(
-                    this,
-                    "Please clear data re insert data first",
-                    Toast.LENGTH_SHORT
-                )
-                    .show()
-            } else if (it.enterpriseImagePath == "" && adarImageName != "") {
-                uploadImageFlow(adarImageName)
-            } else {
-                // Upload image code
-                uploadImageFlow(formData!!.enterpriseImagePath)
+        val data = formData ?: return
+        if (data.isExported == 0) {
+            toast("Please upload data first")
+            return
+        }
+        val name = if (data.enterpriseImagePath.isNotEmpty()) data.enterpriseImagePath else adarImageName
+        if (name.isEmpty()) {
+            // uninstall ke baad naam yaad nahi -> file manager se image chuno
+            showImageNotFoundDialog()
+            return
+        }
+        lifecycleScope.launch {
+            if (!localImageFile(name).exists()) {
+                val bmp = restoreImageFromGallery(name)
+                if (bmp == null) {
+                    showImageNotFoundDialog()
+                    return@launch
+                }
+                f.photoBitmap = bmp
             }
+            adarImageName = name
+            uploadImageFlow(name)
         }
     }
 
     /**
      * Image upload flow.
      * Image tabhi "uploaded" maani jaati hai jab statuscode == "200" AUR server ne
-     * EnterpriseImgPath diya ho (uploadedPath() != null). Warna popup me wajah dikhti hai.
+     * EnterpriseImgPathInstalled (ya EnterpriseImgPath) diya ho (uploadedPath() != null).
+     * Null aaye to DB nahi badalta, isExportedImage = 0 rehta hai aur "Upload Image" button dikhta rehta hai.
      */
     private fun uploadImageFlow(imageName: String) {
         if (!NetworkUtils.isNetworkAvailable(this)) {
@@ -921,7 +946,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     return@main
                 }
 
-                // ✅ Yahan tak aaye matlab server ne image sach me save ki
+                // ✅ serverPath null nahi hai => EnterpriseImgPathInstalled mila
                 withContext(Dispatchers.IO) {
                     val loginRequestModel = LoginRequestModel(
                         Prefs.getString("password"),
@@ -940,12 +965,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                             ?.takeIf { it.isNotEmpty() }
                             ?.let { list ->
                                 val installEntities =
-                                    list.map { it.toEntity(true, imageName, f.capacity) }
+                                    list.map { it.toEntity(true, imageName, f.capacity, serverPath) }
                                 repository.insertInstallmentsList(installEntities)
                             }
                     }
                 }
 
+                f.remoteImageUrl = serverPath      // screen par URL se image
+                f.photoBitmap = null
                 AppConstant.imageUploadedOrNot = 1
                 toast("Image uploaded successfully!")
                 finish()
@@ -1011,7 +1038,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 ID = formData!!.ID,
                 MonthlyAmountSaved = f.monthlySaved,
                 UpdatedBy = Prefs.getString("userId"),
-                EnterpriseImagePathRoot = "",
+                EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot ?: "",   // URL mitna nahi chahiye
                 SolarPowerVInstalledkw = f.capacity
             )
             Coroutines.main {
@@ -1126,15 +1153,118 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode == Activity.RESULT_OK) {
-            val bitmap: Bitmap = BitmapFactory.decodeFile(mCurrentPhotoPath)
-            val bb = getRotateImage(mCurrentPhotoPath, bitmap)
+        if (resultCode != Activity.RESULT_OK) return
+        when (requestCode) {
+            CAMERA_REQUEST_CODE -> {
+                val bitmap: Bitmap = BitmapFactory.decodeFile(mCurrentPhotoPath)
+                val bb = getRotateImage(mCurrentPhotoPath, bitmap)
 
-            captureTime = Date()
-            val stamped = drawStamp(bb!!, stringLatitude, stringLongituide, captureTime)
-            dialogPreviewImage(stamped, CAMERA_REQUEST_CODE)
+                captureTime = Date()
+                val stamped = drawStamp(bb!!, stringLatitude, stringLongituide, captureTime)
+                dialogPreviewImage(stamped, CAMERA_REQUEST_CODE)
+            }
         }
     }
+
+    // ─────────────────────────────────────────────────────────
+    // Gallery restore (uninstall / reinstall ke baad)
+    // ─────────────────────────────────────────────────────────
+    private fun localImageFile(name: String) =
+        File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), name)
+
+    private fun copyUriToLocal(uri: Uri, dest: File) {
+        contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(dest).use { output -> input.copyTo(output) }
+        }
+    }
+
+    /** Photo card tap: data upload ho chuka ho to Camera / Gallery ka option do. */
+    private fun onPhotoClick() {
+        val d = formData
+        if (d != null && d.isExported == 1) {
+            AlertDialog.Builder(this)
+                .setTitle("Solar Panel Image")
+                .setItems(arrayOf("Camera", "Gallery")) { _, which ->
+                    if (which == 0) takePicture1(0) else pickFromGallery()
+                }
+                .show()
+        } else {
+            takePicture1(0)
+        }
+    }
+
+    private fun pickFromGallery() {
+        imagePicker.launch(arrayOf("image/*"))
+    }
+
+    /** Image nahi mili: file manager (Pictures > DeweeImages) se select karwane ka popup. */
+    private fun showImageNotFoundDialog() {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle("Image not found")
+            .setMessage("Select the image from file manager (Pictures > DeweeImages).")
+            .setPositiveButton("Select Image") { _, _ -> pickFromGallery() }
+            .setNegativeButton("Cancel") { d, _ -> d.dismiss() }
+            .show()
+    }
+
+    /** Gallery se chuni image ko app folder me copy karke form me set karta hai. */
+    private fun handlePickedImage(uri: Uri) {
+        lifecycleScope.launch {
+            val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val name = "IMG_FE_${ts}_${UUID.randomUUID().toString().substring(0, 8)}.JPG"
+            val dest = localImageFile(name)
+            val bmp = withContext(Dispatchers.IO) {
+                try {
+                    copyUriToLocal(uri, dest)
+                    BitmapFactory.decodeFile(dest.absolutePath)
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (bmp == null) {
+                toast("Failed to load image")
+                return@launch
+            }
+            fileName = name
+            adarImageName = name
+            f.photoBitmap = bmp
+        }
+    }
+
+    /**
+     * App folder me file ho to wahi, warna gallery (MediaStore) me naam se dhundh kar
+     * app folder me copy kar deta hai taaki upload chal sake. Na mile to null.
+     */
+    private suspend fun restoreImageFromGallery(imageName: String): Bitmap? =
+        withContext(Dispatchers.IO) {
+            try {
+                val dest = localImageFile(imageName)
+                if (dest.exists()) return@withContext BitmapFactory.decodeFile(dest.absolutePath)
+
+                val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+                else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+
+                contentResolver.query(
+                    collection,
+                    arrayOf(MediaStore.Images.Media._ID),
+                    "${MediaStore.Images.Media.DISPLAY_NAME} = ?",
+                    arrayOf(imageName),
+                    null
+                )?.use { c ->
+                    if (c.moveToFirst()) {
+                        val uri = ContentUris.withAppendedId(collection, c.getLong(0))
+                        copyUriToLocal(uri, dest)
+                        return@withContext BitmapFactory.decodeFile(dest.absolutePath)
+                    }
+                }
+                null
+            } catch (e: Exception) {
+                Log.e("RESTORE_IMG", "Gallery restore failed: ${e.message}")
+                null
+            }
+        }
 
     // ─────────────────────────────────────────────────────────
     // Date pickers
@@ -1336,7 +1466,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     ID = formData!!.ID,
                     MonthlyAmountSaved = f.monthlySaved,
                     UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = "",
+                    EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot ?: "",   // URL mitna nahi chahiye
                     SolarPowerVInstalledkw = f.capacity
                 )
                 Coroutines.main {
@@ -1522,7 +1652,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         return WorkPhotoBase64
     }
 
-    /** Draft ki saved photo: file na mile to purane code me crash hota tha, ab null (placeholder) aata hai. */
+    /** Saved photo: file na mile to null (placeholder) aata hai. */
     private fun fetchImageBase64(imageName: String): Bitmap? {
         val imagesDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
         val imgFile = File("$imagesDir/$imageName")
@@ -1792,11 +1922,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
  * Purane toEntity() / toEntityy() ek me:
  * imageUploaded = false => isExportedImage = 0 (toEntity, data upload ke baad)
  * imageUploaded = true  => isExportedImage = 1 (toEntityy, image upload ke baad)
+ * imageUrl = server se mila EnterpriseImgPathInstalled (image upload ke baad), warna response ka purana URL
  */
 private fun InstallationCommissionResponse.toEntity(
     imageUploaded: Boolean,
     imageName: String,
-    capacity: String
+    capacity: String,
+    imageUrl: String? = null
 ): InstalltionEntity {
     val dateString = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
     return InstalltionEntity(
@@ -1832,7 +1964,7 @@ private fun InstallationCommissionResponse.toEntity(
         ID = ID,
         MonthlyAmountSaved = MonthlyAmountSaved,
         UpdatedBy = UpdatedBy,
-        EnterpriseImagePathRoot = EnterpriseImagePathRoot,
+        EnterpriseImagePathRoot = imageUrl ?: EnterpriseImagePathRoot,
         SolarPowerVInstalledkw = capacity
     )
 }
