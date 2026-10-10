@@ -53,7 +53,6 @@ data class CardExtras(
     val solarUploaded: Boolean = false,
     val solarImageUploaded: Boolean = false
 )
-
 class TblBeneficiaryViewModel(
     private val app: Application,
     private val repository: Repository
@@ -70,6 +69,7 @@ class TblBeneficiaryViewModel(
     }
 
     // State / District / Block / GP naam + Credit/Energy/Solar status
+    // State / District / Block / GP naam + Credit/Energy/Solar status
     suspend fun loadExtras(b: TblBeneficiary): CardExtras {
         val state = b.stateName?.takeIf { it.isNotEmpty() }
             ?: repository.getAllStates().firstOrNull()?.StateName.orEmpty()
@@ -80,17 +80,25 @@ class TblBeneficiaryViewModel(
         val gp = b.gpName?.takeIf { it.isNotEmpty() }
             ?: b.GPId?.let { repository.getGPsById(it).firstOrNull()?.GPName }.orEmpty()
 
-        val counts = repository.getFinalStatus(b)
         return CardExtras(
             stateName = state,
             districtName = district,
             blockName = block,
             gpName = gp,
-            creditUploaded = counts.creditCount > 0,
-            energyUploaded = counts.energyCount > 0,
-            solarUploaded = counts.installCount > 0,
-            solarImageUploaded = counts.installImageCount > 0
+            creditUploaded     = b.IsCRD.isOne(),
+            energyUploaded     = b.IsER.isOne(),
+            solarUploaded      = b.IsIC.isOne(),
+            solarImageUploaded = b.IsICImage.isOne()
         )
+    }
+
+    // IsXXX ka type Int?, String? ya Boolean? ho, teeno handle ho jayenge. null/0 = false
+    private fun Any?.isOne(): Boolean = when (this) {
+        is Int -> this == 1
+        is Long -> this == 1L
+        is Boolean -> this
+        is String -> trim() == "1" || trim().equals("true", ignoreCase = true)
+        else -> false
     }
 
     fun uploadData(b: TblBeneficiary) {

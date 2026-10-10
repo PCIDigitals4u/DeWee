@@ -232,7 +232,11 @@ private fun BeneficiaryCard(
     var expanded by remember { mutableStateOf(false) }
 
     // state/district/block/gp + credit/energy/solar status; upload ke baad reload hone par dobara aata hai
-    val extras by produceState(CardExtras(), b.uuid, b.isExported, b.isExportedImage) {
+    val extras by produceState(
+        CardExtras(),
+        b.uuid, b.isExported, b.isExportedImage,
+        b.IsCRD, b.IsER, b.IsIC, b.IsICImage
+    ) {
         value = viewModel.loadExtras(b)
     }
 
