@@ -16,6 +16,7 @@ import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivity
 import com.pci.dewee_bihar.ui.refral.ReffralListActivity
+import com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose
 import com.pci.dewee_bihar.ui.reportBeniciaryChildNaviagtion.creditProfileReport.CreditProfileActivityReport
 import com.pci.dewee_bihar.ui.reportBeniciaryChildNaviagtion.energyReport.EnergyActivityReport
 import com.pci.dewee_bihar.ui.reportBeniciaryChildNaviagtion.installingAndComminsiong.InstallationActivityReport
@@ -109,7 +110,7 @@ class ReportDashboardActivity : AppCompatActivity() {
             // Example navigation for each card
             // Replace with actual activities
             referralCard.setOnClickListener {
-                val intent = Intent(this@ReportDashboardActivity, ReffralListActivity::class.java)
+                val intent = Intent(this@ReportDashboardActivity, ReffralListActivityCompose::class.java)
                 startActivity(intent)
             }
 

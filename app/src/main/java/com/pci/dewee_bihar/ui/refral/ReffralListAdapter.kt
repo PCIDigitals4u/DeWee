@@ -25,6 +25,7 @@ import com.pci.dewee_bihar.databinding.ItemReffralBinding
 import com.pci.dewee_bihar.ui.data.network.RetrofitClient
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.login.FormActitvity
+import com.pci.dewee_bihar.ui.login.FormComposeActivity
 
 import com.pci.dewee_bihar.utill.Coroutines
 import com.pci.dewee_bihar.utill.NetworkUtils
@@ -197,7 +198,7 @@ class ReffralListAdapter(
                     Toast.makeText(beneficiaryList1, "Please upload data first", Toast.LENGTH_SHORT)
                         .show()
                 } else {
-                    val intent = Intent(beneficiaryList1, FormActitvity::class.java)
+                    val intent = Intent(beneficiaryList1, FormComposeActivity::class.java)
                     intent.putExtra("referralData", beneficiary)
                     beneficiaryList1.startActivity(intent)
                 }

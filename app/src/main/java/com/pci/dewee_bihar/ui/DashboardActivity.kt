@@ -37,6 +37,7 @@ import com.pci.dewee_bihar.ui.login.JeevikaProfileActivity
 import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivity
 import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivityCompose
 import com.pci.dewee_bihar.ui.refral.ReffralListActivity
+import com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose
 import com.pci.dewee_bihar.ui.solar.SolarListActivity
 
 import kotlinx.coroutines.launch
@@ -112,7 +113,7 @@ class DashboardActivity : AppCompatActivity() {
         }
 
         binding.cardAddReferral.setOnClickListener {
-            val intent = Intent(this, ReffralListActivity::class.java)
+            val intent = Intent(this, ReffralListActivityCompose::class.java)
             startActivity(intent)
         }
         binding.cardAddSolar.setOnClickListener {

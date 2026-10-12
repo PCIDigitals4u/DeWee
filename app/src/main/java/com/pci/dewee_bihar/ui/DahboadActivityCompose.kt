@@ -79,8 +79,10 @@ import com.pci.dewee_bihar.ui.login.CustomerProfileActivity
 import com.pci.dewee_bihar.ui.login.JeevikaProfileActivity
 import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivityCompose
 import com.pci.dewee_bihar.ui.refral.ReffralListActivity
+import com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose
 import com.pci.dewee_bihar.ui.solar.SolarListActivity
 import kotlinx.coroutines.launch
+import kotlin.jvm.java
 
 /* ───────────────────────── Theme ───────────────────────── */
 
@@ -181,7 +183,7 @@ class DashboardActivityCompose : AppCompatActivity() {
                 open(TblBeneficiaryActivityCompose::class.java)
             },
             DashItem("Referral", "Refer a household", Icons.Default.Share, Sky) {
-                open(ReffralListActivity::class.java)
+                open(ReffralListActivityCompose::class.java)
             },
             DashItem("Solar", "Solar installations", Icons.Default.Star, Sun) {
                 open(SolarListActivity::class.java)
