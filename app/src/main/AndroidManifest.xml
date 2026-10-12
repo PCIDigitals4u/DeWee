@@ -79,6 +79,7 @@
         <activity android:name="com.pci.dewee_bihar.ui.refral.AddReffralFormCompose" />
         <activity android:name="com.pci.dewee_bihar.ui.login.TblBeneficiaryActivityCompose" />
         <activity android:name="com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivityCompose" />
+        <activity android:name="com.pci.dewee_bihar.ui.DashboardActivityCompose" />
 
 
         <provider

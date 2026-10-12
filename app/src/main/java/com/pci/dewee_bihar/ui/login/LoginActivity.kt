@@ -28,6 +28,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
 import com.pci.dewee_bihar.R
 import com.pci.dewee_bihar.databinding.ActivityMainBinding
 import com.pci.dewee_bihar.ui.DashboardActivity
+import com.pci.dewee_bihar.ui.DashboardActivityCompose
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.CreditProfileResponse
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirementResponse
@@ -306,8 +307,12 @@ class LoginActivity : AppCompatActivity() {
                         Prefs.putString("username", username)
                         Prefs.putString("password", password)
 
-                        startActivity(
+                       /* startActivity(
                             Intent(this@LoginActivity, DashboardActivity::class.java)
+                        )*/
+                        startActivity(
+                            Intent(this@LoginActivity,
+                                DashboardActivityCompose::class.java)
                         )
 
                         finish()
@@ -602,10 +607,16 @@ class LoginActivity : AppCompatActivity() {
 
                         DialogUtil.stopProgressDisplay()
 
-                        startActivity(
+                       /* startActivity(
                             Intent(
                                 this@LoginActivity,
                                 DashboardActivity::class.java
+                            )
+                        )*/
+                        startActivity(
+                            Intent(
+                                this@LoginActivity,
+                                DashboardActivityCompose::class.java
                             )
                         )
 
