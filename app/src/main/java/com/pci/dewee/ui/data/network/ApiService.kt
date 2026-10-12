@@ -13,6 +13,7 @@ import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
+import retrofit2.http.Header
 import retrofit2.http.POST
 
 interface ApiService {
@@ -28,6 +29,8 @@ interface ApiService {
     @FormUrlEncoded
     @POST("APIService/BeneficiaryJsonPostDataNew") // Replace with your actual endpoint
     fun uploadBeneficiaryDataNew(
+        @Header("Authorization") authorization:
+        String,
         @Field("UserName") userName: String,
         @Field("Password") password: String,
         @Field("Version") version: String,
@@ -35,10 +38,14 @@ interface ApiService {
     ): Call<ApiResponse>
 
     @POST("APIService/JsonPostEnterpiseImage")
-    fun uploadEnterpriseImage(@Body request: ImageUploadModel): Call<ImageUploadResponse>
+
+    fun uploadEnterpriseImage( @Header("Authorization") authorization:
+                               String,@Body request: ImageUploadModel): Call<ImageUploadResponse>
 
     @POST("APIService/AddNewReferral") // Replace with your actual endpoint
     fun uploadReffralData(
+        @Header("Authorization") authorization:
+        String,
         @Body addRefferalSaveModel: AddRefferalSaveModel
     ): Call<AddReffralResponseObject>
 
@@ -46,7 +53,8 @@ interface ApiService {
     fun uploadSolarData(@Body addRefferalSaveModel: AddSolarDataSaveRoom): Call<SolarResponseObject>
 
     @POST("APIService/JsonPostInstallationImage")
-    fun JsonPostInstallationImage(@Body request: ImageUploadModelInstall): Call<ImageUploadResponse>
+    fun JsonPostInstallationImage( @Header("Authorization") authorization:
+                                   String,@Body request: ImageUploadModelInstall): Call<ImageUploadResponse>
 
 
 }

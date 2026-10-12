@@ -108,7 +108,8 @@ private val LettersSpace: (String) -> Boolean =
 private val LettersDigitsSpace: (String) -> Boolean =
     { s -> s.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == ' ' } }
 
-private val CapacityRegex = Regex("^\\d{0,2}(\\.\\d{0,2})?$")   // setupCapacityInstalledWatcher wala filter
+private val CapacityRegex =
+    Regex("^\\d{0,2}(\\.\\d{0,2})?$")   // setupCapacityInstalledWatcher wala filter
 private val DecimalRegex = Regex("^\\d*\\.?\\d*$")              // numberDecimal
 private val DigitsRegex = Regex("^\\d*$")                       // number
 
@@ -222,6 +223,7 @@ private fun computeMode(d: InstalltionEntity?): Mode = when {
         1 -> Mode(false, false, false, false, true, false)
         else -> Mode(false, false, false, false, false, false)
     }
+
     else -> Mode(false, false, false, true, false, true)     // data upload ho gaya, image baaki
 }
 
@@ -404,7 +406,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 // A. Date of Installation
-                DateField("Date of Installation", "installationDate", f.installationDate, mode.editable) {
+                DateField(
+                    "Date of Installation",
+                    "installationDate",
+                    f.installationDate,
+                    mode.editable
+                ) {
                     showDatePickerInstalling(maxDate = System.currentTimeMillis()) { date ->
                         f.installationDate = date
                         f.showVendor = true
@@ -425,7 +432,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // Vendor Name (Visible after installation date filled)
                 if (f.showVendor) {
-                    Field("Name of Vendor", "vendorName", f.vendorName, { f.vendorName = it }, mode.editable)
+                    Field(
+                        "Name of Vendor",
+                        "vendorName",
+                        f.vendorName,
+                        { f.vendorName = it },
+                        mode.editable
+                    )
                 }
 
                 Field(
@@ -434,7 +447,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
 
                 // B. Date of Commissioning
-                DateField("Date of Commissioning", "commissioningDate", f.commissioningDate, mode.editable) {
+                DateField(
+                    "Date of Commissioning",
+                    "commissioningDate",
+                    f.commissioningDate,
+                    mode.editable
+                ) {
                     showCommissioningDatePicker { selectedDate ->
                         f.commissioningDate = selectedDate
                         f.errors.remove("commissioningDate")
@@ -442,7 +460,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 // C. Date of Training
-                DateField("Date of Training (Entrepreneur)", "trainingDate", f.trainingDate, mode.editable) {
+                DateField(
+                    "Date of Training (Entrepreneur)",
+                    "trainingDate",
+                    f.trainingDate,
+                    mode.editable
+                ) {
                     showDatePicker { date ->
                         f.trainingDate = date
                         f.errors.remove("trainingDate")
@@ -453,9 +476,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // exported hone par bhi enabled (Update Data ke liye)
                 Field(
-                    "Monthly Amount Saved", "monthlySaved", f.monthlySaved,
-                    { f.monthlySaved = it }, enabled = true,
-                    keyboardType = KeyboardType.Decimal, maxLength = 8, allow = { DecimalRegex.matches(it) }
+                    "Monthly Amount Saved",
+                    "monthlySaved",
+                    f.monthlySaved,
+                    { f.monthlySaved = it },
+                    enabled = true,
+                    keyboardType = KeyboardType.Decimal,
+                    maxLength = 8,
+                    allow = { DecimalRegex.matches(it) }
                 )
 
                 Field(
@@ -491,9 +519,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
                 if (f.showBatteryW) {
                     Field(
-                        "Battery Warranty (months)", "batteryWarranty", f.batteryWarranty,
-                        { f.batteryWarranty = it }, mode.editable,
-                        keyboardType = KeyboardType.Number, maxLength = 4, allow = { DigitsRegex.matches(it) }
+                        "Battery Warranty (months)",
+                        "batteryWarranty",
+                        f.batteryWarranty,
+                        { f.batteryWarranty = it },
+                        mode.editable,
+                        keyboardType = KeyboardType.Number,
+                        maxLength = 4,
+                        allow = { DigitsRegex.matches(it) }
                     )
                 }
 
@@ -504,9 +537,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
                 if (f.showSolarW) {
                     Field(
-                        "Solar Warranty (months)", "solarWarranty", f.solarWarranty,
-                        { f.solarWarranty = it }, mode.editable,
-                        keyboardType = KeyboardType.Number, maxLength = 4, allow = { DigitsRegex.matches(it) }
+                        "Solar Warranty (months)",
+                        "solarWarranty",
+                        f.solarWarranty,
+                        { f.solarWarranty = it },
+                        mode.editable,
+                        keyboardType = KeyboardType.Number,
+                        maxLength = 4,
+                        allow = { DigitsRegex.matches(it) }
                     )
                 }
 
@@ -517,9 +555,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
                 if (f.showVfbW) {
                     Field(
-                        "VFD Motor Warranty (months)", "vfbWarranty", f.vfbWarranty,
-                        { f.vfbWarranty = it }, mode.editable,
-                        keyboardType = KeyboardType.Number, maxLength = 4, allow = { DigitsRegex.matches(it) }
+                        "VFD Motor Warranty (months)",
+                        "vfbWarranty",
+                        f.vfbWarranty,
+                        { f.vfbWarranty = it },
+                        mode.editable,
+                        keyboardType = KeyboardType.Number,
+                        maxLength = 4,
+                        allow = { DigitsRegex.matches(it) }
                     )
                 }
 
@@ -537,7 +580,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
 
                 // I. Handover Form Completion Date
-                DateField("Handover Form Completion Date", "handoverDate", f.handoverDate, mode.editable) {
+                DateField(
+                    "Handover Form Completion Date",
+                    "handoverDate",
+                    f.handoverDate,
+                    mode.editable
+                ) {
                     showDatePicker { date ->
                         f.handoverDate = date
                         f.errors.remove("handoverDate")
@@ -586,10 +634,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier.fillMaxSize()
                                     )
+
                                     f.remoteImageUrl.isNotEmpty() -> AndroidView(
                                         modifier = Modifier.fillMaxSize(),
                                         factory = { ctx ->
-                                            ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+                                            ImageView(ctx).apply {
+                                                scaleType = ImageView.ScaleType.FIT_CENTER
+                                            }
                                         },
                                         update = { view ->
                                             Glide.with(view)
@@ -598,6 +649,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                                 .into(view)
                                         }
                                     )
+
                                     else -> Image(
                                         painter = painterResource(R.drawable.camera_alt_70),
                                         contentDescription = "Capture photo",
@@ -612,9 +664,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 // ── No. of Additional Women Entrepreneurs (XML: number, maxLength 2) ──
                 Field(
                     "No. of Additional Women Entrepreneurs engaged with the Enterprise",
-                    "womenEntCount", f.womenEntCount,
-                    { f.womenEntCount = it }, mode.editable,
-                    keyboardType = KeyboardType.Number, maxLength = 2, allow = { DigitsRegex.matches(it) }
+                    "womenEntCount",
+                    f.womenEntCount,
+                    { f.womenEntCount = it },
+                    mode.editable,
+                    keyboardType = KeyboardType.Number,
+                    maxLength = 2,
+                    allow = { DigitsRegex.matches(it) }
                 )
                 // Generate Fields button XML me gone; saved data ke naam dynamicFieldsContainer me dikhte hain
                 f.womenNames.forEachIndexed { index, name ->
@@ -810,7 +866,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                             authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
                                                 ?.let { list ->
                                                     val installEntities =
-                                                        list.map { it.toEntity(false, adarImageName, f.capacity) }
+                                                        list.map {
+                                                            it.toEntity(
+                                                                false,
+                                                                adarImageName,
+                                                                f.capacity
+                                                            )
+                                                        }
                                                     repository.insertInstallmentsList(
                                                         installEntities
                                                     ) // Should accept List<InstallationCommissionEntity>
@@ -864,7 +926,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             toast("Please upload data first")
             return
         }
-        val name = if (data.enterpriseImagePath.isNotEmpty()) data.enterpriseImagePath else adarImageName
+        val name =
+            if (data.enterpriseImagePath.isNotEmpty()) data.enterpriseImagePath else adarImageName
         if (name.isEmpty()) {
             // uninstall ke baad naam yaad nahi -> file manager se image chuno
             showImageNotFoundDialog()
@@ -917,7 +980,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 val imageResponse = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.JsonPostInstallationImage(
+                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
                         ImageUploadModelInstall(
+
                             getVersionReturn(),
                             imageBase64,
                             formData!!.beneficiaryID,
@@ -965,7 +1030,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                             ?.takeIf { it.isNotEmpty() }
                             ?.let { list ->
                                 val installEntities =
-                                    list.map { it.toEntity(true, imageName, f.capacity, serverPath) }
+                                    list.map {
+                                        it.toEntity(
+                                            true,
+                                            imageName,
+                                            f.capacity,
+                                            serverPath
+                                        )
+                                    }
                                 repository.insertInstallmentsList(installEntities)
                             }
                     }
@@ -1038,7 +1110,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 ID = formData!!.ID,
                 MonthlyAmountSaved = f.monthlySaved,
                 UpdatedBy = Prefs.getString("userId"),
-                EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot ?: "",   // URL mitna nahi chahiye
+                EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot
+                    ?: "",   // URL mitna nahi chahiye
                 SolarPowerVInstalledkw = f.capacity
             )
             Coroutines.main {
@@ -1466,7 +1539,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     ID = formData!!.ID,
                     MonthlyAmountSaved = f.monthlySaved,
                     UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot ?: "",   // URL mitna nahi chahiye
+                    EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot
+                        ?: "",   // URL mitna nahi chahiye
                     SolarPowerVInstalledkw = f.capacity
                 )
                 Coroutines.main {
@@ -1713,7 +1787,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     adarImageName = fileName
 
                     // gallery (Pictures/DeweeImages) me save + EXIF (GPS, date)
-                    val savedFile = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), fileName)
+                    val savedFile =
+                        File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), fileName)
                     val lat = stringLatitude.replace(',', '.').toDoubleOrNull()
                     val lng = stringLongituide.replace(',', '.').toDoubleOrNull()
                     lifecycleScope.launch {
@@ -1742,7 +1817,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
     /** Bitmap ke neeche black strip me "Lat / Long" aur "Date" likhta hai. */
     private fun drawStamp(src: Bitmap, lat: String, lng: String, time: Date): Bitmap {
-        val bmp = if (src.isMutable) src else (src.copy(Bitmap.Config.ARGB_8888, true) ?: return src)
+        val bmp =
+            if (src.isMutable) src else (src.copy(Bitmap.Config.ARGB_8888, true) ?: return src)
         if (bmp !== src) src.recycle()
 
         val la = lat.replace(',', '.').toDoubleOrNull()
@@ -1750,7 +1826,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         val latLongText = if (la != null && lo != null)
             String.format(Locale.US, "Lat: %.6f   Long: %.6f", la, lo)
         else "Location not available"
-        val dateText = "Date: " + SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(time)
+        val dateText =
+            "Date: " + SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(time)
         val lines = listOf(latLongText, dateText)
 
         val ts = bmp.width / 30f
@@ -1853,6 +1930,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         return withContext(Dispatchers.IO) {
             try {
                 val geocoder = Geocoder(context, Locale.getDefault())
+
                 @Suppress("DEPRECATION")
                 val addresses = geocoder.getFromLocation(latitude, longitude, 1)
 

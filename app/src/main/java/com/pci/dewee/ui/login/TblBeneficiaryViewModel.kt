@@ -118,6 +118,7 @@ class TblBeneficiaryViewModel(
 
                 val response = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.uploadBeneficiaryDataNew(
+                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
                         Prefs.getString("username"),
                         Prefs.getString("password"),
                         versionName(),
@@ -184,7 +185,7 @@ class TblBeneficiaryViewModel(
                 Log.d("IMG_UPLOAD", "uuid=${b.uuid} path=$photoPath base64Length=${imageBase64.length}")
 
                 val response = withContext(Dispatchers.IO) {
-                    RetrofitClient.instance.uploadEnterpriseImage(
+                    RetrofitClient.instance.uploadEnterpriseImage("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
                         ImageUploadModel(versionName(), imageBase64, b.uuid!!, "png")
                     ).execute()
                 }

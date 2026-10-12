@@ -1072,7 +1072,7 @@ class FormViewModel(
                             val imageBase64 = fetchImageFromSDCard(photoPath)
                             if (imageBase64.isNotEmpty()) {
                                 val imageResponse = RetrofitClient.instance.uploadEnterpriseImage(
-                                    ImageUploadModel(getVersionReturn(), imageBase64, beneficiary.uuid!!, "png")
+                                    "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",ImageUploadModel(getVersionReturn(), imageBase64, beneficiary.uuid!!, "png")
                                 ).execute()
 
                                 if (imageResponse.isSuccessful && imageResponse.body()?.Table?.get(0)?.statuscode == "200") {

@@ -355,6 +355,7 @@ class InstallationFormActivity : AppCompatActivity() {
                                 toast(formData!!.ID.toString())
                                 val imageResponse = withContext(Dispatchers.IO) {
                                     RetrofitClient.instance.JsonPostInstallationImage(
+                                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
                                         ImageUploadModelInstall(
                                             getVersionReturn(),
                                             imageBase64,
@@ -475,6 +476,7 @@ class InstallationFormActivity : AppCompatActivity() {
                                 toast(formData!!.ID.toString())
                                 val imageResponse = withContext(Dispatchers.IO) {
                                     RetrofitClient.instance.JsonPostInstallationImage(
+                                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
                                         ImageUploadModelInstall(
                                             getVersionReturn(),
                                             imageBase64,

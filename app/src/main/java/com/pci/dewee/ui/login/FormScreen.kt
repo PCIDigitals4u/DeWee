@@ -788,7 +788,12 @@ fun FormScreen(
 
                         XmlStyleField(
                             "Technical load assessment (kW)", state.loadAssessmentKw, state.loadAssessmentError,
-                            keyboardType = KeyboardType.Decimal, maxLength = 2, decimalOnly = true, fieldKey = "loadAssessment", onValueChange = viewModel::onLoadAssessmentChanged
+                            keyboardType = KeyboardType.Decimal,
+                            decimalOnly = true,
+                            maxIntDigits = 2,
+                            maxFractionDigits = 2,
+                            fieldKey = "loadAssessment",
+                            onValueChange = viewModel::onLoadAssessmentChanged
                         )
                         XmlStyleField(
                             "Enter Remarks", state.remarks, null, singleLine = false, maxLength = 250, minLines = 3,
@@ -866,6 +871,8 @@ private fun XmlStyleField(
     maxLength: Int? = null,
     digitsOnly: Boolean = false,
     decimalOnly: Boolean = false,
+    maxIntDigits: Int? = null,        // 👈 naya: '.' se pehle kitne digit
+    maxFractionDigits: Int? = null,   // 👈 naya: '.' ke baad kitne digit
     allowedChars: ((Char) -> Boolean)? = null,
     minLines: Int = 1,
     fieldKey: String? = null,
@@ -889,7 +896,12 @@ private fun XmlStyleField(
         onValueChange = { input ->
             var filtered = input
             if (digitsOnly) filtered = filtered.filter { it in '0'..'9' }
-            if (decimalOnly) filtered = filterDecimal(filtered)
+            if (decimalOnly) {
+                filtered = if (maxIntDigits != null && maxFractionDigits != null)
+                    filterDecimalLimited(filtered, maxIntDigits, maxFractionDigits)
+                else
+                    filterDecimal(filtered)
+            }
             if (allowedChars != null) filtered = filtered.filter(allowedChars)
             if (maxLength != null) filtered = filtered.take(maxLength)
             onValueChange?.invoke(filtered)
@@ -917,7 +929,26 @@ private fun XmlStyleField(
             .anchor(fieldKey)
     )
 }
-
+/** Decimal with limited digits: maxInt digits before '.', maxFrac digits after. */
+private fun filterDecimalLimited(s: String, maxInt: Int, maxFrac: Int): String {
+    val sb = StringBuilder()
+    var dot = false
+    var intCount = 0
+    var fracCount = 0
+    for (c in s) {
+        if (c in '0'..'9') {
+            if (!dot) {
+                if (intCount < maxInt) { sb.append(c); intCount++ }
+            } else {
+                if (fracCount < maxFrac) { sb.append(c); fracCount++ }
+            }
+        } else if (c == '.' && !dot) {
+            sb.append(c)
+            dot = true
+        }
+    }
+    return sb.toString()
+}
 // ---- Input filters matching the old XML (android:digits / inputType / maxLength) ----
 private val LettersSpace: (Char) -> Boolean = { it in 'a'..'z' || it in 'A'..'Z' || it == ' ' }
 private val MotorChars: (Char) -> Boolean =

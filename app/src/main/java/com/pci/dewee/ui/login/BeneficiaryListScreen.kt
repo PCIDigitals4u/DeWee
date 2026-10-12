@@ -214,7 +214,7 @@ fun BeneficiaryListScreen(
     }
 }
 
-// ─────────────────────────────────────────────────────────────
+// ──────────────────────────────────────F───────────────────────
 // Card
 // ─────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -361,8 +361,8 @@ private fun BeneficiaryCard(
                 // Category / Approved by
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                    horizontalArrangement = Arrangement.spacedBy(12.dp))
+                {
                     LabelValue(
                         label = "Enterprise Category",
                         value = if (!b.EnterpriseCategoryOtherData.isNullOrEmpty())
@@ -370,11 +370,11 @@ private fun BeneficiaryCard(
                         else b.EnterpriseCategoryInEng ?: "-",
                         modifier = Modifier.weight(1f)
                     )
-                    LabelValue(
+                    /*LabelValue(
                         label = "Approved By",
                         value = b.ApprovedByName ?: "-",
                         modifier = Modifier.weight(1f)
-                    )
+                    )*/
                 }
 
                 Separator()

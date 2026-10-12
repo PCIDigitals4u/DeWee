@@ -554,7 +554,7 @@ class FormActitvity : AppCompatActivity() {
                                             if (imageBase64.isNotEmpty()) {
                                                 val imageResponse =
                                                     RetrofitClient.instance.uploadEnterpriseImage(
-                                                        ImageUploadModel(
+                                                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",ImageUploadModel(
                                                             getVersionReturn(),
                                                             imageBase64,
                                                             beneficiary.uuid!!,

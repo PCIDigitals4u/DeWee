@@ -41,53 +41,78 @@ interface MyApi {
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
 
-    @POST("APIService/LoginPostDataNew")
+  /*  @POST("APIService/LoginPostDataNew")
     suspend fun userLoginPhase3New(
+        @Body loginRequestModel: LoginRequestModel
+    ): Response<LoginResponseModel>*/
+
+    @POST("APIServiceToken/LoginPostDataNew")
+    suspend fun userLoginPhase3New(
+        @Header("Authorization") authorization:
+        String ,
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
 
-    @POST("APIService/AddSolarShop")
+    @POST("APIServiceToken/AddSolarShop")
     suspend fun uploadMethodReFifth(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: AddSolarDataSaveRoom
     ): Response<SolarResponseObject>
 
-    @POST("APIService/AddCLF")
+    @POST("APIServiceToken/AddCLF")
     suspend fun uploadCLFData(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: CLFInfo
     ): Response<SolarResponseObject>
 
-    @POST("APIService/AddCreditProfile")
+    @POST("APIServiceToken/AddCreditProfile")
     suspend fun uploadCreditProfileData(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: RequestBody
     ): Response<SolarResponseObject>
 
-    @POST("APIService/AddEnergyRequirement")
+    @POST("APIServiceToken/AddEnergyRequirement")
     suspend fun uploadEnergyRequiremnt(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: RequestBody
     ): Response<SolarResponseObject>
 
-    @POST("APIService/AddInstallationCommission")
+    @POST("APIServiceToken/AddInstallationCommission")
     suspend fun uploadInstallmentData(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: RequestBody
     ): Response<SolarResponseObject>
 
-    @POST("APIService/AddSuryaSakhi")
+    @POST("APIServiceToken/AddSuryaSakhi")
     suspend fun uploadSuryaSakhiData(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: SuryaSakhiRoomEntity
     ): Response<SolarResponseObject>
 
-    @POST("APIService/AddCLFSessionHeld")
+    @POST("APIServiceToken/AddCLFSessionHeld")
     suspend fun uploadCLFSessionHeldData(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: MeetingSessionHeldEntity
     ): Response<SolarResponseObject>
 
-    @POST("APIService/AddPanchayat")
+    @POST("APIServiceToken/AddPanchayat")
     suspend fun uploadGPData(
+        @Header("Authorization") authorization:
+        String,
         @Body arrayList: AddGpRoomTable
     ): Response<SolarResponseObject>
 
-    @POST("APIService/beneficiarymodeljson")
+    @POST("APIServiceToken/beneficiarymodeljson")
     suspend fun getBeneficiaryModel(
+        @Header("Authorization") authorization:
+        String,
         @Query("Langauge") language: String
     ): Response<BeneficiaryModelResponse>
 

@@ -212,6 +212,7 @@ class TblBeneficiaryAdapter(
                                         )
                                         val dataResponse = withContext(Dispatchers.IO) {
                                             RetrofitClient.instance.uploadBeneficiaryDataNew(
+                                                "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
                                                 Prefs.getString("username"),
                                                 Prefs.getString("password"),
                                                 getVersionReturn(),
@@ -335,6 +336,7 @@ class TblBeneficiaryAdapter(
 
                                 val imageResponse = withContext(Dispatchers.IO) {
                                     RetrofitClient.instance.uploadEnterpriseImage(
+                                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
                                         ImageUploadModel(
                                             getVersionReturn(),
                                             imageBase64,

@@ -29,6 +29,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
 import com.pci.dewee.R
 import com.pci.dewee.databinding.ActivityMainBinding
 import com.pci.dewee.ui.DashboardActivity
+import com.pci.dewee.ui.DashboardScreenCompose
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileResponse
 import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirementResponse
@@ -153,7 +154,7 @@ class LoginActivity : AppCompatActivity() {
                         Prefs.putString("password", password)
 
                         startActivity(
-                            Intent(this@LoginActivity, DashboardActivity::class.java)
+                            Intent(this@LoginActivity, DashboardScreenCompose::class.java)
                         )
 
                         finish()
@@ -463,7 +464,7 @@ class LoginActivity : AppCompatActivity() {
                         startActivity(
                             Intent(
                                 this@LoginActivity,
-                                DashboardActivity::class.java
+                                DashboardScreenCompose::class.java
                             )
                         )
 

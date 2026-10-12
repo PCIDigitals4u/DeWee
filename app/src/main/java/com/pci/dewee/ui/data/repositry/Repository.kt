@@ -61,7 +61,8 @@ class Repository(
     suspend fun userLoginNewPhase3(
         loginRequestModel: LoginRequestModel
     ): LoginResponseModel {
-        return apiRequest { api.userLoginPhase3New(loginRequestModel) }
+        return apiRequest { api.userLoginPhase3New("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
+            loginRequestModel) }
     }
 
     suspend fun saveUser1(user: User) = db.getDao().addUser(user)
@@ -239,7 +240,7 @@ class Repository(
         data: AddSolarDataSaveRoom
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
-            api.uploadMethodReFifth(data)
+            api.uploadMethodReFifth("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",data)
         }
     }
 
@@ -275,7 +276,7 @@ class Repository(
         data: CLFInfo
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
-            api.uploadCLFData(data)
+            api.uploadCLFData("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",data)
         }
     }
 
@@ -283,7 +284,7 @@ class Repository(
         data: AddGpRoomTable
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
-            api.uploadGPData(data)
+            api.uploadGPData("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",data)
         }
     }
 
@@ -291,7 +292,7 @@ class Repository(
         data: MeetingSessionHeldEntity
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
-            api.uploadCLFSessionHeldData(data)
+            api.uploadCLFSessionHeldData("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",data)
         }
     }
 
@@ -299,28 +300,28 @@ class Repository(
         data: SuryaSakhiRoomEntity
     ): Resource<SolarResponseObject> {
         return safeApiCallNew {
-            api.uploadSuryaSakhiData(data)
+            api.uploadSuryaSakhiData("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",data)
         }
     }
 
     suspend fun uploadCreditProfileData(json: JSONObject): Resource<SolarResponseObject> {
         val requestBody = json.toString().toRequestBody("application/json".toMediaTypeOrNull())
         return safeApiCallNew {
-            api.uploadCreditProfileData(requestBody)
+            api.uploadCreditProfileData("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",requestBody)
         }
     }
 
     suspend fun uploadEnergyRequiremnt(json: JSONObject): Resource<SolarResponseObject> {
         val requestBody = json.toString().toRequestBody("application/json".toMediaTypeOrNull())
         return safeApiCallNew {
-            api.uploadEnergyRequiremnt(requestBody)
+            api.uploadEnergyRequiremnt("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",requestBody)
         }
     }
 
     suspend fun uploadInstallmentData(json: JSONObject): Resource<SolarResponseObject> {
         val requestBody = json.toString().toRequestBody("application/json".toMediaTypeOrNull())
         return safeApiCallNew {
-            api.uploadInstallmentData(requestBody)
+            api.uploadInstallmentData("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",requestBody)
         }
     }
 
@@ -460,7 +461,7 @@ class Repository(
     suspend fun getBeneficiaryModel(
         langauge: String
     ): BeneficiaryModelResponse {
-        return apiRequest { api.getBeneficiaryModel(langauge) }
+        return apiRequest { api.getBeneficiaryModel("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",langauge) }
     }
 
     suspend fun insertAllFields(list: List<BeneficiaryFieldEntity>) {
