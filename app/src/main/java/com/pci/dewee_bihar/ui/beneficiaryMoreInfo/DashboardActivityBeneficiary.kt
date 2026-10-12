@@ -15,7 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import com.pci.dewee_bihar.databinding.LayoutDashboardBeneficiaryBinding
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.CreditProfileAddActivity
 import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentForm
-import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivity
+import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivityCompose
 import com.pci.dewee_bihar.ui.data.db.AppDatabase
 import com.pci.dewee_bihar.ui.data.network.MyApi
 import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
@@ -255,23 +255,27 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
     }
 
     private fun startInstallationForm(beneficiaryId: String) {
-        val intent = Intent(
-            this@DashboardActivityBeneficiary,
-            InstallationFormActivity::class.java
+        /*  val intent = Intent(this@DashboardActivityBeneficiary, InstallationFormActivity::class.java
+          ).apply {
+              putExtra("beneficiaryId", beneficiaryId)
+          }
+          startActivity(intent)*/
+        val intent = Intent(this@DashboardActivityBeneficiary, InstallationFormActivityCompose::class.java
         ).apply {
             putExtra("beneficiaryId", beneficiaryId)
         }
         startActivity(intent)
+
     }
 
     private fun openSolarIfCredUpload(beneficiaryId: String) {
         lifecycleScope.launch {
             val beneficiary = repository.getBeneficiaryById(beneficiaryId)
-            val energyData = repository.getCreditProfileDataById(beneficiaryId)
 
             if (beneficiary != null) {
                 if (beneficiary.SHGMember == 1) {
                     // SHGMember is 1: check credit profile first
+                    val energyData = repository.getCreditProfileDataById(beneficiaryId)
 
                     if (energyData != null) {
                         // Credit profile exists: open installation form
@@ -287,13 +291,17 @@ class DashboardActivityBeneficiary : AppCompatActivity() {
                 } else {
                     // SHGMember is NOT 1: skip credit profile check, open installation directly
 //                    openInstallationForm(beneficiaryId)
+                    val energyData = repository.getCreditProfileDataById(beneficiaryId)
+
                     if (energyData != null) {
+                        // Credit profile exists: open installation form
                         openInstallationForm(beneficiaryId)
                     } else {
+                        // Credit profile missing: show warning
                         Toast.makeText(
                             this@DashboardActivityBeneficiary,
-                            "Please fill and upload Energy Requirement form before proceeding to next.",
-                            Toast.LENGTH_LONG
+                            "Please fill and upload credit profile form before proceeding to next.",
+                            Toast.LENGTH_SHORT
                         ).show()
                     }
                 }

@@ -79,4 +79,5 @@ dependencies {
     implementation ("androidx.compose.ui:ui-tooling-preview:1.6.0")
     debugImplementation ("androidx.compose.ui:ui-tooling:1.6.0")
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }

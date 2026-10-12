@@ -74,6 +74,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.compose.runtime.saveable.rememberSaveable
 
 private val PageBackground = Color(0xFFF5F5F5)
 private val SectionHeaderPurple = Color(0xFF6A1B9A)
@@ -128,7 +129,8 @@ fun FormScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
     val registry = remember { FieldRegistry() }
-
+    var pendingPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var isProcessingPhoto by remember { mutableStateOf(false) }
     val versionName = remember {
         try {
             "v" + context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -207,7 +209,7 @@ fun FormScreen(
 
     // ---- Camera plumbing ----
     var pendingPhotoFile by remember { mutableStateOf<File?>(null) }
-    val cameraLauncher = rememberLauncherForActivityResult(
+    /*val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         val file = pendingPhotoFile
@@ -215,10 +217,46 @@ fun FormScreen(
             val bitmap = decodeSampledBitmap(file.absolutePath, 1024, 1024)
             viewModel.onPhotoCaptured(file.name, bitmap)
         }
+    }*/
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val path = pendingPhotoPath
+        if (!success || path.isNullOrEmpty()) return@rememberLauncherForActivityResult
+
+        scope.launch {
+            isProcessingPhoto = true
+            val photoFile = File(path)
+            val capturedAt = System.currentTimeMillis()
+
+            // form ki location; khali ho to abhi fetch karo
+            var lat = state.latitude.replace(',', '.').toDoubleOrNull()
+            var lng = state.longitude.replace(',', '.').toDoubleOrNull()
+            if (lat == null || lng == null) {
+                fetchDeviceLocation(context)?.let {
+                    lat = it.lat.replace(',', '.').toDoubleOrNull()
+                    lng = it.lng.replace(',', '.').toDoubleOrNull()
+                }
+            }
+
+            val bitmap = withContext(Dispatchers.IO) {
+                PersistentImageStore.stampInPlace(photoFile, lat, lng, capturedAt)  // image par Lat/Long/Date
+                ImageUtils.processCapturedPhoto(path)                               // resize + <1MB
+            }
+
+            if (bitmap != null) {
+                // EXIF + Pictures/DeweeImages (uninstall ke baad bhi rehta hai)
+                PersistentImageStore.publish(context, photoFile, photoFile.name, lat, lng, capturedAt)
+                viewModel.onPhotoCaptured(photoFile.name, bitmap)
+            } else {
+                snackbarHostState.showSnackbar("Failed to load image")
+            }
+            isProcessingPhoto = false
+        }
     }
     fun launchCamera() {
         val file = createImageFile(context)
-        pendingPhotoFile = file
+        pendingPhotoPath = file.absolutePath
         val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         cameraLauncher.launch(uri)
     }
@@ -603,7 +641,18 @@ fun FormScreen(
                                             ) { requestCameraCapture() },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (state.photoBitmap != null) {
+                                        /* if (state.photoBitmap != null) {
+                                             Image(
+                                                 bitmap = state.photoBitmap!!.asImageBitmap(),
+                                                 contentDescription = "Enterprise photo",
+                                                 modifier = Modifier.fillMaxSize()
+                                             )
+                                         } else {
+                                             Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(70.dp))
+                                         }*/
+                                        if (isProcessingPhoto) {
+                                            CircularProgressIndicator()
+                                        } else if (state.photoBitmap != null) {
                                             Image(
                                                 bitmap = state.photoBitmap!!.asImageBitmap(),
                                                 contentDescription = "Enterprise photo",
