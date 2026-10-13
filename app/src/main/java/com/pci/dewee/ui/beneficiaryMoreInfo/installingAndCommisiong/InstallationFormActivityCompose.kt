@@ -184,7 +184,8 @@ private class FormState {
             womenEntCount = data.NoofWomenEntrepreneurs
             populateDynamicFieldsFromData(data.NameofWomenEntrepreneurs)
         }
-        localInstaller = data.NameofLocalProvider
+        // "null" string ko empty bana do
+        localInstaller = data.NameofLocalProvider.takeIf { !it.equals("null", true) } ?: ""
 
         // Conditionally show hidden fields (setText ke listeners ko ye override karta hai)
         showVendor = !data.vendorName.isNullOrEmpty()
@@ -194,15 +195,21 @@ private class FormState {
         showVfbW = !data.vfbWarranty.isNullOrEmpty()
     }
 
-    private fun populateDynamicFieldsFromData(existingData: String) {
-        val names = existingData.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    /** "null" / empty naam ignore karta hai, taaki UI me "null" wala field na bane. */
+    private fun populateDynamicFieldsFromData(existingData: String?) {
+        val names = existingData.orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
         womenNames.clear()
         womenNames.addAll(names)
     }
 
     /** Purana getDynamicFieldValues() */
     fun getDynamicFieldValues(): String =
-        womenNames.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(separator = ",")
+        womenNames.map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+            .joinToString(separator = ",")
 }
 
 /** disableAllInstallationForm() ka nateeja: kya editable hai aur kaun se buttons dikhenge. */
@@ -297,6 +304,16 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         beneficiaryuuid = intent.getStringExtra("beneficiaryId") as String
         uuid = UUID.randomUUID().toString()
 
+        // Activity recreate ho (rotation / low memory) to camera ka path wapas laao
+        savedInstanceState?.let {
+            mCurrentPhotoPath = it.getString("photoPath")
+            fileName = it.getString("fileName") ?: ""
+            fileNameOld = it.getString("fileNameOld") ?: ""
+            uuid = it.getString("uuid") ?: uuid
+            stringLatitude = it.getString("lat") ?: stringLatitude
+            stringLongituide = it.getString("lng") ?: stringLongituide
+        }
+
         lifecycleScope.launch {
             formData = repository.getAllInstallnmentData(beneficiaryuuid)
             formData?.let { data ->
@@ -332,6 +349,16 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 InstallationScreen()
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("photoPath", mCurrentPhotoPath)
+        outState.putString("fileName", fileName)
+        outState.putString("fileNameOld", fileNameOld)
+        outState.putString("uuid", uuid)
+        outState.putString("lat", stringLatitude)
+        outState.putString("lng", stringLongituide)
     }
 
     private var captureTime: Date = Date()
@@ -673,15 +700,20 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     allow = { DigitsRegex.matches(it) }
                 )
                 // Generate Fields button XML me gone; saved data ke naam dynamicFieldsContainer me dikhte hain
+                // "null" naam wala field hide rehta hai
                 f.womenNames.forEachIndexed { index, name ->
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { f.womenNames[index] = it },
-                        label = { Text("Enter Name ${index + 1}") },
-                        enabled = mode.editable,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (!name.equals("null", ignoreCase = true) &&
+                        (name.isNotBlank() || mode.editable)
+                    ) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { f.womenNames[index] = it },
+                            label = { Text("Enter Name ${index + 1}") },
+                            enabled = mode.editable,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
 
                 // ── Buttons (XML: 60dp, cornerRadius 8dp, weight 1) ──
@@ -1229,11 +1261,29 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         if (resultCode != Activity.RESULT_OK) return
         when (requestCode) {
             CAMERA_REQUEST_CODE -> {
-                val bitmap: Bitmap = BitmapFactory.decodeFile(mCurrentPhotoPath)
-                val bb = getRotateImage(mCurrentPhotoPath, bitmap)
+                val path = mCurrentPhotoPath
+                if (path == null || !File(path).exists()) {
+                    toast("Photo not found, please try again")
+                    return
+                }
+                val bitmap = BitmapFactory.decodeFile(path)
+                if (bitmap == null) {
+                    toast("Failed to load photo, please try again")
+                    return
+                }
+
+                // fileName recreate ke baad khali ho sakta hai, path se wapas nikaal lo
+                if (fileName.isBlank()) fileName = File(path).name
+
+                val bb = try {
+                    getRotateImage(path, bitmap) ?: bitmap
+                } catch (e: Exception) {
+                    Log.e("CAMERA", "Rotate failed: ${e.message}")
+                    bitmap
+                }
 
                 captureTime = Date()
-                val stamped = drawStamp(bb!!, stringLatitude, stringLongituide, captureTime)
+                val stamped = drawStamp(bb, stringLatitude, stringLongituide, captureTime)
                 dialogPreviewImage(stamped, CAMERA_REQUEST_CODE)
             }
         }
@@ -2032,10 +2082,14 @@ private fun InstallationCommissionResponse.toEntity(
         isExported = 1, // Marked as synced
         beneficiaryID = BeneficiaryId,
         enterpriseImagePath = imageName,
-        NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
-        NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
+        // ".toString()" null par "null" string bana deta tha, isliye ab empty string
+        NoofWomenEntrepreneurs = NoofWomenEntrepreneurs?.toString()
+            ?.takeIf { !it.equals("null", true) } ?: "",
+        NameofWomenEntrepreneurs = NameofWomenEntrepreneurs?.toString()
+            ?.takeIf { !it.equals("null", true) } ?: "",
         isExportedImage = if (imageUploaded) 1 else 0,
-        NameofLocalProvider = NameofLocalProvider.toString(),
+        NameofLocalProvider = NameofLocalProvider?.toString()
+            ?.takeIf { !it.equals("null", true) } ?: "",
         Latitude = Latitude,
         Longitude = Longitude,
         Location = Location,

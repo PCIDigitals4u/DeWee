@@ -83,7 +83,10 @@
             android:configChanges="orientation|screenSize"/>
         <activity android:name="com.pci.dewee.ui.refral.AddReffralFormCompose" />
         <activity android:name="com.pci.dewee.ui.login.TblBeneficiaryActivityCompose" />
-        <activity android:name="com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivityCompose" />
+        <activity
+            android:name=".ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivityCompose"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name="com.pci.dewee.ui.DashboardScreenCompose" />
         <activity android:name="com.pci.dewee.ui.refral.ReffralListActivityCompose" />
 
