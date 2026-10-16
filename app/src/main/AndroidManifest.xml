@@ -89,6 +89,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name="com.pci.dewee.ui.DashboardScreenCompose" />
         <activity android:name="com.pci.dewee.ui.refral.ReffralListActivityCompose" />
+        <activity android:name="com.pci.dewee.ui.solar.SolarListActivityCompose" />
 
 
         <provider

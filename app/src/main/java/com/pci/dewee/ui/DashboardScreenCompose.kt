@@ -86,6 +86,7 @@ import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.TblBeneficiaryActivityCompose
 import com.pci.dewee.ui.refral.ReffralListActivityCompose
 import com.pci.dewee.ui.solar.SolarListActivity
+import com.pci.dewee.ui.solar.SolarListActivityCompose
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity
 import com.pci.dewee.utill.NetworkUtils
 import com.pixplicity.easyprefs.library.Prefs
@@ -364,7 +365,7 @@ class DashboardScreenCompose : AppCompatActivity() {
                 open(ReffralListActivityCompose::class.java)
             },
             DashItem("Solar", "Solar installations", Icons.Default.Star, Sun) {
-                open(SolarListActivity::class.java)
+                open(SolarListActivityCompose::class.java)
             },
             DashItem("CLF", "Cluster federations", Icons.Default.Place, Teal) {
                 open(ClfListActivity::class.java)

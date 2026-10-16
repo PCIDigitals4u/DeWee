@@ -20,6 +20,7 @@ import com.pci.dewee.ui.reportBeniciaryChildNaviagtion.creditProfileReport.Credi
 import com.pci.dewee.ui.reportBeniciaryChildNaviagtion.energyReport.EnergyActivityReport
 import com.pci.dewee.ui.reportBeniciaryChildNaviagtion.installingAndComminsiong.InstallationActivityReport
 import com.pci.dewee.ui.solar.SolarListActivity
+import com.pci.dewee.ui.solar.SolarListActivityCompose
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiListActivity
 import kotlinx.coroutines.*
 import kotlin.jvm.java
@@ -125,7 +126,8 @@ class ReportDashboardActivity : AppCompatActivity() {
             }
 
             solarCard.setOnClickListener {
-                val intent = Intent(this@ReportDashboardActivity, SolarListActivity::class.java)
+                val intent = Intent(this@ReportDashboardActivity,
+                    SolarListActivityCompose::class.java)
                 startActivity(intent)
             }
             cardSuryaSakhi.setOnClickListener {
