@@ -108,7 +108,8 @@ private val LettersSpace: (String) -> Boolean =
 private val LettersDigitsSpace: (String) -> Boolean =
     { s -> s.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == ' ' } }
 
-private val CapacityRegex = Regex("^\\d{0,2}(\\.\\d{0,2})?$")   // setupCapacityInstalledWatcher wala filter
+private val CapacityRegex =
+    Regex("^\\d{0,2}(\\.\\d{0,2})?$")   // setupCapacityInstalledWatcher wala filter
 private val DecimalRegex = Regex("^\\d*\\.?\\d*$")              // numberDecimal
 private val DigitsRegex = Regex("^\\d*$")                       // number
 
@@ -183,7 +184,8 @@ private class FormState {
             womenEntCount = data.NoofWomenEntrepreneurs
             populateDynamicFieldsFromData(data.NameofWomenEntrepreneurs)
         }
-        localInstaller = data.NameofLocalProvider
+        // "null" string ko empty bana do
+        localInstaller = data.NameofLocalProvider.takeIf { !it.equals("null", true) } ?: ""
 
         // Conditionally show hidden fields (setText ke listeners ko ye override karta hai)
         showVendor = !data.vendorName.isNullOrEmpty()
@@ -193,15 +195,21 @@ private class FormState {
         showVfbW = !data.vfbWarranty.isNullOrEmpty()
     }
 
-    private fun populateDynamicFieldsFromData(existingData: String) {
-        val names = existingData.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    /** "null" / empty naam ignore karta hai, taaki UI me "null" wala field na bane. */
+    private fun populateDynamicFieldsFromData(existingData: String?) {
+        val names = existingData.orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
         womenNames.clear()
         womenNames.addAll(names)
     }
 
     /** Purana getDynamicFieldValues() */
     fun getDynamicFieldValues(): String =
-        womenNames.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(separator = ",")
+        womenNames.map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+            .joinToString(separator = ",")
 }
 
 /** disableAllInstallationForm() ka nateeja: kya editable hai aur kaun se buttons dikhenge. */
@@ -222,6 +230,7 @@ private fun computeMode(d: InstalltionEntity?): Mode = when {
         1 -> Mode(false, false, false, false, true, false)
         else -> Mode(false, false, false, false, false, false)
     }
+
     else -> Mode(false, false, false, true, false, true)     // data upload ho gaya, image baaki
 }
 
@@ -295,6 +304,16 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         beneficiaryuuid = intent.getStringExtra("beneficiaryId") as String
         uuid = UUID.randomUUID().toString()
 
+        // Activity recreate ho (rotation / low memory) to camera ka path wapas laao
+        savedInstanceState?.let {
+            mCurrentPhotoPath = it.getString("photoPath")
+            fileName = it.getString("fileName") ?: ""
+            fileNameOld = it.getString("fileNameOld") ?: ""
+            uuid = it.getString("uuid") ?: uuid
+            stringLatitude = it.getString("lat") ?: stringLatitude
+            stringLongituide = it.getString("lng") ?: stringLongituide
+        }
+
         lifecycleScope.launch {
             formData = repository.getAllInstallnmentData(beneficiaryuuid)
             formData?.let { data ->
@@ -330,6 +349,16 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 InstallationScreen()
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("photoPath", mCurrentPhotoPath)
+        outState.putString("fileName", fileName)
+        outState.putString("fileNameOld", fileNameOld)
+        outState.putString("uuid", uuid)
+        outState.putString("lat", stringLatitude)
+        outState.putString("lng", stringLongituide)
     }
 
     private var captureTime: Date = Date()
@@ -404,7 +433,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 // A. Date of Installation
-                DateField("Date of Installation", "installationDate", f.installationDate, mode.editable) {
+                DateField(
+                    "Date of Installation",
+                    "installationDate",
+                    f.installationDate,
+                    mode.editable
+                ) {
                     showDatePickerInstalling(maxDate = System.currentTimeMillis()) { date ->
                         f.installationDate = date
                         f.showVendor = true
@@ -425,7 +459,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // Vendor Name (Visible after installation date filled)
                 if (f.showVendor) {
-                    Field("Name of Vendor", "vendorName", f.vendorName, { f.vendorName = it }, mode.editable)
+                    Field(
+                        "Name of Vendor",
+                        "vendorName",
+                        f.vendorName,
+                        { f.vendorName = it },
+                        mode.editable
+                    )
                 }
 
                 Field(
@@ -434,7 +474,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
 
                 // B. Date of Commissioning
-                DateField("Date of Commissioning", "commissioningDate", f.commissioningDate, mode.editable) {
+                DateField(
+                    "Date of Commissioning",
+                    "commissioningDate",
+                    f.commissioningDate,
+                    mode.editable
+                ) {
                     showCommissioningDatePicker { selectedDate ->
                         f.commissioningDate = selectedDate
                         f.errors.remove("commissioningDate")
@@ -442,7 +487,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 // C. Date of Training
-                DateField("Date of Training (Entrepreneur)", "trainingDate", f.trainingDate, mode.editable) {
+                DateField(
+                    "Date of Training (Entrepreneur)",
+                    "trainingDate",
+                    f.trainingDate,
+                    mode.editable
+                ) {
                     showDatePicker { date ->
                         f.trainingDate = date
                         f.errors.remove("trainingDate")
@@ -453,9 +503,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // exported hone par bhi enabled (Update Data ke liye)
                 Field(
-                    "Monthly Amount Saved", "monthlySaved", f.monthlySaved,
-                    { f.monthlySaved = it }, enabled = true,
-                    keyboardType = KeyboardType.Decimal, maxLength = 8, allow = { DecimalRegex.matches(it) }
+                    "Monthly Amount Saved",
+                    "monthlySaved",
+                    f.monthlySaved,
+                    { f.monthlySaved = it },
+                    enabled = true,
+                    keyboardType = KeyboardType.Decimal,
+                    maxLength = 8,
+                    allow = { DecimalRegex.matches(it) }
                 )
 
                 Field(
@@ -491,9 +546,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
                 if (f.showBatteryW) {
                     Field(
-                        "Battery Warranty (months)", "batteryWarranty", f.batteryWarranty,
-                        { f.batteryWarranty = it }, mode.editable,
-                        keyboardType = KeyboardType.Number, maxLength = 4, allow = { DigitsRegex.matches(it) }
+                        "Battery Warranty (months)",
+                        "batteryWarranty",
+                        f.batteryWarranty,
+                        { f.batteryWarranty = it },
+                        mode.editable,
+                        keyboardType = KeyboardType.Number,
+                        maxLength = 4,
+                        allow = { DigitsRegex.matches(it) }
                     )
                 }
 
@@ -504,9 +564,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
                 if (f.showSolarW) {
                     Field(
-                        "Solar Warranty (months)", "solarWarranty", f.solarWarranty,
-                        { f.solarWarranty = it }, mode.editable,
-                        keyboardType = KeyboardType.Number, maxLength = 4, allow = { DigitsRegex.matches(it) }
+                        "Solar Warranty (months)",
+                        "solarWarranty",
+                        f.solarWarranty,
+                        { f.solarWarranty = it },
+                        mode.editable,
+                        keyboardType = KeyboardType.Number,
+                        maxLength = 4,
+                        allow = { DigitsRegex.matches(it) }
                     )
                 }
 
@@ -517,9 +582,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
                 if (f.showVfbW) {
                     Field(
-                        "VFD Motor Warranty (months)", "vfbWarranty", f.vfbWarranty,
-                        { f.vfbWarranty = it }, mode.editable,
-                        keyboardType = KeyboardType.Number, maxLength = 4, allow = { DigitsRegex.matches(it) }
+                        "VFD Motor Warranty (months)",
+                        "vfbWarranty",
+                        f.vfbWarranty,
+                        { f.vfbWarranty = it },
+                        mode.editable,
+                        keyboardType = KeyboardType.Number,
+                        maxLength = 4,
+                        allow = { DigitsRegex.matches(it) }
                     )
                 }
 
@@ -537,7 +607,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
 
                 // I. Handover Form Completion Date
-                DateField("Handover Form Completion Date", "handoverDate", f.handoverDate, mode.editable) {
+                DateField(
+                    "Handover Form Completion Date",
+                    "handoverDate",
+                    f.handoverDate,
+                    mode.editable
+                ) {
                     showDatePicker { date ->
                         f.handoverDate = date
                         f.errors.remove("handoverDate")
@@ -586,10 +661,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier.fillMaxSize()
                                     )
+
                                     f.remoteImageUrl.isNotEmpty() -> AndroidView(
                                         modifier = Modifier.fillMaxSize(),
                                         factory = { ctx ->
-                                            ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+                                            ImageView(ctx).apply {
+                                                scaleType = ImageView.ScaleType.FIT_CENTER
+                                            }
                                         },
                                         update = { view ->
                                             Glide.with(view)
@@ -598,6 +676,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                                 .into(view)
                                         }
                                     )
+
                                     else -> Image(
                                         painter = painterResource(R.drawable.camera_alt_70),
                                         contentDescription = "Capture photo",
@@ -612,20 +691,29 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 // ── No. of Additional Women Entrepreneurs (XML: number, maxLength 2) ──
                 Field(
                     "No. of Additional Women Entrepreneurs engaged with the Enterprise",
-                    "womenEntCount", f.womenEntCount,
-                    { f.womenEntCount = it }, mode.editable,
-                    keyboardType = KeyboardType.Number, maxLength = 2, allow = { DigitsRegex.matches(it) }
+                    "womenEntCount",
+                    f.womenEntCount,
+                    { f.womenEntCount = it },
+                    mode.editable,
+                    keyboardType = KeyboardType.Number,
+                    maxLength = 2,
+                    allow = { DigitsRegex.matches(it) }
                 )
                 // Generate Fields button XML me gone; saved data ke naam dynamicFieldsContainer me dikhte hain
+                // "null" naam wala field hide rehta hai
                 f.womenNames.forEachIndexed { index, name ->
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { f.womenNames[index] = it },
-                        label = { Text("Enter Name ${index + 1}") },
-                        enabled = mode.editable,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (!name.equals("null", ignoreCase = true) &&
+                        (name.isNotBlank() || mode.editable)
+                    ) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { f.womenNames[index] = it },
+                            label = { Text("Enter Name ${index + 1}") },
+                            enabled = mode.editable,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
 
                 // ── Buttons (XML: 60dp, cornerRadius 8dp, weight 1) ──
@@ -810,7 +898,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                             authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
                                                 ?.let { list ->
                                                     val installEntities =
-                                                        list.map { it.toEntity(false, adarImageName, f.capacity) }
+                                                        list.map {
+                                                            it.toEntity(
+                                                                false,
+                                                                adarImageName,
+                                                                f.capacity
+                                                            )
+                                                        }
                                                     repository.insertInstallmentsList(
                                                         installEntities
                                                     ) // Should accept List<InstallationCommissionEntity>
@@ -864,7 +958,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             toast("Please upload data first")
             return
         }
-        val name = if (data.enterpriseImagePath.isNotEmpty()) data.enterpriseImagePath else adarImageName
+        val name =
+            if (data.enterpriseImagePath.isNotEmpty()) data.enterpriseImagePath else adarImageName
         if (name.isEmpty()) {
             // uninstall ke baad naam yaad nahi -> file manager se image chuno
             showImageNotFoundDialog()
@@ -917,7 +1012,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 val imageResponse = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.JsonPostInstallationImage(
+                        /*"Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",*/
                         ImageUploadModelInstall(
+
                             getVersionReturn(),
                             imageBase64,
                             formData!!.beneficiaryID,
@@ -965,7 +1062,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                             ?.takeIf { it.isNotEmpty() }
                             ?.let { list ->
                                 val installEntities =
-                                    list.map { it.toEntity(true, imageName, f.capacity, serverPath) }
+                                    list.map {
+                                        it.toEntity(
+                                            true,
+                                            imageName,
+                                            f.capacity,
+                                            serverPath
+                                        )
+                                    }
                                 repository.insertInstallmentsList(installEntities)
                             }
                     }
@@ -1038,7 +1142,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 ID = formData!!.ID,
                 MonthlyAmountSaved = f.monthlySaved,
                 UpdatedBy = Prefs.getString("userId"),
-                EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot ?: "",   // URL mitna nahi chahiye
+                EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot
+                    ?: "",   // URL mitna nahi chahiye
                 SolarPowerVInstalledkw = f.capacity
             )
             Coroutines.main {
@@ -1156,11 +1261,29 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         if (resultCode != Activity.RESULT_OK) return
         when (requestCode) {
             CAMERA_REQUEST_CODE -> {
-                val bitmap: Bitmap = BitmapFactory.decodeFile(mCurrentPhotoPath)
-                val bb = getRotateImage(mCurrentPhotoPath, bitmap)
+                val path = mCurrentPhotoPath
+                if (path == null || !File(path).exists()) {
+                    toast("Photo not found, please try again")
+                    return
+                }
+                val bitmap = BitmapFactory.decodeFile(path)
+                if (bitmap == null) {
+                    toast("Failed to load photo, please try again")
+                    return
+                }
+
+                // fileName recreate ke baad khali ho sakta hai, path se wapas nikaal lo
+                if (fileName.isBlank()) fileName = File(path).name
+
+                val bb = try {
+                    getRotateImage(path, bitmap) ?: bitmap
+                } catch (e: Exception) {
+                    Log.e("CAMERA", "Rotate failed: ${e.message}")
+                    bitmap
+                }
 
                 captureTime = Date()
-                val stamped = drawStamp(bb!!, stringLatitude, stringLongituide, captureTime)
+                val stamped = drawStamp(bb, stringLatitude, stringLongituide, captureTime)
                 dialogPreviewImage(stamped, CAMERA_REQUEST_CODE)
             }
         }
@@ -1466,7 +1589,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     ID = formData!!.ID,
                     MonthlyAmountSaved = f.monthlySaved,
                     UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot ?: "",   // URL mitna nahi chahiye
+                    EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot
+                        ?: "",   // URL mitna nahi chahiye
                     SolarPowerVInstalledkw = f.capacity
                 )
                 Coroutines.main {
@@ -1713,7 +1837,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     adarImageName = fileName
 
                     // gallery (Pictures/DeweeImages) me save + EXIF (GPS, date)
-                    val savedFile = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), fileName)
+                    val savedFile =
+                        File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), fileName)
                     val lat = stringLatitude.replace(',', '.').toDoubleOrNull()
                     val lng = stringLongituide.replace(',', '.').toDoubleOrNull()
                     lifecycleScope.launch {
@@ -1742,7 +1867,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
     /** Bitmap ke neeche black strip me "Lat / Long" aur "Date" likhta hai. */
     private fun drawStamp(src: Bitmap, lat: String, lng: String, time: Date): Bitmap {
-        val bmp = if (src.isMutable) src else (src.copy(Bitmap.Config.ARGB_8888, true) ?: return src)
+        val bmp =
+            if (src.isMutable) src else (src.copy(Bitmap.Config.ARGB_8888, true) ?: return src)
         if (bmp !== src) src.recycle()
 
         val la = lat.replace(',', '.').toDoubleOrNull()
@@ -1750,7 +1876,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         val latLongText = if (la != null && lo != null)
             String.format(Locale.US, "Lat: %.6f   Long: %.6f", la, lo)
         else "Location not available"
-        val dateText = "Date: " + SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(time)
+        val dateText =
+            "Date: " + SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(time)
         val lines = listOf(latLongText, dateText)
 
         val ts = bmp.width / 30f
@@ -1853,6 +1980,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         return withContext(Dispatchers.IO) {
             try {
                 val geocoder = Geocoder(context, Locale.getDefault())
+
                 @Suppress("DEPRECATION")
                 val addresses = geocoder.getFromLocation(latitude, longitude, 1)
 
@@ -1954,10 +2082,14 @@ private fun InstallationCommissionResponse.toEntity(
         isExported = 1, // Marked as synced
         beneficiaryID = BeneficiaryId,
         enterpriseImagePath = imageName,
-        NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
-        NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
+        // ".toString()" null par "null" string bana deta tha, isliye ab empty string
+        NoofWomenEntrepreneurs = NoofWomenEntrepreneurs?.toString()
+            ?.takeIf { !it.equals("null", true) } ?: "",
+        NameofWomenEntrepreneurs = NameofWomenEntrepreneurs?.toString()
+            ?.takeIf { !it.equals("null", true) } ?: "",
         isExportedImage = if (imageUploaded) 1 else 0,
-        NameofLocalProvider = NameofLocalProvider.toString(),
+        NameofLocalProvider = NameofLocalProvider?.toString()
+            ?.takeIf { !it.equals("null", true) } ?: "",
         Latitude = Latitude,
         Longitude = Longitude,
         Location = Location,
