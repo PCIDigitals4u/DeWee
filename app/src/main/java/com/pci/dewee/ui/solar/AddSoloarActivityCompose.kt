@@ -6,10 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
-import android.graphics.Paint
 import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
@@ -234,7 +232,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                     return@launch
                 }
 
-                // resize + rotate + Lat/Long/Date stamp + <1MB compress, sab IO thread par
+                // resize + rotate + <1MB compress, sab IO thread par (normal photo, koi stamp nahi)
                 val finalBitmap = withContext(Dispatchers.IO) { processCapturedPhoto(path) }
 
                 if (finalBitmap != null) {
@@ -567,7 +565,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                         Text("No", modifier = Modifier.clickable { linked = false })
                     }
 
-                    // Geo-tag photo
+                    // Photo
                     Text(text = "Photo *", fontWeight = FontWeight.Medium)
                     Box(
                         modifier = Modifier
@@ -585,7 +583,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
                         if (bmp != null) {
                             Image(
                                 bitmap = bmp.asImageBitmap(),
-                                contentDescription = "Geo tagged photo",
+                                contentDescription = "Photo",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -649,7 +647,7 @@ class AddSoloarActivityCompose : AppCompatActivity() {
 
         // ------------------------------------------------------------------------------
         // Image preview dialog (dialogPreviewImage)
-        // File pehle hi resize + stamp + compress (<1MB) ho chuki hai, Confirm par kuch aur nahi karna.
+        // File pehle hi resize + compress (<1MB) ho chuki hai, Confirm par kuch aur nahi karna.
         // ------------------------------------------------------------------------------
         previewBitmap?.let { bmp ->
             Dialog(
@@ -867,13 +865,14 @@ class AddSoloarActivityCompose : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------------------------
-    // Image decode / rotate / resize / stamp / compress helpers
+    // Image decode / rotate / resize / compress helpers
     // ------------------------------------------------------------------------------------
 
     /**
-     * Camera ki file ko resize + rotate + Lat/Long/Date stamp + compress karke usi file me
-     * wapas likhta hai (size MAX_IMAGE_BYTES se kam). Return: preview ke liye final bitmap,
-     * fail par null. IO thread par chalao.
+     * Camera ki file ko resize + rotate + compress karke usi file me wapas likhta hai
+     * (size MAX_IMAGE_BYTES se kam). Photo normal rehti hai: Lat/Long/Date stamp nahi.
+     * Compress ke baad EXIF (GPS wagairah) bhi file me nahi rehta.
+     * Return: preview ke liye final bitmap, fail par null. IO thread par chalao.
      */
     private fun processCapturedPhoto(path: String): Bitmap? {
         val decoded = decodeSampledBitmap(path, MAX_IMAGE_SIDE, MAX_IMAGE_SIDE) ?: return null
@@ -890,57 +889,21 @@ class AddSoloarActivityCompose : AppCompatActivity() {
         }
         if (rotated !== resized) resized.recycle()
 
-        // image par Lat / Long / Date likho
-        val stamped = drawStamp(rotated, stringLatitude, stringLongituide, Date())
-
         return try {
-            val bytes = compressUnderLimit(stamped)
+            val bytes = compressUnderLimit(rotated)
             FileOutputStream(File(path)).use {
                 it.write(bytes)
                 it.flush()
             }
             Log.d(
                 "Camera",
-                "Compressed photo: ${bytes.size / 1024} KB, ${stamped.width}x${stamped.height}"
+                "Compressed photo: ${bytes.size / 1024} KB, ${rotated.width}x${rotated.height}"
             )
-            stamped
+            rotated
         } catch (e: Throwable) {            // OutOfMemoryError bhi
             Log.e("Camera", "processCapturedPhoto failed", e)
             null
         }
-    }
-
-    /** Bitmap ke neeche black strip me "Lat / Long" aur "Date" likhta hai. */
-    private fun drawStamp(src: Bitmap, lat: String, lng: String, time: Date): Bitmap {
-        val bmp = if (src.isMutable) src else (src.copy(Bitmap.Config.ARGB_8888, true) ?: return src)
-        if (bmp !== src) src.recycle()
-
-        val la = lat.replace(',', '.').toDoubleOrNull()
-        val lo = lng.replace(',', '.').toDoubleOrNull()
-        val latLongText = if (la != null && lo != null)
-            String.format(Locale.US, "Lat: %.6f   Long: %.6f", la, lo)
-        else "Location not available"
-        val dateText = "Date: " + SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(time)
-        val lines = listOf(latLongText, dateText)
-
-        val ts = bmp.width / 30f
-        val pad = ts * 0.5f
-        val lineH = ts * 1.3f
-        val boxH = pad * 2 + lineH * lines.size
-
-        val canvas = Canvas(bmp)
-        canvas.drawRect(
-            0f, bmp.height - boxH, bmp.width.toFloat(), bmp.height.toFloat(),
-            Paint().apply { color = Color.argb(150, 0, 0, 0) }
-        )
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = ts
-        }
-        lines.forEachIndexed { i, line ->
-            canvas.drawText(line, pad, bmp.height - boxH + pad + ts + i * lineH, textPaint)
-        }
-        return bmp
     }
 
     /** Bitmap ko JPEG me compress karta hai jab tak size maxBytes se kam na ho jaye. */

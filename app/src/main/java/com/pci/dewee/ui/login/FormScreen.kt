@@ -209,15 +209,6 @@ fun FormScreen(
 
     // ---- Camera plumbing ----
     var pendingPhotoFile by remember { mutableStateOf<File?>(null) }
-    /*val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture()
-    ) { success ->
-        val file = pendingPhotoFile
-        if (success && file != null) {
-            val bitmap = decodeSampledBitmap(file.absolutePath, 1024, 1024)
-            viewModel.onPhotoCaptured(file.name, bitmap)
-        }
-    }*/
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
@@ -229,24 +220,14 @@ fun FormScreen(
             val photoFile = File(path)
             val capturedAt = System.currentTimeMillis()
 
-            // form ki location; khali ho to abhi fetch karo
-            var lat = state.latitude.replace(',', '.').toDoubleOrNull()
-            var lng = state.longitude.replace(',', '.').toDoubleOrNull()
-            if (lat == null || lng == null) {
-                fetchDeviceLocation(context)?.let {
-                    lat = it.lat.replace(',', '.').toDoubleOrNull()
-                    lng = it.lng.replace(',', '.').toDoubleOrNull()
-                }
-            }
-
+            // Normal photo: image par Lat/Long/Date stamp nahi, EXIF me GPS bhi nahi
             val bitmap = withContext(Dispatchers.IO) {
-                PersistentImageStore.stampInPlace(photoFile, lat, lng, capturedAt)  // image par Lat/Long/Date
                 ImageUtils.processCapturedPhoto(path)                               // resize + <1MB
             }
 
             if (bitmap != null) {
-                // EXIF + Pictures/DeweeImages (uninstall ke baad bhi rehta hai)
-                PersistentImageStore.publish(context, photoFile, photoFile.name, lat, lng, capturedAt)
+                // Pictures/DeweeImages (uninstall ke baad bhi rehta hai), bina GPS ke
+                PersistentImageStore.publish(context, photoFile, photoFile.name, null, null, capturedAt)
                 viewModel.onPhotoCaptured(photoFile.name, bitmap)
             } else {
                 snackbarHostState.showSnackbar("Failed to load image")
@@ -641,15 +622,6 @@ fun FormScreen(
                                             ) { requestCameraCapture() },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                       /* if (state.photoBitmap != null) {
-                                            Image(
-                                                bitmap = state.photoBitmap!!.asImageBitmap(),
-                                                contentDescription = "Enterprise photo",
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        } else {
-                                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(70.dp))
-                                        }*/
                                         if (isProcessingPhoto) {
                                             CircularProgressIndicator()
                                         } else if (state.photoBitmap != null) {
@@ -871,8 +843,8 @@ private fun XmlStyleField(
     maxLength: Int? = null,
     digitsOnly: Boolean = false,
     decimalOnly: Boolean = false,
-    maxIntDigits: Int? = null,        // 👈 naya: '.' se pehle kitne digit
-    maxFractionDigits: Int? = null,   // 👈 naya: '.' ke baad kitne digit
+    maxIntDigits: Int? = null,        // '.' se pehle kitne digit
+    maxFractionDigits: Int? = null,   // '.' ke baad kitne digit
     allowedChars: ((Char) -> Boolean)? = null,
     minLines: Int = 1,
     fieldKey: String? = null,
