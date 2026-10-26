@@ -74,6 +74,7 @@ import com.pci.dewee.ui.login.OpenImageDocument
 import com.pci.dewee.ui.login.PersistentImageStore
 import com.pci.dewee.ui.login.failureReason
 import com.pci.dewee.ui.login.uploadedPath
+import com.pci.dewee.ui.solar.SolarResponseObject
 import com.pci.dewee.utill.ApiException
 import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.utill.Coroutines
@@ -876,7 +877,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                                 val response = repository.uploadInstallmentData(uploadJson!!)
 
-                                if (response.data != null && response.data.success) {
+                                Log.d(
+                                    "UploadResponse",
+                                    "success=${response.data?.success}, code=${response.data?.StatusCode}, msg=${response.data?.message}"
+                                )
+
+                                // success == true  YA  StatusCode == 302 -> dono success maane jayenge
+                                if (isUploadSuccess(response.data)) {
                                     withContext(Dispatchers.IO) {
                                         val loginRequestModel = LoginRequestModel(
                                             Prefs.getString("password"),
@@ -913,7 +920,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                     DialogUtilNew.stopProgressDisplayNew(
                                         this@InstallationFormActivityCompose, ""
                                     )
-                                    toast(response.data.message)
+                                    toast(response.data?.message ?: "Uploaded successfully")
                                     finish()
                                 } else {
                                     toast(response.data?.message ?: "Upload failed.")
@@ -1167,12 +1174,18 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                                 val response = repository.uploadInstallmentData(uploadJson!!)
 
-                                if (response.data != null && response.data.success) {
+                                Log.d(
+                                    "UploadResponse",
+                                    "success=${response.data?.success}, code=${response.data?.StatusCode}, msg=${response.data?.message}"
+                                )
+
+                                // success == true  YA  StatusCode == 302 -> dono success maane jayenge
+                                if (isUploadSuccess(response.data)) {
 
                                     DialogUtilNew.stopProgressDisplayNew(
                                         this@InstallationFormActivityCompose, ""
                                     )
-                                    toast(response.data.message)
+                                    toast(response.data?.message ?: "Updated successfully")
                                     finish()
                                 } else {
                                     toast(response.data?.message ?: "Upload failed.")
@@ -1907,6 +1920,11 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     // ─────────────────────────────────────────────────────────
     // Misc helpers
     // ─────────────────────────────────────────────────────────
+
+    /** success == true YA StatusCode == 302 -> upload success maana jayega. */
+    private fun isUploadSuccess(r: SolarResponseObject?): Boolean =
+        r != null && (r.success || r.StatusCode == 302)
+
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }

@@ -7,5 +7,6 @@ data class SolarResponseObject(
     val `data`: Data,
     val message: String,
     val success: Boolean,
-    val Id : String
+    val Id : String,
+    val StatusCode: Int
 )
