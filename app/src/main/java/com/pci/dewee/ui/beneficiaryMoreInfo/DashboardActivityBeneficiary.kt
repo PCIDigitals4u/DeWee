@@ -15,7 +15,6 @@ import androidx.lifecycle.lifecycleScope
 import com.pci.dewee.databinding.LayoutDashboardBeneficiaryBinding
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileAddActivity
 import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentForm
-import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivity
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivityCompose
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
