@@ -58,6 +58,7 @@ import com.pci.dewee_bihar.ui.data.db.AppDatabase
 import com.pci.dewee_bihar.ui.data.network.MyApi
 import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee_bihar.ui.data.repositry.Repository
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.FormComposeActivityNewBihar
 import com.pci.dewee_bihar.utill.SearchableSpinner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -208,7 +209,7 @@ class TblBeneficiaryActivityCompose : ComponentActivity() {
             },
             floatingActionButton = {
                 FloatingActionButton(onClick = {
-                    startActivity(Intent(this, FormComposeActivity::class.java))
+                    startActivity(Intent(this, FormComposeActivityNewBihar::class.java))
                 }) {
                     Icon(Icons.Default.Add, contentDescription = "Add")
                 }

@@ -194,6 +194,7 @@ class DashboardActivityCompose : AppCompatActivity() {
             DashItem("Reports", "Progress & numbers", Icons.AutoMirrored.Filled.List, Plum) {
                 open(ReportDashboardActivity::class.java)
             },
+
         )
 
         if (user?.roleId in setOf("2", "6", "7")) {
