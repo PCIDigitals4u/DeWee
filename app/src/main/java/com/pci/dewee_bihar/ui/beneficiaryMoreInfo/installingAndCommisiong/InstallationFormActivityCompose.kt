@@ -15,7 +15,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
-import android.graphics.Paint
 import android.graphics.drawable.ColorDrawable
 import android.location.Geocoder
 import android.media.ExifInterface
@@ -75,6 +74,7 @@ import com.pci.dewee_bihar.ui.login.OpenImageDocument
 import com.pci.dewee_bihar.ui.login.PersistentImageStore
 import com.pci.dewee_bihar.ui.login.failureReason
 import com.pci.dewee_bihar.ui.login.uploadedPath
+import com.pci.dewee_bihar.ui.solar.SolarResponseObject
 import com.pci.dewee_bihar.utill.ApiException
 import com.pci.dewee_bihar.utill.AppConstant
 import com.pci.dewee_bihar.utill.Coroutines
@@ -657,7 +657,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                 when {
                                     bmp != null -> Image(
                                         bitmap = bmp.asImageBitmap(),
-                                        contentDescription = "Geo tagged photo",
+                                        contentDescription = "Photo",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -877,7 +877,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                                 val response = repository.uploadInstallmentData(uploadJson!!)
 
-                                if (response.data != null && response.data.success) {
+                                Log.d(
+                                    "UploadResponse",
+                                    "success=${response.data?.success}, code=${response.data?.StatusCode}, msg=${response.data?.message}"
+                                )
+
+                                // success == true  YA  StatusCode == 302 -> dono success maane jayenge
+                                if (isUploadSuccess(response.data)) {
                                     withContext(Dispatchers.IO) {
                                         val loginRequestModel = LoginRequestModel(
                                             Prefs.getString("password"),
@@ -914,7 +920,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                     DialogUtilNew.stopProgressDisplayNew(
                                         this@InstallationFormActivityCompose, ""
                                     )
-                                    toast(response.data.message)
+                                    toast(response.data?.message ?: "Uploaded successfully")
                                     finish()
                                 } else {
                                     toast(response.data?.message ?: "Upload failed.")
@@ -1168,12 +1174,18 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                                 val response = repository.uploadInstallmentData(uploadJson!!)
 
-                                if (response.data != null && response.data.success) {
+                                Log.d(
+                                    "UploadResponse",
+                                    "success=${response.data?.success}, code=${response.data?.StatusCode}, msg=${response.data?.message}"
+                                )
+
+                                // success == true  YA  StatusCode == 302 -> dono success maane jayenge
+                                if (isUploadSuccess(response.data)) {
 
                                     DialogUtilNew.stopProgressDisplayNew(
                                         this@InstallationFormActivityCompose, ""
                                     )
-                                    toast(response.data.message)
+                                    toast(response.data?.message ?: "Updated successfully")
                                     finish()
                                 } else {
                                     toast(response.data?.message ?: "Upload failed.")
@@ -1283,8 +1295,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 captureTime = Date()
-                val stamped = drawStamp(bb, stringLatitude, stringLongituide, captureTime)
-                dialogPreviewImage(stamped, CAMERA_REQUEST_CODE)
+                // Normal photo: koi Lat/Long ya Date stamp nahi
+                dialogPreviewImage(bb, CAMERA_REQUEST_CODE)
             }
         }
     }
@@ -1808,7 +1820,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         )
     }
 
-    /** Purana preview dialog (R.layout.dialog_image_layout) bilkul wahi: container ka screenshot save hota hai. */
+    /** Purana preview dialog (R.layout.dialog_image_layout): container ka screenshot save hota hai. */
     @SuppressLint("SetTextI18n")
     private fun dialogPreviewImage(bitmap: Bitmap, ids: Int) {
         val dialog = Dialog(this)
@@ -1836,15 +1848,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     saveCompressImageToSDCardNew(bitmapl, 50)
                     adarImageName = fileName
 
-                    // gallery (Pictures/DeweeImages) me save + EXIF (GPS, date)
+                    // gallery (Pictures/DeweeImages) me save (GPS EXIF nahi, sirf normal photo)
                     val savedFile =
                         File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), fileName)
-                    val lat = stringLatitude.replace(',', '.').toDoubleOrNull()
-                    val lng = stringLongituide.replace(',', '.').toDoubleOrNull()
                     lifecycleScope.launch {
                         PersistentImageStore.publish(
                             this@InstallationFormActivityCompose, savedFile, savedFile.name,
-                            lat, lng, captureTime.time
+                            null, null, captureTime.time
                         )
                     }
                 }
@@ -1863,41 +1873,6 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
         window.setGravity(Gravity.CENTER)
-    }
-
-    /** Bitmap ke neeche black strip me "Lat / Long" aur "Date" likhta hai. */
-    private fun drawStamp(src: Bitmap, lat: String, lng: String, time: Date): Bitmap {
-        val bmp =
-            if (src.isMutable) src else (src.copy(Bitmap.Config.ARGB_8888, true) ?: return src)
-        if (bmp !== src) src.recycle()
-
-        val la = lat.replace(',', '.').toDoubleOrNull()
-        val lo = lng.replace(',', '.').toDoubleOrNull()
-        val latLongText = if (la != null && lo != null)
-            String.format(Locale.US, "Lat: %.6f   Long: %.6f", la, lo)
-        else "Location not available"
-        val dateText =
-            "Date: " + SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(time)
-        val lines = listOf(latLongText, dateText)
-
-        val ts = bmp.width / 30f
-        val pad = ts * 0.5f
-        val lineH = ts * 1.3f
-        val boxH = pad * 2 + lineH * lines.size
-
-        val canvas = Canvas(bmp)
-        canvas.drawRect(
-            0f, bmp.height - boxH, bmp.width.toFloat(), bmp.height.toFloat(),
-            Paint().apply { color = android.graphics.Color.argb(150, 0, 0, 0) }
-        )
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textSize = ts
-        }
-        lines.forEachIndexed { i, line ->
-            canvas.drawText(line, pad, bmp.height - boxH + pad + ts + i * lineH, textPaint)
-        }
-        return bmp
     }
 
     private fun getScreenShotFromView(view: RelativeLayout): Bitmap? {
@@ -1945,6 +1920,11 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     // ─────────────────────────────────────────────────────────
     // Misc helpers
     // ─────────────────────────────────────────────────────────
+
+    /** success == true YA StatusCode == 302 -> upload success maana jayega. */
+    private fun isUploadSuccess(r: SolarResponseObject?): Boolean =
+        r != null && (r.success || r.StatusCode == 302)
+
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }

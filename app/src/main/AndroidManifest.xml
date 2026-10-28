@@ -81,7 +81,9 @@
         <activity android:name="com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationFormActivityCompose" />
         <activity android:name="com.pci.dewee_bihar.ui.DashboardActivityCompose" />
         <activity android:name="com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose" />
-<!--        <activity android:name="com.pci.dewee_bihar.ui.login.LoginActivityCompose" />-->
+        <activity android:name="com.pci.dewee_bihar.ui.solar.AddSoloarActivityCompose" />
+        <activity android:name="com.pci.dewee.ui.solar.SolarListActivityCompose" />
+        <!--        <activity android:name="com.pci.dewee_bihar.ui.login.LoginActivityCompose" />-->
 
 
         <provider

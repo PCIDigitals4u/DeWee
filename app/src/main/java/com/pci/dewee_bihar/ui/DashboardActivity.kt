@@ -34,9 +34,7 @@ import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.gp.GPAddActivity
 import com.pci.dewee_bihar.ui.login.CustomerProfileActivity
 import com.pci.dewee_bihar.ui.login.JeevikaProfileActivity
-import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivity
 import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivityCompose
-import com.pci.dewee_bihar.ui.refral.ReffralListActivity
 import com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose
 import com.pci.dewee_bihar.ui.solar.SolarListActivity
 

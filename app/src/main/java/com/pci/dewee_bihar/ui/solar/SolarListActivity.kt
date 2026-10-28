@@ -92,7 +92,7 @@ class SolarListActivity : AppCompatActivity() {
         }
 
         addSoloar.setOnClickListener {
-            val intent = Intent(this, AddSoloarActivity::class.java)
+            val intent = Intent(this, AddSoloarActivityCompose::class.java)
             startActivity(intent)
         }
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
