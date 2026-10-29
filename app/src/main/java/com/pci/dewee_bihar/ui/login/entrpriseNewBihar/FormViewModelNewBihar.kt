@@ -100,6 +100,8 @@ data class FormUiState(
     val enterpriseCategoryOther: String = "",
     val enterpriseCategoryOtherVisible: Boolean = false,
     val enterpriseCategoryOtherError: String? = null,
+    /** true => category Type of Enterprise se auto-set hai aur user badal nahi sakta (sirf new entry me). */
+    val enterpriseCategoryLocked: Boolean = false,
 
     // Owner
     val nameOfOwner: String = "",
@@ -176,14 +178,6 @@ sealed interface FormEvent {
     data object Finish : FormEvent
 }
 
-/** Ab use nahi hota, sirf isliye rakha hai ki FormScreen / caller ka code na toote. */
-data class FormRawResources(
-    val businessInstallationJson: Int,
-    val natureSpaceJson: Int,
-    val solarInstallationJson: Int,
-    val spaceAvailableJson: Int
-)
-
 class FormViewModelNewBihar(
     application: Application,
     private val repository: Repository,
@@ -191,6 +185,9 @@ class FormViewModelNewBihar(
     private val addReferral: AddRefferalSaveModel?,
     private val editData: TblBeneficiary?
 ) : AndroidViewModel(application) {
+
+    // BusinessType_Id -> EnterpriseCategoryId
+    private var typeCategoryMap: Map<Int, Int> = emptyMap()
 
     private val _state = MutableStateFlow(FormUiState(isEditMode = editData != null))
     val state: StateFlow<FormUiState> = _state.asStateFlow()
@@ -219,6 +216,8 @@ class FormViewModelNewBihar(
         val enterpriseCategories = repository.getAllEnterpriseCategory()
         val districts = repository.getDistrictsByState()
         val states = repository.getAllStates()
+
+        typeCategoryMap = businessTypes.associate { it.BusinessType_Id to it.EnterpriseCategoryId }
 
         val bihar = states.firstOrNull { it.StateName.equals("Bihar", ignoreCase = true) }
             ?: states.firstOrNull()
@@ -334,7 +333,8 @@ class FormViewModelNewBihar(
                     ?: "Select Type Of Enterprise",
                 selectedEnterpriseCategoryId = data.EnterpriseCategory ?: 0,
                 selectedEnterpriseCategoryLabel = it.enterpriseCategories.firstOrNull { c -> c.first == data.EnterpriseCategory }?.second
-                    ?: "Select Type Of Enterprise Category"
+                    ?: "Select Type Of Enterprise Category",
+                enterpriseCategoryLocked = false // edit mode me user badal sakta hai
             )
         }
 
@@ -411,11 +411,12 @@ class FormViewModelNewBihar(
     fun onGpSelected(gpId: Int, gpName: String) =
         _state.update { it.copy(gpId = gpId, gpName = gpName, gpError = null, errors = it.errors - "gp") }
 
+    // nameOfShgMemberInFamily yahan clear nahi hota (ye field ab Basic Information me hai)
     fun onShgMemberChanged(isYes: Boolean) = _state.update {
         it.copy(
             shgMember = isYes,
-            clfName = "", shgName = "", voName = "", nameOfShgMemberInFamily = "",
-            clfError = null, shgNameError = null, voError = null, nameOfShgMemberError = null,
+            clfName = "", shgName = "", voName = "",
+            clfError = null, shgNameError = null, voError = null,
             errors = it.errors - "shgMember"
         )
     }
@@ -429,13 +430,26 @@ class FormViewModelNewBihar(
 
     fun onBusinessTypeSelected(id: Int, label: String) {
         val other = label.equals("other", true) || label.equals("cowshed / milk / dairy", true)
+        val categoryId = typeCategoryMap[id]
         _state.update {
+            val cat = it.enterpriseCategories.firstOrNull { c -> c.first == categoryId }
+            val catOther = cat?.second.equals("Others", true)
             it.copy(
                 selectedBusinessId = id,
                 selectedBusinessLabel = label,
                 typeOfEnterpriseOtherVisible = other,
                 typeOfEnterpriseOtherError = null,
-                errors = it.errors - "businessType"
+
+                // Category Type of Enterprise ke EnterpriseCategoryId se auto-set
+                selectedEnterpriseCategoryId = cat?.first ?: 0,
+                selectedEnterpriseCategoryLabel = cat?.second ?: "Select Type Of Enterprise Category",
+                enterpriseCategoryOtherVisible = catOther,
+                enterpriseCategoryOther = "",
+                enterpriseCategoryOtherError = null,
+                // new entry me disabled; edit mode ya map na milne par enabled
+                enterpriseCategoryLocked = !it.isEditMode && cat != null,
+
+                errors = it.errors - "businessType" - "enterpriseCategory"
             )
         }
     }
@@ -574,8 +588,6 @@ class FormViewModelNewBihar(
             if (s.clfName.isBlank()) return fail({ it.copy(clfError = "CLF Name is required") }, "clf")
             if (s.voName.isBlank()) return fail({ it.copy(voError = "VO Name is required") }, "vo")
             if (s.shgName.isBlank()) return fail({ it.copy(shgNameError = "SHG Name is required") }, "shgName")
-            if (s.nameOfShgMemberInFamily.isBlank())
-                return fail({ it.copy(nameOfShgMemberError = "Name of SHG Member in family is required") }, "shgMemberFamily")
         }
 
         if (s.nameOfEnterprise.isBlank()) return fail({ it.copy(nameOfEnterpriseError = "Name of Enterprise is required") }, "nameOfEnterprise")
@@ -586,6 +598,9 @@ class FormViewModelNewBihar(
         if (s.selectedEnterpriseCategoryId == 0) return fail({ it }, "enterpriseCategory", "Select Type of Enterprise Category")
         if (s.enterpriseCategoryOtherVisible && s.enterpriseCategoryOther.isBlank())
             return fail({ it.copy(enterpriseCategoryOtherError = "Please enter enterprise category") }, "enterpriseCategoryOther")
+
+        if (s.shgMember == true && s.nameOfShgMemberInFamily.isBlank())
+            return fail({ it.copy(nameOfShgMemberError = "Name of SHG Member in family is required") }, "shgMemberFamily")
 
         if (s.nameOfOwner.isBlank()) return fail({ it.copy(nameOfOwnerError = "Owner Name is required") }, "nameOfOwner")
         if (s.gender == null) return fail({ it }, "gender", "Select Gender")

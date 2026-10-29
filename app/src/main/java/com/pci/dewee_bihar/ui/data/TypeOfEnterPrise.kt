@@ -8,11 +8,13 @@ import java.io.Serializable
 data class TypeOfEnterPrise(
     val BusinessTypeInEng: String,
     val BusinessType_Id: Int,
-    val OrderBy: Int
-): Serializable {
+    val OrderBy: Int,
+    val EnterpriseCategoryId: Int
+) : Serializable {
     override fun toString(): String {
         return BusinessTypeInEng
     }
+
     @PrimaryKey(autoGenerate = true)
     var marterListidPrim: Int = 0
 }

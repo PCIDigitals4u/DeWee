@@ -1,6 +1,5 @@
 package com.pci.dewee_bihar.ui.login.entrpriseNewBihar
 
-
 import android.Manifest
 import android.app.Application
 import android.app.DatePickerDialog
@@ -447,11 +446,6 @@ fun FormScreenBiharNew(
                             XmlStyleField("CLF Name*", state.clfName, state.clfError, allowedChars = LettersSpace, fieldKey = "clf", onValueChange = viewModel::onClfNameChanged)
                             XmlStyleField("Vo name *", state.voName, state.voError, allowedChars = LettersSpace, fieldKey = "vo", onValueChange = viewModel::onVoNameChanged)
                             XmlStyleField("स्वयं सहायता समूह का नाम / SHG Name *", state.shgName, state.shgNameError, allowedChars = LettersSpace, fieldKey = "shgName", onValueChange = viewModel::onShgNameChanged)
-                            XmlStyleField(
-                                "परिवार में SHG सदस्य का नाम / Name of SHG Member in family *", state.nameOfShgMemberInFamily,
-                                state.nameOfShgMemberError, allowedChars = LettersSpace, fieldKey = "shgMemberFamily",
-                                onValueChange = viewModel::onShgMemberInFamilyChanged
-                            )
                         }
                     }
 
@@ -475,6 +469,7 @@ fun FormScreenBiharNew(
                         RoundedClickBox(
                             text = state.selectedEnterpriseCategoryLabel.ifEmpty { "Select Type of Enterprise Category *" },
                             options = state.enterpriseCategories,
+                            enabled = !state.enterpriseCategoryLocked,
                             error = state.errors["enterpriseCategory"],
                             fieldKey = "enterpriseCategory",
                             onSelected = { id, label -> viewModel.onEnterpriseCategorySelected(id, label) }
@@ -482,6 +477,14 @@ fun FormScreenBiharNew(
                         if (state.enterpriseCategoryOtherVisible) {
                             XmlStyleField("Type of Enterprise Category (Other) *", state.enterpriseCategoryOther, state.enterpriseCategoryOtherError, allowedChars = LettersSpace, fieldKey = "enterpriseCategoryOther", onValueChange = viewModel::onEnterpriseCategoryOtherChanged)
                         }
+
+                        // Name of SHG member in family (SHG "Yes" hone par zaroori)
+                        XmlStyleField(
+                            "परिवार में SHG सदस्य का नाम / Name of SHG Member in family" + if (state.shgMember == true) " *" else "",
+                            state.nameOfShgMemberInFamily, state.nameOfShgMemberError,
+                            allowedChars = LettersSpace, fieldKey = "shgMemberFamily",
+                            onValueChange = viewModel::onShgMemberInFamilyChanged
+                        )
 
                         XmlStyleField("मालिक का नाम / Name of Owner *", state.nameOfOwner, state.nameOfOwnerError, allowedChars = LettersSpace, fieldKey = "nameOfOwner", onValueChange = viewModel::onNameOfOwnerChanged)
 
@@ -967,6 +970,7 @@ private fun SearchableSelectDialog(
 private fun RoundedClickBox(
     text: String,
     options: List<Pair<Int, String>>,
+    enabled: Boolean = true,
     error: String? = null,
     fieldKey: String? = null,
     sortAlphabetically: Boolean = true,
@@ -979,16 +983,18 @@ private fun RoundedClickBox(
                 .fillMaxWidth()
                 .height(50.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(Color.White)
+                .background(if (enabled) Color.White else Color(0xFFEEEEEE))
                 .border(
                     1.dp,
                     if (error != null) FieldErrorStroke else Color(0xFFCCCCCC),
                     RoundedCornerShape(6.dp)
                 )
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { expanded = true }
+                .let {
+                    if (enabled) it.clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) { expanded = true } else it
+                }
                 .padding(horizontal = 8.dp),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -996,7 +1002,7 @@ private fun RoundedClickBox(
         }
         ErrorText(error)
     }
-    if (expanded) {
+    if (enabled && expanded) {
         SearchableSelectDialog(
             options = options,
             sortAlphabetically = sortAlphabetically,
