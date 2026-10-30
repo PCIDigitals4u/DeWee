@@ -78,6 +78,7 @@ import com.pci.dewee_bihar.ui.gp.GPAddActivity
 import com.pci.dewee_bihar.ui.login.CustomerProfileActivity
 import com.pci.dewee_bihar.ui.login.JeevikaProfileActivity
 import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivityCompose
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.TblBeneficiaryActivityComposeBihar
 import com.pci.dewee_bihar.ui.refral.ReffralListActivity
 import com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose
 import com.pci.dewee_bihar.ui.solar.SolarListActivity
@@ -180,7 +181,7 @@ class DashboardActivityCompose : AppCompatActivity() {
     private fun buildItems(user: DashUser?): List<DashItem> {
         val list = mutableListOf(
             DashItem("Beneficiary", "Add & manage", Icons.Default.Person, Paddy) {
-                open(TblBeneficiaryActivityCompose::class.java)
+                open(TblBeneficiaryActivityComposeBihar::class.java)
             },
             DashItem("Referral", "Refer a household", Icons.Default.Share, Sky) {
                 open(ReffralListActivityCompose::class.java)

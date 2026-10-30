@@ -37,6 +37,8 @@ import com.pci.dewee_bihar.ui.login.PMSuryaGharUploadResponse
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UserMasterResponse
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicRequest
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicResponse
 import com.pci.dewee_bihar.ui.login.toApiRequest
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
@@ -50,6 +52,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import retrofit2.Response
 
 
 class Repository(
@@ -765,4 +768,10 @@ class Repository(
     suspend fun insertAllInstalltionBihar(list: List<InstallationEntityBihar>) {
         db.getDao().insertAllInstallBihar(list)
     }
+
+    suspend fun updateEnterprisePhotoPath(uuid: String, path: String) =
+        db.getDao().updateEnterprisePhotoPath(uuid, path)
+
+    fun uploadEnterprisePic(request: EnterprisePicRequest): Response<EnterprisePicResponse> =
+        api.uploadEnterprisePic("Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",request).execute()
 }

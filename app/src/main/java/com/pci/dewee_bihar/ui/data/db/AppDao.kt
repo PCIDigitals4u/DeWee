@@ -496,5 +496,6 @@ SELECT
     )
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllInstallBihar(list: List<InstallationEntityBihar>)
-
+    @Query("UPDATE TblBeneficiary SET EnterprisePhotoPath = :path WHERE uuid = :uuid")
+    suspend fun updateEnterprisePhotoPath(uuid: String, path: String)
 }

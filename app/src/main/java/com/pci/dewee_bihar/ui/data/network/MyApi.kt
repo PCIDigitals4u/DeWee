@@ -15,6 +15,8 @@ import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
 import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.login.PMSuryaGharUploadResponse
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicRequest
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicResponse
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee_bihar.ui.solar.SolarResponseObject
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiRoomEntity
@@ -22,6 +24,7 @@ import com.pci.dewee_bihar.utill.MyJsonConverter
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Call
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.http.Body
@@ -130,6 +133,12 @@ interface MyApi {
         @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
         @Body entity: InstallationEntityBihar
     ): Response<InstallationUploadResponseBihar>
+
+    @POST("APIBRState/PostDataUploadEnterprisePIC")
+    fun uploadEnterprisePic(
+        @Header("Authorization") authorization: String,
+        @Body request: EnterprisePicRequest
+    ): Call<EnterprisePicResponse>
 
     companion object {
         operator fun invoke(

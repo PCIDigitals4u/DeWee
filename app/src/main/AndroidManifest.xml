@@ -84,6 +84,7 @@
         <activity android:name="com.pci.dewee_bihar.ui.solar.AddSoloarActivityCompose" />
         <activity android:name="com.pci.dewee.ui.solar.SolarListActivityCompose" />
         <activity android:name="com.pci.dewee_bihar.ui.login.entrpriseNewBihar.FormComposeActivityNewBihar" />
+        <activity android:name="com.pci.dewee_bihar.ui.login.entrpriseNewBihar.TblBeneficiaryActivityComposeBihar" />
         <!--        <activity android:name="com.pci.dewee_bihar.ui.login.LoginActivityCompose" />-->
 
 
