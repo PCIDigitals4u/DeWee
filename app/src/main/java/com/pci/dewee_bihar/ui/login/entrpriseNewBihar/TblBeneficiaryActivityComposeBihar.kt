@@ -68,16 +68,16 @@ import java.util.Calendar
 import java.util.Locale
 
 // Quick filter ke rules (null isExported ko pending maana gaya hai)
-private fun TblBeneficiary.isDataPending() = (isExported ?: 0) == 0
-private fun TblBeneficiary.isImagePending() = isExported == 1 && (isExportedImage ?: 0) == 0
-private fun TblBeneficiary.isFullyUploaded() = isExported == 1 && isExportedImage == 1
+private fun TblBeneficiaryNewBihar.isDataPending() = (isExported ?: 0) == 0
+private fun TblBeneficiaryNewBihar.isImagePending() = isExported == 1 && (isExportedImage ?: 0) == 0
+private fun TblBeneficiaryNewBihar.isFullyUploaded() = isExported == 1 && isExportedImage == 1
 class TblBeneficiaryActivityComposeBihar : ComponentActivity() {
 
     private lateinit var repository: Repository
     private lateinit var viewModel: TblBeneficiaryViewModelBihar
 
     // Current list (all / block-GP filtered / date filtered), search aur chips iske upar lagte hain
-    private var beneficiaries by mutableStateOf<List<TblBeneficiary>>(emptyList())
+    private var beneficiaries by mutableStateOf<List<TblBeneficiaryNewBihar>>(emptyList())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()          // status bar / insets ab Scaffold sambhalta hai
@@ -105,7 +105,7 @@ class TblBeneficiaryActivityComposeBihar : ComponentActivity() {
 
     private fun loadBeneficiaries() {
         lifecycleScope.launch {
-            beneficiaries = withContext(Dispatchers.IO) { repository.getAllBeneficiaries() }
+            beneficiaries = withContext(Dispatchers.IO) { repository.getAllBeneficiariesNewBihar() }
         }
     }
 
@@ -310,7 +310,7 @@ class TblBeneficiaryActivityComposeBihar : ComponentActivity() {
                                 Button(onClick = {
                                     scope.launch {
                                         beneficiaries = withContext(Dispatchers.IO) {
-                                            repository.getAllBeneficiariesByFilter(
+                                            repository.getAllBeneficiariesByFilterNewBihar(
                                                 blockId = (selectedBlock?.first ?: 0).toString(),
                                                 gp = (selectedGp?.first ?: 0).toString()
                                             )
@@ -376,7 +376,7 @@ class TblBeneficiaryActivityComposeBihar : ComponentActivity() {
 
                                         else -> scope.launch {
                                             val data = withContext(Dispatchers.IO) {
-                                                repository.getBeneficiaryByDateRange(
+                                                repository.getBeneficiaryByDateRangenewBihar(
                                                     dateFormat.format(start.time),
                                                     dateFormat.format(end.time)
                                                 )
@@ -404,7 +404,7 @@ class TblBeneficiaryActivityComposeBihar : ComponentActivity() {
                         startActivity(
                             Intent(
                                 this@TblBeneficiaryActivityComposeBihar,
-                                FormComposeActivity::class.java
+                                FormComposeActivityNewBihar::class.java
                             )
                                 .putExtra("EditData", it)
                         )

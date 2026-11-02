@@ -63,7 +63,6 @@ import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.login.FormRawResources
 import com.pci.dewee_bihar.ui.login.ImageUtils
 import com.pci.dewee_bihar.ui.login.PersistentImageStore
-import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -141,7 +140,7 @@ fun FormScreenBiharNew(
     repository: Repository,
     rawResources: FormRawResources,
     addReferral: AddRefferalSaveModel?,
-    editData: TblBeneficiary?,
+    editData: TblBeneficiaryNewBihar?,
     onBack: () -> Unit,
     onFinished: () -> Unit
 ) {

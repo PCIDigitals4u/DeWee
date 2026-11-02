@@ -51,7 +51,7 @@ class FormComposeActivityNewBihar : ComponentActivity() {
         val repository = Repository(api, appDatabase)
 
         val addReferral = intent.getSerializableExtra("referralData") as? AddRefferalSaveModel
-        val editData = intent.getSerializableExtra("EditData") as? TblBeneficiary
+        val editData = intent.getSerializableExtra("EditData") as? TblBeneficiaryNewBihar
 
         val rawResources = FormRawResources(
             businessInstallationJson = R.raw.business_installation,

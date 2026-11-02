@@ -15,8 +15,11 @@ import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.LoginResponseModel
 import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.login.PMSuryaGharUploadResponse
+import com.pci.dewee_bihar.ui.login.TblBeneficiary
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.BeneficiaryResponseBihar
 import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicRequest
 import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicResponse
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.TblBeneficiaryNewBihar
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee_bihar.ui.solar.SolarResponseObject
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiRoomEntity
@@ -50,14 +53,15 @@ interface MyApi {
     suspend fun userLoginPhase2New(
         @Body loginRequestModel: LoginRequestModel
     ): Response<LoginResponseModel>
-   /* @POST("APIService/LoginPostDataNewBR")
+
+    /* @POST("APIService/LoginPostDataNewBR")
+     suspend fun userLoginPhase3New(
+         @Body loginRequestModel: LoginRequestModel
+     ): Response<LoginResponseModel>*/
+    @POST("APIService/LoginPostDataNewTestedBR")
     suspend fun userLoginPhase3New(
         @Body loginRequestModel: LoginRequestModel
-    ): Response<LoginResponseModel>*/
-   @POST("APIService/LoginPostDataNewTestedBR")
-   suspend fun userLoginPhase3New(
-       @Body loginRequestModel: LoginRequestModel
-   ): Response<LoginResponseModel>
+    ): Response<LoginResponseModel>
 
     @POST("APIService/AddSolarShop")
     suspend fun uploadMethodReFifth(
@@ -111,23 +115,25 @@ interface MyApi {
         @Body body: CustomerProfileApiRequest
     ): Response<CustomerProfileApiResponse>
 
-  /*  @Headers("Content-Type: application/json")
-    @POST("APIStateBihar/PostProgramBFYCustomer")
+    /*  @Headers("Content-Type: application/json")
+      @POST("APIStateBihar/PostProgramBFYCustomer")
+      suspend fun postCustomerJeevika(
+          @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
+          @Body body: CustomerProfileApiRequest
+      ): Response<CustomerProfileApiResponse>*/
+    @Headers("Content-Type: application/json")
+    @POST("APIBRState/PostDataCustomerProfile")
     suspend fun postCustomerJeevika(
         @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
         @Body body: CustomerProfileApiRequest
-    ): Response<CustomerProfileApiResponse>*/
-  @Headers("Content-Type: application/json")
-  @POST("APIBRState/PostDataCustomerProfile")
-  suspend fun postCustomerJeevika(
-      @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
-      @Body body: CustomerProfileApiRequest
-  ): Response<CustomerProfileApiResponse>
+    ): Response<CustomerProfileApiResponse>
+
     @POST("APIBRState/PostDataPMSGY")
     suspend fun uploadPmSuryaGhar(
         @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
         @Body entity: PMSuryaGharEntity
     ): Response<PMSuryaGharUploadResponse>
+
     @POST("APIBRState/PostDataInstallationBR")
     suspend fun uploadInstallationBihar(
         @Header("Authorization") authorization: String = "Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",
@@ -139,6 +145,9 @@ interface MyApi {
         @Header("Authorization") authorization: String,
         @Body request: EnterprisePicRequest
     ): Call<EnterprisePicResponse>
+
+    @POST("APIBRState/PostBRBFYPostData")
+    fun postBrbfyData( @Header("Authorization") authorization: String,@Body request: TblBeneficiaryNewBihar): Call<BeneficiaryResponseBihar>
 
     companion object {
         operator fun invoke(

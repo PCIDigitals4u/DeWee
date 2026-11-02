@@ -493,7 +493,7 @@ class LoginActivity : AppCompatActivity() {
                                 it.isExportedImage = 1
                             }
 
-                            repository.saveBeneficaryMaster(
+                            repository.saveBeneficaryMasterNewBihar(
                                 authResponse.BFYD
                             )
                         }

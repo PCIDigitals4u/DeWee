@@ -75,7 +75,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.pci.dewee_bihar.ui.login.OpenImageDocument
-import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.maskMobileNumber
 import java.io.File
 
@@ -104,12 +103,12 @@ private val GreyBg = Color(0xFFF3F4F6)
 // ─────────────────────────────────────────────────────────────
 @Composable
 fun BeneficiaryListScreenBihar(
-    beneficiaries: List<TblBeneficiary>,
+    beneficiaries: List<TblBeneficiaryNewBihar>,
     viewModel: TblBeneficiaryViewModelBihar,
-    onReload: () -> Unit,                       // list DB se dobara load karo
-    onItemClick: (TblBeneficiary) -> Unit = {},
-    onEdit: (TblBeneficiary) -> Unit,           // FormComposeActivity, putExtra("EditData", it)
-    onMoreInfo: (TblBeneficiary) -> Unit,       // DashboardActivityBeneficiary, putExtra("beneficiaryId", it.uuid)
+    onReload: () -> Unit,                               // list DB se dobara load karo
+    onItemClick: (TblBeneficiaryNewBihar) -> Unit = {},
+    onEdit: (TblBeneficiaryNewBihar) -> Unit,           // FormComposeActivity, putExtra("EditData", it)
+    onMoreInfo: (TblBeneficiaryNewBihar) -> Unit,       // DashboardActivityBeneficiary, putExtra("beneficiaryId", it.uuid)
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -119,8 +118,8 @@ fun BeneficiaryListScreenBihar(
     var failedImage by remember { mutableStateOf<BeneficiaryEvent.ImageUploadFailed?>(null) }
 
     // Image phone me nahi mili (jaise uninstall ke baad): file manager se select karwane ka popup
-    var missingFor by remember { mutableStateOf<TblBeneficiary?>(null) }   // popup dikhane ke liye
-    var pickFor by remember { mutableStateOf<TblBeneficiary?>(null) }      // picker ke baad kiske liye upload
+    var missingFor by remember { mutableStateOf<TblBeneficiaryNewBihar?>(null) }   // popup dikhane ke liye
+    var pickFor by remember { mutableStateOf<TblBeneficiaryNewBihar?>(null) }      // picker ke baad kiske liye upload
 
     val imagePicker = rememberLauncherForActivityResult(OpenImageDocument()) { uri ->
         val b = pickFor
@@ -129,8 +128,8 @@ fun BeneficiaryListScreenBihar(
     }
 
     // ── Jiska image nahi hai: Add Image (Camera / Gallery) ──
-    var chooserFor by remember { mutableStateOf<TblBeneficiary?>(null) }   // Camera/Gallery popup
-    var targetFor by remember { mutableStateOf<TblBeneficiary?>(null) }    // kiske liye image add ho rahi hai
+    var chooserFor by remember { mutableStateOf<TblBeneficiaryNewBihar?>(null) }   // Camera/Gallery popup
+    var targetFor by remember { mutableStateOf<TblBeneficiaryNewBihar?>(null) }    // kiske liye image add ho rahi hai
     var cameraFile by remember { mutableStateOf<File?>(null) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -151,7 +150,7 @@ fun BeneficiaryListScreenBihar(
         cameraFile = null
     }
 
-    fun launchCamera(b: TblBeneficiary) {
+    fun launchCamera(b: TblBeneficiaryNewBihar) {
         val file = viewModel.newImageFile(b)
         cameraFile = file
         targetFor = b
@@ -170,7 +169,7 @@ fun BeneficiaryListScreenBihar(
         }
     }
 
-    fun startCamera(b: TblBeneficiary) {
+    fun startCamera(b: TblBeneficiaryNewBihar) {
         targetFor = b
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                 PackageManager.PERMISSION_GRANTED
@@ -239,7 +238,7 @@ fun BeneficiaryListScreenBihar(
         }
     }
 
-    // Image upload fail / EnterpriseImgPath null: dobara upload ka option
+    // Image upload fail: dobara upload ka option
     failedImage?.let { failed ->
         AlertDialog(
             onDismissRequest = { failedImage = null },
@@ -328,7 +327,7 @@ fun BeneficiaryListScreenBihar(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun BeneficiaryCard(
-    beneficiary: TblBeneficiary,
+    beneficiary: TblBeneficiaryNewBihar,
     viewModel: TblBeneficiaryViewModelBihar,
     onClick: () -> Unit,
     onEdit: () -> Unit,
@@ -349,14 +348,18 @@ private fun BeneficiaryCard(
         value = viewModel.loadExtras(b)
     }
 
-    // null ko 0 (pending) maana gaya hai, taaki buttons gayab na hon
-    val dataPending = (b.isExported ?: 0) == 0
-    val imagePending = (b.isExportedImage ?: 0) == 0
-    val dataExported = b.isExported == 1
-    val imageExported = b.isExportedImage == 1
+    // Server par image hai (EnterpriseImgPath me data) to image uploaded maanenge
+    val hasServerImage = !b.EnterpriseImgPath.isNullOrBlank()
 
-    // Jiska image add hi nahi hua
-    val noImage = b.EnterprisePhotoPath.isNullOrBlank()
+    // Server image hai to data bhi server par ja chuka hai
+    val dataExported = b.isExported == 1 || hasServerImage
+    val dataPending = !dataExported
+
+    val imageExported = b.isExportedImage == 1 || hasServerImage
+    val imagePending = !imageExported
+
+    // Na local image, na server image
+    val noImage = b.EnterprisePhotoPath.isNullOrBlank() && !hasServerImage
 
     // 4 steps me se kitne ho gaye
     val stepsDone = listOf(
@@ -394,7 +397,7 @@ private fun BeneficiaryCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
-            // ── Header: name (left) + More Info (right, sirf image upload hone ke baad) ──
+            // ── Header: name (left) + More Info (right, data aur image upload hone ke baad) ──
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

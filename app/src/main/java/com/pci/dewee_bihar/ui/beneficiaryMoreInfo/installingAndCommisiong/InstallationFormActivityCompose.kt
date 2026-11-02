@@ -899,7 +899,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                                     i.isExported = 1
                                                     i.isExportedImage = 1
                                                 }
-                                                repository.saveBeneficaryMaster(authResponse.BFYD)
+                                                repository.saveBeneficaryMasterNewBihar(authResponse.BFYD)
                                             }
                                             authResponse.InstallationCommission.takeIf { it!!.isNotEmpty() }
                                                 ?.let { list ->
@@ -1062,7 +1062,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                                 i.isExported = 1
                                 i.isExportedImage = 1
                             }
-                            repository.saveBeneficaryMaster(authResponse.BFYD)
+                            repository.saveBeneficaryMasterNewBihar(authResponse.BFYD)
                         }
                         authResponse.InstallationCommission
                             ?.takeIf { it.isNotEmpty() }

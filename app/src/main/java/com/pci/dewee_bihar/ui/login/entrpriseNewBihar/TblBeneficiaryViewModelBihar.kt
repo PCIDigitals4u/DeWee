@@ -12,15 +12,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
-import com.pci.dewee_bihar.ui.data.network.RetrofitClient
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.login.ImageUtils
 import com.pci.dewee_bihar.ui.login.PersistentImageStore
-import com.pci.dewee_bihar.ui.login.TableResponse
-import com.pci.dewee_bihar.ui.login.TblBeneficiary
-import com.pci.dewee_bihar.ui.login.UploadResponse
 import com.pci.dewee_bihar.utill.NetworkUtils
-import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +27,6 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.jvm.java
 
 // ─────────────────────────────────────────────────────────────
 // Events / extras
@@ -40,14 +34,14 @@ import kotlin.jvm.java
 sealed interface BeneficiaryEvent {
     data class ShowToast(val message: String) : BeneficiaryEvent
 
-    /** Image upload fail hui (ya server ne path nahi diya): popup me Retry dikhao. */
+    /** Image upload fail hui (ya server ne success nahi diya): popup me Retry dikhao. */
     data class ImageUploadFailed(
-        val beneficiary: TblBeneficiary,
+        val beneficiary: TblBeneficiaryNewBihar,
         val reason: String
     ) : BeneficiaryEvent
 
     /** Image phone me nahi mili (jaise uninstall ke baad): user se file manager se select karwao. */
-    data class ImageMissing(val beneficiary: TblBeneficiary) : BeneficiaryEvent
+    data class ImageMissing(val beneficiary: TblBeneficiaryNewBihar) : BeneficiaryEvent
 
     object Reload : BeneficiaryEvent        // list dobara load karo
 }
@@ -82,7 +76,7 @@ class TblBeneficiaryViewModelBihar(
     }
 
     // State / District / Block / GP naam + Credit/Energy/Solar status
-    suspend fun loadExtras(b: TblBeneficiary): CardExtras {
+    suspend fun loadExtras(b: TblBeneficiaryNewBihar): CardExtras {
         val state = b.stateName?.takeIf { it.isNotEmpty() }
             ?: repository.getAllStates().firstOrNull()?.StateName.orEmpty()
         val district = b.districtName?.takeIf { it.isNotEmpty() }
@@ -113,8 +107,8 @@ class TblBeneficiaryViewModelBihar(
         else -> false
     }
 
-    // ── Data upload ──────────────────────────────────────────
-    fun uploadData(b: TblBeneficiary) {
+    // ── Data upload (APIBRState/PostBRBFYPostData) ───────────
+    fun uploadData(b: TblBeneficiaryNewBihar) {
         if (b.isExported == 1) {
             toast("Data already uploaded!")
             return
@@ -126,36 +120,23 @@ class TblBeneficiaryViewModelBihar(
         viewModelScope.launch {
             _progress.value = "Uploading data, please wait..."
             try {
-                val jsonData = Gson().toJson(UploadResponse(tbl_Beneficiary = arrayListOf(b)))
+                val jsonData = Gson().toJson(UploadResponseNewBihar(tbl_Beneficiary = arrayListOf(b)))
                 saveTextLocally(jsonData, "beneficiary_data_${b.PrimaryMobileNo}.json")
 
-                val response = withContext(Dispatchers.IO) {
-                    RetrofitClient.instance.uploadBeneficiaryDataNew(
-                        Prefs.getString("username"),
-                        Prefs.getString("password"),
-                        versionName(),
-                        jsonData
-                    ).execute()
-                }
+                val response = withContext(Dispatchers.IO) { repository.postBrbfyData(b) }
+                val body = response.body()
+                Log.d("DATA_UPLOAD", "http=${response.code()} body=${Gson().toJson(body)}")
 
-                if (response.isSuccessful) {
-                    val body = response.body()
-                    if (body != null) {
-                        val table = Gson().fromJson(body.message, TableResponse::class.java)
-                        if (table.table.isNotEmpty() && table.table[0].retValue == "Success") {
-                            withContext(Dispatchers.IO) {
-                                repository.updateIsExported(b.uuid!!, 1)
-                            }
-                            toast("Data uploaded successfully!")
-                            _events.send(BeneficiaryEvent.Reload)
-                        } else {
-                            toast(table.table.firstOrNull()?.retValue ?: "Data upload failed!")
-                        }
-                    } else {
-                        toast("Empty response from server")
+                val beneficiaryId = body?.BeneficiaryId
+                if (response.isSuccessful && body?.Success == true && !beneficiaryId.isNullOrBlank()) {
+                    // isExported = 1 + BeneficiaryId_pk + ServerUuid (TblBeneficiaryNewBihar me)
+                    withContext(Dispatchers.IO) {
+                        repository.markDataUploadedNewBihar(b.uuid!!, beneficiaryId, body.uuid)
                     }
+                    toast(body.Message ?: "Data uploaded successfully!")
+                    _events.send(BeneficiaryEvent.Reload)
                 } else {
-                    toast("Failed to upload data")
+                    toast(body?.Message ?: "Data upload failed (HTTP ${response.code()})")
                 }
             } catch (e: Exception) {
                 toast("Error: ${e.message}")
@@ -165,15 +146,19 @@ class TblBeneficiaryViewModelBihar(
         }
     }
 
-    // ── Image upload ─────────────────────────────────────────
+    // ── Image upload (APIBRState/PostDataUploadEnterprisePIC) ─
     /**
      * [photoNameOverride]: abhi-abhi add hui image ka naam. Card ka `b` purana hota hai
      * (usme EnterprisePhotoPath khali hota hai), isliye naam alag se pass hota hai.
      */
-    fun uploadImage(b: TblBeneficiary, photoNameOverride: String? = null) {
+    fun uploadImage(b: TblBeneficiaryNewBihar, photoNameOverride: String? = null) {
         if (_progress.value != null) return
         if ((b.isExported ?: 0) == 0) {
             toast("Please upload data first")
+            return
+        }
+        if (b.BeneficiaryId_pk.isNullOrBlank()) {
+            toast("BeneficiaryId missing, please upload data again")
             return
         }
         if (!NetworkUtils.isNetworkAvailable(app)) {
@@ -199,26 +184,52 @@ class TblBeneficiaryViewModelBihar(
 
                 // processCapturedPhoto / fileToBase64 JPEG banate hain
                 val request = EnterprisePicRequest(
-                    uuid = b.uuid!!,
-                    BeneficiaryId_pk = b.uuid.orEmpty(),   // <-- apne model ka field naam check karein
+                    uuid = b.uuid.orEmpty(),
+                    BeneficiaryId_pk = b.BeneficiaryId_pk.orEmpty(),
                     Base64 = "data:image/jpeg;base64,$rawBase64",
                     FilePathExtension = ".jpg"
                 )
-                Log.d("IMG_UPLOAD", "uuid=${b.uuid} path=$photoPath base64Length=${rawBase64.length}")
+                Log.d(
+                    "IMG_UPLOAD",
+                    "uuid=${request.uuid} benId=${request.BeneficiaryId_pk} path=$photoPath base64Length=${rawBase64.length}"
+                )
 
                 val response = withContext(Dispatchers.IO) {
                     repository.uploadEnterprisePic(request)
                 }
-                val body = response.body()
+
+                // 2xx me body, 4xx/5xx me JSON errorBody se parse
+                val body: EnterprisePicResponse? = response.body() ?: withContext(Dispatchers.IO) {
+                    try {
+                        response.errorBody()?.string()
+                            ?.let { Gson().fromJson(it, EnterprisePicResponse::class.java) }
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
                 Log.d("IMG_UPLOAD", "http=${response.code()} body=${Gson().toJson(body)}")
 
-                if (response.isSuccessful && body?.Success == true && (body.StatusCode ?: 200) == 200) {
-                    withContext(Dispatchers.IO) { repository.updateIsExportedImage(b.uuid!!, 1) }
-                    toast(body.Message ?: "Image uploaded successfully!")
+                val statusCode = body?.StatusCode ?: 0
+                val msg = body?.Message.orEmpty()
+
+                val uploadedNow = body?.Success == true && statusCode == 200
+                // 302 / "already exists" = server par image pehle se hai, to aage badhenge
+                val alreadyExists = statusCode == 302 ||
+                        response.code() == 302 ||
+                        msg.contains("already exists", ignoreCase = true)
+
+                if (uploadedNow || alreadyExists) {
+                    // isExportedImage = 1 + server path (EnterpriseImgPath) TblBeneficiaryNewBihar me save
+                    withContext(Dispatchers.IO) {
+                        repository.markImageUploadedNewBihar(b.uuid!!, body?.EnterprisePhotoPath)
+                    }
+                    toast(
+                        if (alreadyExists) "Image already uploaded on server"
+                        else body?.Message ?: "Image uploaded successfully!"
+                    )
                     _events.send(BeneficiaryEvent.Reload)
                 } else {
-                    val reason = body?.Message
-                        ?: "Image upload failed (HTTP ${response.code()})."
+                    val reason = body?.Message ?: "Image upload failed (HTTP ${response.code()})."
                     _events.send(BeneficiaryEvent.ImageUploadFailed(b, reason))
                 }
             } catch (e: Throwable) {
@@ -231,14 +242,14 @@ class TblBeneficiaryViewModelBihar(
     }
 
     /** Image ka naam: record me ho to wahi, nahi to uuid.jpg */
-    private fun photoName(b: TblBeneficiary): String =
+    private fun photoName(b: TblBeneficiaryNewBihar): String =
         b.EnterprisePhotoPath?.takeIf { it.isNotEmpty() } ?: "${b.uuid}.jpg"
 
     /**
      * File manager se chuni hui image ko app ke folder me us naam se copy karo
      * jo record me hai, phir seedha upload shuru karo.
      */
-    fun importImageAndUpload(b: TblBeneficiary, uri: Uri) {
+    fun importImageAndUpload(b: TblBeneficiaryNewBihar, uri: Uri) {
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 try {
@@ -259,14 +270,14 @@ class TblBeneficiaryViewModelBihar(
     // ── Add Image (jiska image nahi hai) ─────────────────────
 
     /** Camera ke liye nayi file (app ke Pictures folder me). */
-    fun newImageFile(b: TblBeneficiary): File {
+    fun newImageFile(b: TblBeneficiaryNewBihar): File {
         val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
         val dir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
         return File(dir, "IMG_${b.uuid}_$ts.jpg")
     }
 
     /** Gallery se chuni image ko app ke folder me copy karke attach karo. */
-    fun addImageFromUri(b: TblBeneficiary, uri: Uri) {
+    fun addImageFromUri(b: TblBeneficiaryNewBihar, uri: Uri) {
         viewModelScope.launch {
             val file = withContext(Dispatchers.IO) {
                 try {
@@ -287,7 +298,7 @@ class TblBeneficiaryViewModelBihar(
      * Image process karo (resize <1MB), public folder me rakho, DB me path save karo.
      * Data pehle se upload ho chuka ho to image bhi turant upload karo.
      */
-    fun attachImage(b: TblBeneficiary, file: File) {
+    fun attachImage(b: TblBeneficiaryNewBihar, file: File) {
         viewModelScope.launch {
             _progress.value = "Saving image, please wait..."
             val ok = withContext(Dispatchers.IO) {
@@ -299,7 +310,7 @@ class TblBeneficiaryViewModelBihar(
                         PersistentImageStore.publish(
                             app, file, file.name, null, null, System.currentTimeMillis()
                         )
-                        repository.updateEnterprisePhotoPath(b.uuid!!, file.name)
+                        repository.updateEnterprisePhotoPathNewBihar(b.uuid!!, file.name)
                         true
                     }
                 } catch (e: Exception) {
@@ -319,10 +330,10 @@ class TblBeneficiaryViewModelBihar(
     }
 
     // ── Delete ───────────────────────────────────────────────
-    fun delete(b: TblBeneficiary) {
+    fun delete(b: TblBeneficiaryNewBihar) {
         viewModelScope.launch {
-            if (b.isExported == 0) {
-                withContext(Dispatchers.IO) { repository.deleteBeneficiaryByUUID(b.uuid!!) }
+            if ((b.isExported ?: 0) == 0) {
+                withContext(Dispatchers.IO) { repository.deleteBeneficiaryByUuidNewBihar(b.uuid!!) }
                 toast("Record deleted successfully!")
                 _events.send(BeneficiaryEvent.Reload)
             } else {
@@ -346,12 +357,6 @@ class TblBeneficiaryViewModelBihar(
             }
             ImageUtils.fileToBase64(imgFile.absolutePath)
         }
-
-    private fun versionName(): String = try {
-        app.packageManager.getPackageInfo(app.packageName, 0).versionName.toString()
-    } catch (e: Exception) {
-        "Unknown Version"
-    }
 
     private suspend fun saveTextLocally(textData: String, fileName: String) =
         withContext(Dispatchers.IO) {

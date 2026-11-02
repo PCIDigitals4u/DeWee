@@ -15,7 +15,6 @@ import com.pci.dewee_bihar.ui.login.FormRawResources
 import com.pci.dewee_bihar.ui.login.ImageUploadModel
 import com.pci.dewee_bihar.ui.login.ImageUtils
 import com.pci.dewee_bihar.ui.login.PersistentImageStore
-import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UploadResponse
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import com.pci.dewee_bihar.utill.NetworkUtils
@@ -183,7 +182,7 @@ class FormViewModelNewBihar(
     private val repository: Repository,
     @Suppress("unused") private val rawResources: FormRawResources,
     private val addReferral: AddRefferalSaveModel?,
-    private val editData: TblBeneficiary?
+    private val editData: TblBeneficiaryNewBihar?
 ) : AndroidViewModel(application) {
 
     // BusinessType_Id -> EnterpriseCategoryId
@@ -283,7 +282,7 @@ class FormViewModelNewBihar(
         }
     }
 
-    private suspend fun prefillEditMode(data: TblBeneficiary) {
+    private suspend fun prefillEditMode(data: TblBeneficiaryNewBihar) {
         _state.update {
             it.copy(
                 isEditMode = true,
@@ -334,7 +333,8 @@ class FormViewModelNewBihar(
                 selectedEnterpriseCategoryId = data.EnterpriseCategory ?: 0,
                 selectedEnterpriseCategoryLabel = it.enterpriseCategories.firstOrNull { c -> c.first == data.EnterpriseCategory }?.second
                     ?: "Select Type Of Enterprise Category",
-                enterpriseCategoryLocked = false // edit mode me user badal sakta hai
+                // edit mode me bhi category disabled; Type of Enterprise badalne par auto-update hogi
+                enterpriseCategoryLocked = (data.EnterpriseCategory ?: 0) != 0, // edit mode me user badal sakta hai
             )
         }
 
@@ -447,7 +447,7 @@ class FormViewModelNewBihar(
                 enterpriseCategoryOther = "",
                 enterpriseCategoryOtherError = null,
                 // new entry me disabled; edit mode ya map na milne par enabled
-                enterpriseCategoryLocked = !it.isEditMode && cat != null,
+                enterpriseCategoryLocked = cat != null,
 
                 errors = it.errors - "businessType" - "enterpriseCategory"
             )
@@ -662,9 +662,9 @@ class FormViewModelNewBihar(
     // -----------------------------------------------------------------
     // buildBeneficiary (hataye hue fields ko empty/default value jaati hai)
     // -----------------------------------------------------------------
-    private fun buildBeneficiary(): TblBeneficiary {
+    private fun buildBeneficiary(): TblBeneficiaryNewBihar {
         val s = _state.value
-        return TblBeneficiary(
+        return TblBeneficiaryNewBihar(
             Age = "",
             AlternateMobileNo = s.alternateMobileNo,
             BlockId = s.blockId,
@@ -768,7 +768,7 @@ class FormViewModelNewBihar(
         val beneficiary = buildBeneficiary()
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch(Dispatchers.IO) {
-            repository.saveBeneficery(beneficiary)
+            repository.saveBeneficeryNewBihar(beneficiary)
             withContext(Dispatchers.Main) {
                 _state.update { it.copy(isSaving = false, finished = true) }
                 _events.emit(FormEvent.Toast("Data saved successfully!"))
@@ -777,104 +777,7 @@ class FormViewModelNewBihar(
         }
     }
 
-    fun onSaveAndSyncClicked() {
-        if (!validateFields()) return
-        val beneficiary = buildBeneficiary()
-        _state.update { it.copy(isUploading = true) }
 
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.saveBeneficery(beneficiary)
-            val context = getApplication<Application>()
-
-            if (!NetworkUtils.isNetworkAvailable(context)) {
-                withContext(Dispatchers.Main) {
-                    _state.update { it.copy(isUploading = false) }
-                    _events.emit(FormEvent.Toast("You don't have internet connection, data saved locally. Please upload later from list."))
-                    _events.emit(FormEvent.Finish)
-                }
-                return@launch
-            }
-
-            val beneficiaryList = arrayListOf(beneficiary)
-            val jsonData = Gson().toJson(UploadResponse(tbl_Beneficiary = beneficiaryList))
-            saveTextLocally(jsonData, "beneficiary_data.json")
-
-            try {
-                val response = RetrofitClient.instance.uploadBeneficiaryData(
-                    Prefs.getString("username"),
-                    Prefs.getString("password"),
-                    getVersionReturn(),
-                    jsonData
-                ).execute()
-
-                if (response.isSuccessful) {
-                    val responseBody = response.body()
-                    if (responseBody?.message?.contains("Success") == true) {
-                        val photoPath = beneficiary.EnterprisePhotoPath
-                        if (!photoPath.isNullOrEmpty()) {
-                            withContext(Dispatchers.Main) {
-                                _events.emit(FormEvent.Toast("Data uploaded successfully, now uploading image..."))
-                            }
-                            val imageBase64 = fetchImageFromSDCard(photoPath)
-                            if (imageBase64.isNotEmpty()) {
-                                val imageResponse = RetrofitClient.instance.uploadEnterpriseImage(
-                                    ImageUploadModel(
-                                        getVersionReturn(),
-                                        imageBase64,
-                                        beneficiary.uuid!!,
-                                        "png"
-                                    )
-                                ).execute()
-
-                                if (imageResponse.isSuccessful && imageResponse.body()?.Table?.get(0)?.statuscode == "200") {
-                                    repository.updateIsExported(beneficiary.uuid, 1)
-                                    withContext(Dispatchers.Main) {
-                                        _events.emit(FormEvent.Toast("Image uploaded successfully!"))
-                                        _events.emit(FormEvent.Finish)
-                                    }
-                                } else {
-                                    withContext(Dispatchers.Main) {
-                                        _events.emit(FormEvent.Toast("Image upload failed: ${imageResponse.errorBody()?.string()}"))
-                                        _events.emit(FormEvent.Finish)
-                                    }
-                                }
-                            } else {
-                                withContext(Dispatchers.Main) {
-                                    _events.emit(FormEvent.Toast("Failed to encode image!"))
-                                    _events.emit(FormEvent.Finish)
-                                }
-                            }
-                        } else {
-                            // Photo nahi hai (optional) -> data upload ho gaya, bas exported mark karo
-                            repository.updateIsExported(beneficiary.uuid.toString(), 1)
-                            withContext(Dispatchers.Main) {
-                                _events.emit(FormEvent.Toast("Data uploaded successfully!"))
-                                _events.emit(FormEvent.Finish)
-                            }
-                        }
-                    } else {
-                        withContext(Dispatchers.Main) {
-                            _events.emit(FormEvent.Toast("Data upload failed: ${responseBody?.message ?: "Unknown error"}"))
-                            _events.emit(FormEvent.Finish)
-                        }
-                    }
-                } else {
-                    val errorResponse = response.errorBody()?.string()
-                    withContext(Dispatchers.Main) {
-                        _events.emit(FormEvent.Toast("Server error: ${errorResponse ?: "Unknown error"}"))
-                        _events.emit(FormEvent.Finish)
-                    }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    _events.emit(FormEvent.Toast("Error uploading data: ${e.message}, Data saved locally"))
-                    _events.emit(FormEvent.Finish)
-                }
-            } finally {
-                withContext(Dispatchers.Main) { _state.update { it.copy(isUploading = false) } }
-            }
-        }
-    }
 
     private fun getVersionReturn(): String {
         val context = getApplication<Application>()
@@ -917,7 +820,7 @@ class FormViewModelNewBihar(
         private val repository: Repository,
         private val rawResources: FormRawResources,
         private val addReferral: AddRefferalSaveModel?,
-        private val editData: TblBeneficiary?
+        private val editData: TblBeneficiaryNewBihar?
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

@@ -37,8 +37,10 @@ import com.pci.dewee_bihar.ui.login.PMSuryaGharUploadResponse
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UserMasterResponse
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.BeneficiaryResponseBihar
 import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicRequest
 import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.EnterprisePicResponse
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.TblBeneficiaryNewBihar
 import com.pci.dewee_bihar.ui.login.toApiRequest
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
@@ -102,8 +104,11 @@ class Repository(
     suspend fun saveUserMaster(user: List<UserMasterResponse>) = db.getDao().saveUserMaster(user)
     suspend fun saveBeneficaryMaster(user: List<TblBeneficiary>) =
         db.getDao().saveBeneficaryMaster(user)
+    suspend fun saveBeneficaryMasterNewBihar(user: List<TblBeneficiaryNewBihar>) =
+        db.getDao().saveBeneficaryMasterNewBihar(user)
 
     suspend fun saveBeneficery(user: TblBeneficiary) = db.getDao().saveBenefishery(user)
+    suspend fun saveBeneficeryNewBihar(user: TblBeneficiaryNewBihar) = db.getDao().saveBenefisheryNewBihar(user)
     suspend fun saveReffralLocalData(user: AddRefferalSaveModel) =
         db.getDao().saveReffralLocalData(user)
 
@@ -142,10 +147,17 @@ class Repository(
     suspend fun getAllBeneficiaries(): List<TblBeneficiary> = withContext(Dispatchers.IO) {
         db.getDao().getAllBeneficiaries()
     }
+    suspend fun getAllBeneficiariesNewBihar(): List<TblBeneficiaryNewBihar> = withContext(Dispatchers.IO) {
+        db.getDao().getAllBeneficiariesNewBihar()
+    }
 
     suspend fun getAllBeneficiariesByFilter(blockId: String, gp: String): List<TblBeneficiary> =
         withContext(Dispatchers.IO) {
             db.getDao().getFilteredBeneficiaries(block = blockId, gp)
+        }
+    suspend fun getAllBeneficiariesByFilterNewBihar(blockId: String, gp: String): List<TblBeneficiaryNewBihar> =
+        withContext(Dispatchers.IO) {
+            db.getDao().getAllBeneficiariesByFilterNewBihar(block = blockId, gp)
         }
 
     suspend fun getAllReffralData(): List<AddRefferalSaveModel> = withContext(Dispatchers.IO) {
@@ -373,7 +385,7 @@ class Repository(
     suspend fun insertInstallmentsList(user: List<InstalltionEntity>) =
         db.getDao().insertInstallmentsList(user)
 
-    suspend fun getBeneficiaryById(beneficiaryUuid: String): TblBeneficiary? {
+    suspend fun getBeneficiaryById(beneficiaryUuid: String): TblBeneficiaryNewBihar? {
         return db.getDao().getBeneficiaryById(beneficiaryUuid)
     }
 
@@ -499,6 +511,16 @@ class Repository(
     ): List<TblBeneficiary> {
 
         return db.getDao().getBeneficiaryByDateRange(
+            startDate,
+            endDate
+        )
+    }
+    suspend fun getBeneficiaryByDateRangenewBihar(
+        startDate: String,
+        endDate: String
+    ): List<TblBeneficiaryNewBihar> {
+
+        return db.getDao().getBeneficiaryByDateRangenewBihar(
             startDate,
             endDate
         )
@@ -774,4 +796,20 @@ class Repository(
 
     fun uploadEnterprisePic(request: EnterprisePicRequest): Response<EnterprisePicResponse> =
         api.uploadEnterprisePic("Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",request).execute()
+    fun postBrbfyData(request: TblBeneficiaryNewBihar): Response<BeneficiaryResponseBihar> =
+        api.postBrbfyData("Bearer Bihar_DeWee_API_Bearer_Token_7f3a9c2e8b1d4f6a5e9c3b7d2f8a4e6c",request).execute()
+    suspend fun markDataUploaded(uuid: String, beneficiaryId: String, serverUuid: String?) =
+        db.getDao().markDataUploaded(uuid, beneficiaryId, serverUuid)
+
+    suspend fun markDataUploadedNewBihar(uuid: String, beneficiaryId: String, serverUuid: String?) =
+        db.getDao().markDataUploadedNewBihar(uuid, beneficiaryId, serverUuid)
+
+    suspend fun markImageUploadedNewBihar(uuid: String, serverPath: String?) =
+        db.getDao().markImageUploadedNewBihar(uuid, serverPath)
+
+    suspend fun updateEnterprisePhotoPathNewBihar(uuid: String, path: String) =
+        db.getDao().updateEnterprisePhotoPathNewBihar(uuid, path)
+
+    suspend fun deleteBeneficiaryByUuidNewBihar(uuid: String) =
+        db.getDao().deleteBeneficiaryByUuidNewBihar(uuid)
 }

@@ -24,6 +24,7 @@ import com.pci.dewee_bihar.ui.login.PMSuryaGharEntity
 import com.pci.dewee_bihar.ui.login.State
 import com.pci.dewee_bihar.ui.login.TblBeneficiary
 import com.pci.dewee_bihar.ui.login.UserMasterResponse
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.TblBeneficiaryNewBihar
 import com.pci.dewee_bihar.ui.refral.AddRefferalSaveModel
 import com.pci.dewee_bihar.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee_bihar.ui.suryaSakhi.SuryaSakhiRoomEntity
@@ -75,7 +76,12 @@ interface AppDao {
     suspend fun saveBeneficaryMaster(villageList: List<TblBeneficiary>): Array<Long>
 
     @Insert(onConflict = REPLACE)
+    suspend fun saveBeneficaryMasterNewBihar(villageList: List<TblBeneficiaryNewBihar>): Array<Long>
+
+    @Insert(onConflict = REPLACE)
     suspend fun saveBenefishery(villageList: TblBeneficiary): Long
+    @Insert(onConflict = REPLACE)
+    suspend fun saveBenefisheryNewBihar(villageList: TblBeneficiaryNewBihar): Long
 
     @Insert(onConflict = REPLACE)
     suspend fun saveReffralLocalData(villageList: AddRefferalSaveModel): Long
@@ -120,6 +126,8 @@ interface AppDao {
     @Query("SELECT * FROM TblBeneficiary ORDER BY RowNo asc")
     suspend fun getAllBeneficiaries(): List<TblBeneficiary>
 
+    @Query("SELECT * FROM TblBeneficiaryNewBihar ORDER BY RowNo asc")
+    suspend fun getAllBeneficiariesNewBihar(): List<TblBeneficiaryNewBihar>
     @Query(
         """
 SELECT * FROM TblBeneficiary
@@ -132,6 +140,18 @@ ORDER BY RowNo DESC
         block: String,
         gp: String
     ): List<TblBeneficiary>
+    @Query(
+        """
+SELECT * FROM TblBeneficiary
+WHERE BlockId = :block
+AND GPId = :gp
+ORDER BY RowNo DESC
+"""
+    )
+    suspend fun getAllBeneficiariesByFilterNewBihar(
+        block: String,
+        gp: String
+    ): List<TblBeneficiaryNewBihar>
 
     @Query("SELECT * FROM AddRefferalSaveModel ORDER BY marterListidDisfrfesrgads DESC")
     suspend fun getAllReffralData(): List<AddRefferalSaveModel>
@@ -279,8 +299,8 @@ ORDER BY
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertInstallmentsList(items: List<InstalltionEntity>)
 
-    @Query("SELECT * FROM TblBeneficiary WHERE uuid = :id")
-    suspend fun getBeneficiaryById(id: String): TblBeneficiary?
+    @Query("SELECT * FROM TblBeneficiaryNewBihar WHERE uuid = :id")
+    suspend fun getBeneficiaryById(id: String): TblBeneficiaryNewBihar?
 
     @Query("SELECT * FROM EnergyRequirnmentRoom WHERE beneficiaryID = :beneficiaryId and isExported = 1  LIMIT 1")
     suspend fun getByBeneficiaryIdChecckForInstl(beneficiaryId: String): EnergyRequirnmentRoom?
@@ -380,6 +400,16 @@ SELECT
         startDate: String,
         endDate: String
     ): List<TblBeneficiary>
+    @Query(
+        """
+    SELECT * FROM TblBeneficiaryNewBihar
+    WHERE registerDate BETWEEN :startDate AND :endDate
+"""
+    )
+    suspend fun getBeneficiaryByDateRangenewBihar(
+        startDate: String,
+        endDate: String
+    ): List<TblBeneficiaryNewBihar>
 
     @Query("SELECT COUNT(*) FROM TblBeneficiary WHERE isExported = 0")
     suspend fun getPendingBeneficiaryCount(): Int
@@ -473,15 +503,19 @@ SELECT
 
     @Query("SELECT * FROM installation_details_bihar")
     suspend fun getAllInstallationEntityBihar(): List<InstallationEntityBihar>
+
     @Query("SELECT * FROM installation_details_bihar where uuid=:uuid ")
     suspend fun getInstallationEntityBiharByUuid(uuid: String): List<InstallationEntityBihar>
+
     @Query("SELECT * FROM installation_details_bihar where uuid=:uuid ")
     suspend fun getInstallationEntityBiharByUuidUpload(uuid: String): InstallationEntityBihar?
 
     @Query("SELECT * FROM installation_details_bihar")
     fun observeInstallationEntitiesBihar(): Flow<List<InstallationEntityBihar>>
+
     @Query("UPDATE installation_details_bihar SET isExported = :exported WHERE uuid = :uuid")
     suspend fun updateIsExportedInstallationBihar(uuid: String, exported: Int)
+
     @Query(
         """UPDATE installation_details_bihar
        SET isExported = 1,
@@ -494,8 +528,42 @@ SELECT
         installationId: String?,
         customerId: String?
     )
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllInstallBihar(list: List<InstallationEntityBihar>)
+
     @Query("UPDATE TblBeneficiary SET EnterprisePhotoPath = :path WHERE uuid = :uuid")
     suspend fun updateEnterprisePhotoPath(uuid: String, path: String)
+
+    @Query(
+        """
+    UPDATE TblBeneficiaryNewBihar
+    SET isExported = 1,
+        BeneficiaryId_pk = :beneficiaryId,
+        uuid = :serverUuid
+    WHERE uuid = :uuid
+"""
+    )
+    suspend fun markDataUploaded(uuid: String, beneficiaryId: String, serverUuid: String?)
+    @Query("""
+    UPDATE TblBeneficiaryNewBihar
+    SET isExportedImage = 1,
+        EnterpriseImgPath = :serverPath
+    WHERE uuid = :uuid
+""")
+    suspend fun markImageUploadedNewBihar(uuid: String, serverPath: String?)
+
+    @Query("UPDATE TblBeneficiaryNewBihar SET EnterprisePhotoPath = :path WHERE uuid = :uuid")
+    suspend fun updateEnterprisePhotoPathNewBihar(uuid: String, path: String)
+    @Query("DELETE FROM TblBeneficiaryNewBihar WHERE uuid = :uuid")
+    suspend fun deleteBeneficiaryByUuidNewBihar(uuid: String)
+    @Query("""
+    UPDATE TblBeneficiaryNewBihar
+    SET isExported = 1,
+        BeneficiaryId_pk = :beneficiaryId,
+        ServerUuid = :serverUuid
+    WHERE uuid = :uuid
+""")
+    suspend fun markDataUploadedNewBihar(uuid: String, beneficiaryId: String, serverUuid: String?)
+
 }

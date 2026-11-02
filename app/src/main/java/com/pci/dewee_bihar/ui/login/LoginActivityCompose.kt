@@ -330,7 +330,7 @@ class LoginActivityCompose : AppCompatActivity() {
                         it.isExported = 1
                         it.isExportedImage = 1
                     }
-                    repository.saveBeneficaryMaster(authResponse.BFYD)
+                    repository.saveBeneficaryMasterNewBihar(authResponse.BFYD)
                 }
 
                 // CLF
