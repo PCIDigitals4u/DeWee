@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -33,16 +34,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,6 +70,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
+import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.creditProfile.CreditProfileResponse
+import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirementResponse
+import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
+import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationCommissionResponse
+import com.pci.dewee_bihar.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
 import com.pci.dewee_bihar.ui.clf.ClfListActivity
 import com.pci.dewee_bihar.ui.data.db.AppDatabase
 import com.pci.dewee_bihar.ui.data.network.MyApi
@@ -77,13 +84,20 @@ import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.gp.GPAddActivity
 import com.pci.dewee_bihar.ui.login.CustomerProfileActivity
 import com.pci.dewee_bihar.ui.login.JeevikaProfileActivity
-import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivityCompose
+import com.pci.dewee_bihar.ui.login.LoginRequestModel
 import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.TblBeneficiaryActivityComposeBihar
-import com.pci.dewee_bihar.ui.refral.ReffralListActivity
+import com.pci.dewee_bihar.ui.login.toCustomerProfileEntities
+import com.pci.dewee_bihar.ui.login.toInstallationEntitiesBihar
+import com.pci.dewee_bihar.ui.login.toPMSuryaGharEntities
 import com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose
 import com.pci.dewee_bihar.ui.solar.SolarListActivity
+import com.pci.dewee_bihar.utill.NetworkUtils
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.launch
-import kotlin.jvm.java
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 /* ───────────────────────── Theme ───────────────────────── */
 
@@ -133,6 +147,7 @@ class DashboardActivityCompose : AppCompatActivity() {
 
     private var dashUser by mutableStateOf<DashUser?>(null)
     private var versionName by mutableStateOf("")
+    private var isRefreshing by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -151,6 +166,8 @@ class DashboardActivityCompose : AppCompatActivity() {
                     user = dashUser,
                     version = versionName,
                     items = buildItems(dashUser),
+                    isRefreshing = isRefreshing,
+                    onRefresh = { refreshData() },
                     onApplicantProgram = { jeevika ->
                         if (jeevika) open(JeevikaProfileActivity::class.java)
                         else open(CustomerProfileActivity::class.java)
@@ -163,6 +180,10 @@ class DashboardActivityCompose : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        loadUser()
+    }
+
+    private fun loadUser() {
         lifecycleScope.launch {
             val user = repository.getUser()
             dashUser = user?.let {
@@ -172,6 +193,155 @@ class DashboardActivityCompose : AppCompatActivity() {
                     roleId = it.UserRoleId?.toString(),
                     stateId = it.StateId,
                 )
+            }
+        }
+    }
+
+    private fun toast(msg: String) =
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+
+    /* ── Refresh: login API dobara call karke local data update ── */
+
+    private fun refreshData() {
+        if (isRefreshing) return
+
+        val username = Prefs.getString("username", "") ?: ""
+        val password = Prefs.getString("password", "") ?: ""
+        if (username.isBlank() || password.isBlank()) {
+            toast("Saved login nahi mila, dobara login karein")
+            return
+        }
+
+        lifecycleScope.launch {
+            // 1) Pending upload ho to refresh mat karo
+            val beneficiaryCount = repository.getPendingBeneficiaryCount()
+            val creditProfileCount = repository.getPendingCreditProfileCount()
+            val installationCount = repository.getPendingInstallationCount()
+            val referralCount = repository.getPendingReferralCount()
+            val energyCount = repository.getPendingEnergyCount()
+
+            if (beneficiaryCount > 0 || creditProfileCount > 0 || installationCount > 0 ||
+                referralCount > 0 || energyCount > 0
+            ) {
+                var message = ""
+                if (beneficiaryCount > 0) message += "Beneficiary pending upload : $beneficiaryCount\n"
+                if (creditProfileCount > 0) message += "Credit Profile pending upload : $creditProfileCount\n"
+                if (installationCount > 0) message += "Installation pending upload : $installationCount\n"
+                if (referralCount > 0) message += "Referral pending upload : $referralCount\n"
+                if (energyCount > 0) message += "Energy Requirement pending upload : $energyCount\n"
+                message += "\nPehle pending data upload karein."
+                toast(message)
+                return@launch
+            }
+
+            // 2) Internet check
+            if (!NetworkUtils.isNetworkAvailable(this@DashboardActivityCompose)) {
+                toast("Please ensure that you have active internet connection")
+                return@launch
+            }
+
+            isRefreshing = true
+            try {
+                val authResponse = repository.userLoginNewPhase3(
+                    LoginRequestModel(password, true, username)
+                )
+
+                if (!authResponse.Message.isNullOrEmpty()) {
+                    toast(
+                        if (authResponse.Message == "Invalid credentials.")
+                            "Invalid credentials, please login again"
+                        else "Server Error"
+                    )
+                    return@launch
+                }
+                if (authResponse.User.isNullOrEmpty()) {
+                    toast("यूज़र नहीं मिला")
+                    return@launch
+                }
+
+                // ---- MASTER DATA ----
+                repository.saveDistrict(authResponse.District!!)
+                repository.saveBlock(authResponse.Block!!)
+                repository.saveState(authResponse.State!!)
+                repository.saveUserMaster(authResponse.User)
+                repository.saveGP(authResponse.GP!!)
+                repository.saveTypeOfEnterprise(authResponse.TYPEEnterprise!!)
+                repository.saveLoanSourceCredtProfile(authResponse.LoanSource!!)
+                repository.saveEducationData(authResponse.EducationalAttainment!!)
+                repository.insertAllEnterpriseCategoryData(authResponse.mstEnterpriseCategory!!)
+                repository.insertAllSolarService(authResponse.mstTypeofSolarServices!!)
+
+                // SURYA SAKHI
+                authResponse.SuryaSakhi?.let { list ->
+                    repository.saveSuryaSakhiLoginData(list.map { it.copy(IsExported = 1) })
+                }
+
+                // BENEFICIARY
+                if (!authResponse.BFYD.isNullOrEmpty()) {
+                    authResponse.BFYD.forEach {
+                        it.isExported = 1
+                        it.isExportedImage = 1
+                    }
+                    repository.saveBeneficaryMasterNewBihar(authResponse.BFYD)
+                }
+
+                // CLF
+                authResponse.CLFMeeting?.forEach { item ->
+                    if (!item.uuid.isNullOrEmpty()) {
+                        item.isExported = 1
+                        repository.saveCLFInfo(item)
+                    }
+                }
+
+                // SOLAR SHOP
+                authResponse.SolarShop?.forEach { item ->
+                    item.isExported = 1
+                    repository.insertSolarData(item)
+                }
+
+                // REFERRAL
+                authResponse.Referral?.forEach { item ->
+                    item.isExported = 1
+                    repository.saveReffralLocalData(item)
+                }
+
+                // CREDIT PROFILE
+                authResponse.CreditProfile?.takeIf { it.isNotEmpty() }?.let { list ->
+                    repository.insertLoanFormList(list.map { it.toEntity() })
+                }
+
+                // ENERGY REQUIREMENT
+                authResponse.EnergyRequirement?.takeIf { it.isNotEmpty() }?.let { list ->
+                    repository.insertEnergyRequirementsList(list.map { it.toEntity() })
+                }
+
+                // INSTALLATION
+                authResponse.InstallationCommission?.takeIf { it.isNotEmpty() }?.let { list ->
+                    repository.insertInstallmentsList(list.map { it.toEntity() })
+                }
+
+                // CUSTOMER PROFILE / PM SURYA GHAR / INSTALLATION BIHAR
+                authResponse.CustomerProfile
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { responses ->
+                        repository.saveCustomerProfile(responses.toCustomerProfileEntities())
+                    }
+                authResponse.PMSuryaGhar?.takeIf { it.isNotEmpty() }?.let {
+                    repository.savePMSuryaGharALLDataUploaded(it.toPMSuryaGharEntities())
+                }
+                repository.insertAllInstalltionBihar(
+                    authResponse.InstallationCapacityBR.orEmpty().toInstallationEntitiesBihar()
+                )
+
+                // saveUser1(...) yahan nahi, user pehle se saved hai
+                Prefs.putString("userId", authResponse.User[0].Id)
+
+                loadUser()
+                toast("Data refresh ho gaya ✅")
+            } catch (e: Exception) {
+                toast(e.message ?: "Server error, try again")
+            } finally {
+                isRefreshing = false
             }
         }
     }
@@ -195,7 +365,6 @@ class DashboardActivityCompose : AppCompatActivity() {
             DashItem("Reports", "Progress & numbers", Icons.AutoMirrored.Filled.List, Plum) {
                 open(ReportDashboardActivity::class.java)
             },
-
         )
 
         if (user?.roleId in setOf("2", "6", "7")) {
@@ -237,6 +406,8 @@ private fun DashboardScreen(
     user: DashUser?,
     version: String,
     items: List<DashItem>,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
     onApplicantProgram: (jeevika: Boolean) -> Unit,
     onLogoutConfirmed: () -> Unit,
 ) {
@@ -255,7 +426,13 @@ private fun DashboardScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Header(user, version, onLogout = { showLogout = true })
+                Header(
+                    user = user,
+                    version = version,
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    onLogout = { showLogout = true },
+                )
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
@@ -320,7 +497,13 @@ private fun DashboardScreen(
 /* ───────────────────────── Header ───────────────────────── */
 
 @Composable
-private fun Header(user: DashUser?, version: String, onLogout: () -> Unit) {
+private fun Header(
+    user: DashUser?,
+    version: String,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    onLogout: () -> Unit,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -362,6 +545,33 @@ private fun Header(user: DashUser?, version: String, onLogout: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+
+                // Refresh button
+                IconButton(
+                    onClick = onRefresh,
+                    enabled = !isRefreshing,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f)),
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = Color.White,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+
+                // Logout button
                 IconButton(
                     onClick = onLogout,
                     modifier = Modifier
@@ -485,8 +695,7 @@ private fun ProgramOption(label: String, checked: Boolean, onClick: () -> Unit) 
             .clip(RoundedCornerShape(16.dp))
             .background(if (checked) Forest.copy(alpha = 0.07f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp)
-            .then(Modifier),
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
@@ -505,4 +714,241 @@ private fun ProgramOption(label: String, checked: Boolean, onClick: () -> Unit) 
             }
         }
     }
+}
+
+/* ───────────────────────── Server → Room mappers (top-level) ───────────────────────── */
+
+private fun nowString(): String =
+    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+
+private fun CreditProfileResponse.toEntity(): CreditProfileEntity {
+    val documentIdMap = mapOf(
+        1 to "PAN Card",
+        2 to "Aadhaar Card",
+        3 to "Bank Account"
+    )
+
+    // ✅ If SolarSolution is 0, insert minimal data
+    if (SolarSolution == 0) {
+        return CreditProfileEntity(
+            uuid = uuid,
+            purchaseMode = "",
+            purchaseModeOther = null,
+            loanSource = null,
+            loanSourceOther = null,
+            activeLoan = "",
+            unpaidAmount = null,
+            attendMeetings = "",
+            previousSHGLoan = "",
+            loanPurpose = null,
+            shgActiveLoan = null,
+            shgLoanSource = null,
+            needSupport = "",
+            document = "",
+            loanAmount = "",
+            initiationDate = "",
+            disbursementDate = null,
+            loanOutcome = "",
+            applicationRejectedReason = null,
+            rejectionReasonOther = null,
+            emiDuration = null,
+            emiAmount = null,
+            beneficiaryId = BeneficiaryId,
+            isExported = 1,
+            recordDateTime = SynDate,
+            AreYouAMemberofSHG = "",
+            DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation,
+            FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan,
+            LoanAmountDisbursed = LoanAmountDisbursed
+        )
+    }
+
+    val dateString = nowString()
+
+    // ✅ If SolarSolution is 1 or 4, return minimal version with mapped purchaseMode
+    if (SolarSolution == 1 || SolarSolution == 4) {
+        return CreditProfileEntity(
+            uuid = uuid ?: UUID.randomUUID().toString(),
+            purchaseMode = when (SolarSolution) {
+                1 -> "Pay full cash / online transfer"
+                4 -> "Exchange"
+                else -> "--select--"
+            },
+            purchaseModeOther = null,
+            loanSource = null,
+            loanSourceOther = null,
+            activeLoan = "",
+            unpaidAmount = null,
+            attendMeetings = "",
+            previousSHGLoan = "",
+            loanPurpose = null,
+            shgActiveLoan = null,
+            shgLoanSource = null,
+            needSupport = "",
+            document = "",
+            loanAmount = "",
+            initiationDate = "",
+            disbursementDate = null,
+            loanOutcome = "",
+            applicationRejectedReason = null,
+            rejectionReasonOther = null,
+            emiDuration = null,
+            emiAmount = null,
+            beneficiaryId = BeneficiaryId,
+            isExported = 1,
+            recordDateTime = SynDate ?: dateString,
+            AreYouAMemberofSHG = "",
+            DidYouTakeAnyLoanForSolarInstallation = "",
+            FromWhereDidYouTakeTheLoan = "",
+            LoanAmountDisbursed = LoanAmountDisbursed ?: ""
+        )
+    }
+
+    // ✅ Normal processing
+    val documentNamesCsv = IdentificationId
+        ?.split(",")
+        ?.mapNotNull { it.trim().toIntOrNull() }
+        ?.mapNotNull { documentIdMap[it] }
+        ?.joinToString(",") ?: ""
+
+    return CreditProfileEntity(
+        uuid = uuid ?: UUID.randomUUID().toString(),
+        purchaseMode = when (SolarSolution) {
+            1 -> "Pay full cash / online transfer"
+            2 -> "Get a loan"
+            3 -> "Pay full cash / online transfer or Get a loan"
+            4 -> "Exchange"
+            5 -> "Other"
+            else -> "--select--"
+        },
+        purchaseModeOther = SolarSolutionOther,
+        loanSource = when (Getloan) {
+            1 -> "Bank"
+            2 -> "SHG"
+            3 -> "Relative/Friend"
+            4 -> "Local Lender"
+            5 -> "Private Microfinance"
+            6 -> "Other"
+            else -> null
+        },
+        loanSourceOther = Getloan_Other,
+        activeLoan = if (ActiveLoan == "1") "Yes" else "No",
+        unpaidAmount = UnpaidAmount,
+        attendMeetings = if (SHGMeetingsPresent == "1") "Yes" else "No",
+        previousSHGLoan = if (LoanSHGPreviously == "1") "Yes" else "No",
+        loanPurpose = LoanPurpose,
+        shgActiveLoan = when (SHGTaken ?: "") {
+            "1" -> "Yes"
+            "2" -> "No"
+            "3" -> "Can't Say"
+            else -> null
+        },
+        shgLoanSource = when (shgLoanSource) {
+            "1" -> "Bank"
+            "2" -> "VO"
+            "3" -> "CLF"
+            else -> null
+        },
+        needSupport = if (SHGFold == "1") "Yes" else "No",
+        document = documentNamesCsv,
+        loanAmount = LoanAmount ?: "",
+        initiationDate = LoanProcessDate ?: "",
+        disbursementDate = LoanDisbursementDate,
+        loanOutcome = if (IsApprovedRejected == 2) "Rejected" else "Approved",
+        applicationRejectedReason = when (ApplicationRejected) {
+            1 -> "Invalid documents"
+            2 -> "Ineligible"
+            3 -> "Bad debt record"
+            4 -> "Lack of fund"
+            5 -> "Other"
+            else -> null
+        },
+        rejectionReasonOther = ApplicationRejected_Other,
+        emiDuration = EMIDuration,
+        emiAmount = EMIAmount,
+        beneficiaryId = BeneficiaryId,
+        isExported = 1,
+        recordDateTime = SynDate ?: dateString,
+        AreYouAMemberofSHG = "",
+        DidYouTakeAnyLoanForSolarInstallation = DidYouTakeAnyLoanForSolarInstallation ?: "",
+        FromWhereDidYouTakeTheLoan = FromWhereDidYouTakeTheLoan ?: "",
+        LoanAmountDisbursed = LoanAmountDisbursed ?: ""
+    )
+}
+
+private fun EnergyRequirementResponse.toEntity(): EnergyRequirnmentRoom {
+    val assessmentMap = mapOf(
+        1 to "Field Officer",
+        2 to "Field Supervisor",
+        3 to "Vendor Technician",
+        4 to "OJAS Engineer",
+        5 to "Other"
+    )
+
+    val assessmentBy = TechnicalAssessment
+        ?.split(",")
+        ?.mapNotNull { it.trim().toIntOrNull() }
+        ?.mapNotNull { assessmentMap[it] }
+        ?.joinToString(",") ?: ""
+
+    val proposedBy = when (InstallationProposed) {
+        1 -> "Field Officer"
+        2 -> "Field Supervisor"
+        3 -> "Vendor Technician"
+        4 -> "OJAS Engineer"
+        5 -> "Other"
+        else -> "--select--"
+    }
+
+    return EnergyRequirnmentRoom(
+        uuid = uuid ?: UUID.randomUUID().toString(),
+        technicalLoad = LoadEnterprisekW ?: "",
+        assessmentBy = assessmentBy,
+        capacityProposed = CapacityInstallation.toString(),
+        proposedBy = proposedBy,
+        capacityInstalled = SolarPVInstalledkW.toString(),
+        recordDate = SynDate ?: nowString(),
+        isExported = 1,
+        beneficiaryID = BeneficiaryId,
+        TechnicalAssessment_Other = TechnicalAssessment_Other ?: ""
+    )
+}
+
+private fun InstallationCommissionResponse.toEntity(): InstalltionEntity {
+    return InstalltionEntity(
+        uuid = uuid ?: UUID.randomUUID().toString(),
+        installationDate = DateofInstallation,
+        vendorName = NameofVendor,
+        commissioningDate = DateofCommissioning,
+        trainingDate = DateofTraining,
+        ghgEmission = GHGEmissionYearlyKgs.toString(),
+        womenCount = Numberofwomenemployed.toString(),
+        inverterName = InverterName,
+        inverterWarranty = InverterWarranty,
+        batteryName = BatteryName,
+        batteryWarranty = BatteryWarranty,
+        solarName = SolarName,
+        solarWarranty = SolarWarranty,
+        vfbMotorName = VfbMotorName,
+        vfbWarranty = VfbWarranty,
+        maintenanceDue = AnnualMaintenanceDue ?: "",
+        customerContact = ServiceContact,
+        handoverDate = CompletionDate,
+        recordDate = SynDate ?: nowString(),
+        isExported = 1, // Marked as synced
+        beneficiaryID = BeneficiaryId,
+        enterpriseImagePath = "",
+        NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
+        NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
+        isExportedImage = 1,
+        NameofLocalProvider = NameofLocalProvider.toString(),
+        Latitude = Latitude,
+        Longitude = Longitude,
+        Location = Location,
+        ID = ID,
+        MonthlyAmountSaved = MonthlyAmountSaved,
+        UpdatedBy = UpdatedBy,
+        EnterpriseImagePathRoot = EnterpriseImagePathRoot,
+        SolarPowerVInstalledkw = SolarPowerVInstalledkw
+    )
 }
