@@ -400,16 +400,11 @@ SELECT
         startDate: String,
         endDate: String
     ): List<TblBeneficiary>
-    @Query(
-        """
+    @Query("""
     SELECT * FROM TblBeneficiaryNewBihar
-    WHERE registerDate BETWEEN :startDate AND :endDate
-"""
-    )
-    suspend fun getBeneficiaryByDateRangenewBihar(
-        startDate: String,
-        endDate: String
-    ): List<TblBeneficiaryNewBihar>
+    WHERE date(RegisterDate) BETWEEN date(:startDate) AND date(:endDate)
+""")
+    suspend fun getBeneficiaryByDateRangenewBihar(startDate: String, endDate: String): List<TblBeneficiaryNewBihar>
 
     @Query("SELECT COUNT(*) FROM TblBeneficiary WHERE isExported = 0")
     suspend fun getPendingBeneficiaryCount(): Int

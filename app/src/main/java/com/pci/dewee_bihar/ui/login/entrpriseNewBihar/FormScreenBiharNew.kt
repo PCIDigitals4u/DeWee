@@ -1225,7 +1225,7 @@ private fun PhotoSourceDialog(
 // ===========================================================================
 
 private fun fifteenYearsAgoMillis(): Long =
-    Calendar.getInstance().apply { add(Calendar.YEAR, -15) }.timeInMillis
+    Calendar.getInstance().apply { add(Calendar.YEAR, -18) }.timeInMillis
 
 /** Camera ke liye temp file (app-specific Pictures folder me). */
 private fun createImageFile(context: Context): File {

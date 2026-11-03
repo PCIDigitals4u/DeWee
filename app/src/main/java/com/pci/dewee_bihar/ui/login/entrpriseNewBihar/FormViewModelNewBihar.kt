@@ -240,7 +240,8 @@ class FormViewModelNewBihar(
     private fun loadYearOptions() {
         val currentYear = Calendar.getInstance().get(Calendar.YEAR)
         val years = mutableListOf("Select Year")
-        for (y in 1900..(currentYear + 1)) years.add(y.toString())
+        // 1950 se current year tak, current year sabse neeche
+        for (y in 1950..currentYear) years.add(y.toString())
         _state.update { it.copy(yearOptions = years) }
     }
 

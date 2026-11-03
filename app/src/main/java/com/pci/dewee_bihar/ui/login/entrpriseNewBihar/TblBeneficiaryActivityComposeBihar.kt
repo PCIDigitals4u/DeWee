@@ -136,7 +136,7 @@ class TblBeneficiaryActivityComposeBihar : ComponentActivity() {
         var startCal by remember { mutableStateOf<Calendar?>(null) }
         var endCal by remember { mutableStateOf<Calendar?>(null) }
         val dateFormat = remember { SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()) }
-
+        val isoFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }      // query ke liye (naya)
         // District (pehla) ke blocks load karo
         LaunchedEffect(Unit) {
             val districts = repository.getDistrictsByState()
@@ -377,8 +377,8 @@ class TblBeneficiaryActivityComposeBihar : ComponentActivity() {
                                         else -> scope.launch {
                                             val data = withContext(Dispatchers.IO) {
                                                 repository.getBeneficiaryByDateRangenewBihar(
-                                                    dateFormat.format(start.time),
-                                                    dateFormat.format(end.time)
+                                                    isoFormat.format(start.time),
+                                                    isoFormat.format(end.time)
                                                 )
                                             }
                                             beneficiaries = data
