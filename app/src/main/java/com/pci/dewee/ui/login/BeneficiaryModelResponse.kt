@@ -11,5 +11,6 @@ data class LanguageLabel(
     val Hindi: String?,
     val English: String?,
     val Odisha: String?,
-    val Karnatak: String?
+    val Karnatak: String?,
+    val Marathi: String?,
 )

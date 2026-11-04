@@ -93,6 +93,7 @@ class BeneficiaryDataBinder(
         val english = fieldData.optString("English", "")
         val hindi = fieldData.optString("Hindi", "")
         val oridha = fieldData.optString("Odisha", "")
+        val Marathi = fieldData.optString("Marathi", "")
 
         val label = when (selectedLanguage) {
             "Hindi" -> {

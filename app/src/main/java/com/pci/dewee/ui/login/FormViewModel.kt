@@ -2,9 +2,7 @@ package com.pci.dewee.ui.login
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Environment
-import android.util.Base64
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -16,11 +14,7 @@ import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.utill.NetworkUtils
-
 import com.pixplicity.easyprefs.library.Prefs
-import id.zelory.compressor.Compressor
-import id.zelory.compressor.constraint.quality
-import id.zelory.compressor.constraint.size
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStreamReader
 import java.text.SimpleDateFormat
@@ -42,14 +35,14 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-// Model / DAO / networking classes (Repository, TblBeneficiary, AddRefferalSaveModel, etc.)
-// are the same ones the original Activity used; add imports for any that live in other packages.
-
 data class FormUiState(
     val language: String = "Hindi",
     val isEditMode: Boolean = false,
     val uploadUuid: String = "",
     val referralId: Int = 0,
+
+    /** API fieldName -> selected language ka final label. */
+    val labels: Map<String, String> = emptyMap(),
 
     /** Inline errors for fields that have no dedicated *Error property (dropdowns, radios). Key = fieldKey. */
     val errors: Map<String, String> = emptyMap(),
@@ -186,7 +179,7 @@ data class FormUiState(
     val photoBitmap: Bitmap? = null,
     val photoError: String? = null,
 
-    val languages: List<String> = listOf("Hindi", "English", "Odisha"),
+    val languages: List<String> = listOf("Hindi", "English", "Odisha","Marathi"),
     val businessTypes: List<Pair<Int, String>> = emptyList(),
     val enterpriseCategories: List<Pair<Int, String>> = emptyList(),
     val businessInstallations: List<Pair<Int, String>> = emptyList(),
@@ -234,6 +227,8 @@ class FormViewModel(
 
     private val _events = MutableSharedFlow<FormEvent>()
     val events: SharedFlow<FormEvent> = _events.asSharedFlow()
+
+    private var cachedLanguageJson: JSONArray? = null
 
     init {
         _state.update {
@@ -314,6 +309,9 @@ class FormViewModel(
         }
     }
 
+    // -----------------------------------------------------------------
+    // Language / labels
+    // -----------------------------------------------------------------
     private fun loadLanguagePreferenceAndLabels() {
         viewModelScope.launch {
             val user = repository.getUser()
@@ -323,13 +321,37 @@ class FormViewModel(
         }
     }
 
+    /** Dropdown se language badalne par. Cache hai to turant badalta hai. */
     fun onLanguageSelected(language: String) {
         Prefs.putString("language", language)
         _state.update { it.copy(language = language) }
-        loadLabelsAndBind(language)
+        if (cachedLanguageJson != null) applyLabels(language) else loadLabelsAndBind(language)
     }
 
-    private var cachedLanguageJson: JSONArray? = null
+    /** BeneficiaryDataBinder wala logic: JSON se selected language ka final label banata hai. */
+    private fun applyLabels(language: String) {
+        val arr = cachedLanguageJson ?: return
+        val map = mutableMapOf<String, String>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val key = obj.keys().next()
+            val data = obj.getJSONObject(key)
+            val english = data.optString("English", "").takeIf { it != "null" }.orEmpty()
+            val hindi = data.optString("Hindi", "").takeIf { it != "null" }.orEmpty()
+            val odisha = data.optString("Odisha", "").takeIf { it != "null" }.orEmpty()
+            val Marathi = data.optString("Marathi", "").takeIf { it != "null" }.orEmpty()
+
+            val label = when (language) {
+                "Hindi" -> if (hindi.isNotEmpty() && english.isNotEmpty()) "$english / $hindi" else hindi.ifEmpty { english }
+                "English" -> english
+                "Odisha" -> if (odisha.isNotEmpty() && english.isNotEmpty()) "$english / $odisha" else odisha.ifEmpty { english }
+                "Marathi" -> if (Marathi.isNotEmpty() && english.isNotEmpty()) "$english / $Marathi" else Marathi.ifEmpty { english }
+                else -> english
+            }
+            if (label.isNotBlank()) map[key] = label
+        }
+        _state.update { it.copy(labels = map) }
+    }
 
     private fun loadLabelsAndBind(language: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -339,19 +361,21 @@ class FormViewModel(
                     if (response.Success) {
                         saveApiDataToRoom(response.Data)
                         cachedLanguageJson = convertToJsonArray(response.Data)
-                    } else loadFromRoom()
-                } else loadFromRoom()
+                        applyLabels(language)
+                    } else loadFromRoom(language)
+                } else loadFromRoom(language)
             } catch (e: Exception) {
                 e.printStackTrace()
-                loadFromRoom()
+                loadFromRoom(language)
             }
         }
     }
 
-    private suspend fun loadFromRoom() {
+    private suspend fun loadFromRoom(language: String) {
         val roomData = repository.getAllFields()
         if (roomData.isNotEmpty()) {
             cachedLanguageJson = roomDataToJsonArray(roomData)
+            applyLabels(language)
         } else {
             _events.emit(FormEvent.Toast("No Offline Data Found"))
         }
@@ -400,6 +424,7 @@ class FormViewModel(
                     put("English", value.English)
                     put("Odisha", value.Odisha)
                     put("Karnataka", value.Karnatak)
+                    put("Marathi", value.Marathi)
                 }
                 obj.put(key, inner)
             }
@@ -795,10 +820,6 @@ class FormViewModel(
     fun validateFields(): Boolean {
         val s = _state.value
 
-        /**
-         * Records the failure and asks the UI to scroll to [fieldKey].
-         * Any [toast] text is also stored in `errors[fieldKey]` so dropdowns/radios show it inline.
-         */
         fun fail(update: (FormUiState) -> FormUiState, fieldKey: String, toast: String? = null): Boolean {
             _state.update {
                 update(it).copy(errors = if (toast != null) mapOf(fieldKey to toast) else emptyMap())
@@ -1072,7 +1093,8 @@ class FormViewModel(
                             val imageBase64 = fetchImageFromSDCard(photoPath)
                             if (imageBase64.isNotEmpty()) {
                                 val imageResponse = RetrofitClient.instance.uploadEnterpriseImage(
-                                    "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",ImageUploadModel(getVersionReturn(), imageBase64, beneficiary.uuid!!, "png")
+                                    "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
+                                    ImageUploadModel(getVersionReturn(), imageBase64, beneficiary.uuid!!, "png")
                                 ).execute()
 
                                 if (imageResponse.isSuccessful && imageResponse.body()?.Table?.get(0)?.statuscode == "200") {
@@ -1141,32 +1163,6 @@ class FormViewModel(
         }
     }
 
-    /** Same compression/encoding approach as the original Activity, using Compressor. */
-  /*  private suspend fun fetchImageFromSDCard(imageName: String): String = withContext(Dispatchers.IO) {
-        var workPhotoBase64 = ""
-        val context = getApplication<Application>()
-        val imagesDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        val imgFile = File("$imagesDir/$imageName")
-        if (!imgFile.exists()) return@withContext workPhotoBase64
-
-        val compressedImageFile = Compressor.compress(context, imgFile) {
-            quality(30)
-            size(524_288) // Max 512 KB
-        }
-        if (compressedImageFile.exists()) {
-            val bitmap = BitmapFactory.decodeFile(compressedImageFile.absolutePath)
-            val outputStream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, outputStream)
-            workPhotoBase64 = Base64.encodeToString(outputStream.toByteArray(), Base64.DEFAULT)
-        }
-        workPhotoBase64
-    }
-
-    private fun fetchImageBase64(imageName: String): Bitmap? {
-        val imagesDir = getApplication<Application>().getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        val imgFile = File("$imagesDir/$imageName")
-        return if (imgFile.exists()) BitmapFactory.decodeFile(imgFile.absolutePath) else null
-    }*/
     /** File pehle hi <1MB hai (badi ho to ImageUtils khud compress kar deta hai), seedha base64. */
     private suspend fun fetchImageFromSDCard(imageName: String): String = withContext(Dispatchers.IO) {
         val file = PersistentImageStore.getFile(getApplication(), imageName) ?: return@withContext ""
