@@ -367,7 +367,7 @@ SELECT
     @Query(
         """
     SELECT * FROM TblBeneficiary
-    WHERE registerDate BETWEEN :startDate AND :endDate
+     WHERE date(RegisterDate) BETWEEN date(:startDate) AND date(:endDate)
 """
     )
     suspend fun getBeneficiaryByDateRange(

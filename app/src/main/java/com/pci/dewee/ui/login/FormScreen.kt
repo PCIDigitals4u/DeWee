@@ -75,7 +75,8 @@ import java.util.Locale
 
 private val PageBackground = Color(0xFFF5F5F5)
 private val SectionHeaderPurple = Color(0xFF6A1B9A)
-private val TopBarPurple = Color(0xFF6A1B9A) // TODO: set to your real R.color.purple_700 if different
+private val TopBarPurple =
+    Color(0xFF6A1B9A) // TODO: set to your real R.color.purple_700 if different
 private val LocationBg = Color(0xFFDFFFD6)
 private val LocationText = Color(0xFF33691E)
 private val FieldStroke = Color(0xFF6A1B9A)
@@ -101,7 +102,12 @@ private fun Modifier.anchor(key: String?): Modifier =
 @Composable
 private fun ErrorText(msg: String?) {
     msg?.let {
-        Text(it, color = FieldErrorStroke, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+        Text(
+            it,
+            color = FieldErrorStroke,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 8.dp, top = 2.dp)
+        )
     }
 }
 
@@ -119,7 +125,13 @@ fun FormScreen(
     val application = context.applicationContext as Application
 
     val viewModel: FormViewModel = viewModel(
-        factory = FormViewModel.Factory(application, repository, rawResources, addReferral, editData)
+        factory = FormViewModel.Factory(
+            application,
+            repository,
+            rawResources,
+            addReferral,
+            editData
+        )
     )
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -149,6 +161,7 @@ fun FormScreen(
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(event.message)
                 }
+
                 is FormEvent.ScrollToField -> {
                     delay(150) // let error state recompose first
                     try {
@@ -157,6 +170,7 @@ fun FormScreen(
                         // field not currently composed; ignore
                     }
                 }
+
                 is FormEvent.Finish -> onFinished()
                 is FormEvent.LaunchCamera -> {}
             }
@@ -188,11 +202,20 @@ fun FormScreen(
 
     fun requestLocation() {
         val hasPermission =
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
         if (!hasPermission) {
             locationPermissionLauncher.launch(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
             )
             return
         }
@@ -228,7 +251,14 @@ fun FormScreen(
 
             if (bitmap != null) {
                 // Pictures/DeweeImages (uninstall ke baad bhi rehta hai), bina GPS ke
-                PersistentImageStore.publish(context, photoFile, photoFile.name, null, null, capturedAt)
+                PersistentImageStore.publish(
+                    context,
+                    photoFile,
+                    photoFile.name,
+                    null,
+                    null,
+                    capturedAt
+                )
                 viewModel.onPhotoCaptured(photoFile.name, bitmap)
             } else {
                 snackbarHostState.showSnackbar("Failed to load image")
@@ -236,15 +266,19 @@ fun FormScreen(
             isProcessingPhoto = false
         }
     }
+
     fun launchCamera() {
         val file = createImageFile(context)
         pendingPhotoPath = file.absolutePath
-        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val uri: Uri =
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         cameraLauncher.launch(uri)
     }
+
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) launchCamera() }
+
     fun requestCameraCapture() {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                 PackageManager.PERMISSION_GRANTED
@@ -279,7 +313,11 @@ fun FormScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White
+                        )
                     }
                     Text(
                         "Enterprises Form",
@@ -288,7 +326,13 @@ fun FormScreen(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
-                    Text(versionName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
+                    Text(
+                        versionName,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
                 }
 
                 // ---- Location banner ----
@@ -318,14 +362,29 @@ fun FormScreen(
                             val cal = Calendar.getInstance()
                             DatePickerDialog(
                                 context,
-                                { _, y, m, d -> viewModel.onRegisterDateChanged("$y-${"%02d".format(m + 1)}-${"%02d".format(d)}") },
-                                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
+                                { _, y, m, d ->
+                                    viewModel.onRegisterDateChanged(
+                                        "$y-${
+                                            "%02d".format(
+                                                m + 1
+                                            )
+                                        }-${"%02d".format(d)}"
+                                    )
+                                },
+                                cal.get(Calendar.YEAR),
+                                cal.get(Calendar.MONTH),
+                                cal.get(Calendar.DAY_OF_MONTH)
                             ).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
                         }
                     )
 
                     // ---- Language dropdown (ab enabled) ----
-                    Text(" Language *", color = LabelBlack, fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                    Text(
+                        " Language *",
+                        color = LabelBlack,
+                        fontSize = 18.sp,
+                        modifier = Modifier.padding(5.dp)
+                    )
                     SpinnerStyleBox(
                         selectedLabel = state.language,
                         options = state.languages.mapIndexed { i, s -> i to s },
@@ -335,7 +394,12 @@ fun FormScreen(
 
                     // ================= Geographical Background =================
                     SectionCard(title = "Geographical Background") {
-                        Text(lbl("StateId", " राज्य / STATE *", true), color = LabelBlack, fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl("StateId", " राज्य / STATE *", true),
+                            color = LabelBlack,
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
                             selectedLabel = state.stateName,
                             enabled = false,
@@ -343,16 +407,27 @@ fun FormScreen(
                             onSelected = { _, _ -> }
                         )
 
-                        Text(lbl("DistrictId", " जनपद / DISTRICT *", true), color = LabelBlack, fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl("DistrictId", " जनपद / DISTRICT *", true),
+                            color = LabelBlack,
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
-                            selectedLabel = state.districts.firstOrNull { it.first == state.districtId }?.second ?: "Select District",
+                            selectedLabel = state.districts.firstOrNull { it.first == state.districtId }?.second
+                                ?: "Select District",
                             options = state.districts,
                             error = state.districtError,
                             fieldKey = "district",
                             onSelected = { id, _ -> viewModel.onDistrictSelected(id) }
                         )
 
-                        Text(lbl("BlockId", "ब्लॉक / Block *", true), color = LabelBlack, fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl("BlockId", "ब्लॉक / Block *", true),
+                            color = LabelBlack,
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         RoundedClickBox(
                             text = state.blockName,
                             options = state.blocks,
@@ -361,7 +436,12 @@ fun FormScreen(
                             onSelected = { id, name -> viewModel.onBlockSelected(id, name) }
                         )
 
-                        Text(lbl("GPId", " ग्राम पंचायत / GP Name *", true), color = LabelBlack, fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl("GPId", " ग्राम पंचायत / GP Name *", true),
+                            color = LabelBlack,
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         RoundedClickBox(
                             text = state.gpName,
                             options = state.gps,
@@ -370,7 +450,14 @@ fun FormScreen(
                             onSelected = { id, name -> viewModel.onGpSelected(id, name) }
                         )
 
-                        XmlStyleField(lbl("Village", " गांव का नाम / Village Name *", true), state.village, state.villageError, allowedChars = LettersSpace, fieldKey = "village", onValueChange = viewModel::onVillageChanged)
+                        XmlStyleField(
+                            lbl("Village", " गांव का नाम / Village Name *", true),
+                            state.village,
+                            state.villageError,
+                            allowedChars = LettersSpace,
+                            fieldKey = "village",
+                            onValueChange = viewModel::onVillageChanged
+                        )
                     }
 
                     // ================= SHG membership =================
@@ -387,23 +474,75 @@ fun FormScreen(
 
                     if (state.shgMember == true) {
                         SectionCard(title = "SHG Network") {
-                            XmlStyleField(lbl("CLF", "CLF Name*", true), state.clfName, state.clfError, allowedChars = LettersSpace, fieldKey = "clf", onValueChange = viewModel::onClfNameChanged)
-                            XmlStyleField(lbl("NameofSHG", "स्वयं सहायता समूह का नाम / SHG Name *", true), state.shgName, state.shgNameError, allowedChars = LettersSpace, fieldKey = "shgName", onValueChange = viewModel::onShgNameChanged)
                             XmlStyleField(
-                                lbl("YearOfSHG", "SHG की स्थापना वर्ष / Establishment Year of SHG *", true), state.shgYear, state.shgYearError,
-                                keyboardType = KeyboardType.Number, maxLength = 4, digitsOnly = true,
-                                fieldKey = "shgYear", onValueChange = viewModel::onShgYearChanged
+                                lbl("CLF", "CLF Name*", true),
+                                state.clfName,
+                                state.clfError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "clf",
+                                onValueChange = viewModel::onClfNameChanged
                             )
                             XmlStyleField(
-                                lbl("NameofSHGMember", "परिवार में SHG सदस्य का नाम / Name of SHG Member in family *", true), state.nameOfShgMemberInFamily,
-                                state.nameOfShgMemberError, allowedChars = LettersSpace, fieldKey = "shgMemberFamily", onValueChange = viewModel::onShgMemberInFamilyChanged
+                                lbl(
+                                    "NameofSHG",
+                                    "स्वयं सहायता समूह का नाम / SHG Name *",
+                                    true
+                                ),
+                                state.shgName,
+                                state.shgNameError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "shgName",
+                                onValueChange = viewModel::onShgNameChanged
                             )
-                            XmlStyleField("Vo name *", state.voName, state.voError, allowedChars = LettersSpace, fieldKey = "vo", onValueChange = viewModel::onVoNameChanged)
+                            XmlStyleField(
+                                lbl(
+                                    "YearOfSHG",
+                                    "SHG की स्थापना वर्ष / Establishment Year of SHG *",
+                                    true
+                                ),
+                                state.shgYear,
+                                state.shgYearError,
+                                keyboardType = KeyboardType.Number,
+                                maxLength = 4,
+                                digitsOnly = true,
+                                fieldKey = "shgYear",
+                                onValueChange = viewModel::onShgYearChanged
+                            )
+                            XmlStyleField(
+                                lbl(
+                                    "NameofSHGMember",
+                                    "परिवार में SHG सदस्य का नाम / Name of SHG Member in family *",
+                                    true
+                                ),
+                                state.nameOfShgMemberInFamily,
+                                state.nameOfShgMemberError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "shgMemberFamily",
+                                onValueChange = viewModel::onShgMemberInFamilyChanged
+                            )
+                            XmlStyleField(
+                                "Vo name *",
+                                state.voName,
+                                state.voError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "vo",
+                                onValueChange = viewModel::onVoNameChanged
+                            )
 
-                            Text(lbl("SHGReceivedRFFund", "Has SHG Received RF?"), modifier = Modifier.padding(top = 16.dp))
-                            YesNoRadio(error = null, value = state.shgReceivedRfFund, onChanged = viewModel::onRfFundChanged)
+                            Text(
+                                lbl("SHGReceivedRFFund", "Has SHG Received RF?"),
+                                modifier = Modifier.padding(top = 16.dp)
+                            )
+                            YesNoRadio(
+                                error = null,
+                                value = state.shgReceivedRfFund,
+                                onChanged = viewModel::onRfFundChanged
+                            )
 
-                            Text(lbl("BankLinkageDone", "Is bank linkage done?"), modifier = Modifier.padding(top = 16.dp))
+                            Text(
+                                lbl("BankLinkageDone", "Is bank linkage done?"),
+                                modifier = Modifier.padding(top = 16.dp)
+                            )
                             YesNoRadio(
                                 error = state.bankLinkageError ?: state.errors["bankLinkage"],
                                 value = state.bankLinkageDone,
@@ -415,150 +554,426 @@ fun FormScreen(
 
                     // ================= Basic Information =================
                     SectionCard(title = "Basic Information") {
-                        XmlStyleField(lbl("NameofEnterprise", "उद्यम का नाम / Name of Enterprise"), state.nameOfEnterprise, state.nameOfEnterpriseError, allowedChars = LettersSpace, fieldKey = "nameOfEnterprise", onValueChange = viewModel::onNameOfEnterpriseChanged)
+                        XmlStyleField(
+                            lbl("NameofEnterprise", "उद्यम का नाम / Name of Enterprise"),
+                            state.nameOfEnterprise,
+                            state.nameOfEnterpriseError,
+                            allowedChars = LettersSpace,
+                            fieldKey = "nameOfEnterprise",
+                            onValueChange = viewModel::onNameOfEnterpriseChanged
+                        )
 
-                        Text(lbl("TypeofEnterpriseBusinId", " उद्यम का प्रकार / Type of Enterprise *", true), fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl(
+                                "TypeofEnterpriseBusinId",
+                                " उद्यम का प्रकार / Type of Enterprise *",
+                                true
+                            ), fontSize = 18.sp, modifier = Modifier.padding(5.dp)
+                        )
                         RoundedClickBox(
                             text = state.selectedBusinessLabel.ifEmpty { "Select Type Of Enterprise *" },
                             options = state.businessTypes,
                             error = state.errors["businessType"],
                             fieldKey = "businessType",
-                            onSelected = { id, label -> viewModel.onBusinessTypeSelected(id, label) }
+                            onSelected = { id, label ->
+                                viewModel.onBusinessTypeSelected(
+                                    id,
+                                    label
+                                )
+                            }
                         )
                         if (state.typeOfEnterpriseOtherVisible) {
-                            XmlStyleField(lbl("EnterpriseBusinId_other", "Type of Enterprise (Other) *", true), state.typeOfEnterpriseOther, state.typeOfEnterpriseOtherError, allowedChars = LettersSpace, fieldKey = "typeOfEnterpriseOther", onValueChange = viewModel::onTypeOfEnterpriseOtherChanged)
+                            XmlStyleField(
+                                lbl(
+                                    "EnterpriseBusinId_other",
+                                    "Type of Enterprise (Other) *",
+                                    true
+                                ),
+                                state.typeOfEnterpriseOther,
+                                state.typeOfEnterpriseOtherError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "typeOfEnterpriseOther",
+                                onValueChange = viewModel::onTypeOfEnterpriseOtherChanged
+                            )
                         }
 
-                        Text(lbl("EnterpriseCategory", "Type of Enterprise Category *", true), fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl("EnterpriseCategory", "Type of Enterprise Category *", true),
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         RoundedClickBox(
                             text = state.selectedEnterpriseCategoryLabel.ifEmpty { "Select Type of Enterprise Category *" },
                             options = state.enterpriseCategories,
                             error = state.errors["enterpriseCategory"],
                             fieldKey = "enterpriseCategory",
-                            onSelected = { id, label -> viewModel.onEnterpriseCategorySelected(id, label) }
+                            onSelected = { id, label ->
+                                viewModel.onEnterpriseCategorySelected(
+                                    id,
+                                    label
+                                )
+                            }
                         )
                         if (state.enterpriseCategoryOtherVisible) {
-                            XmlStyleField(lbl("EnterpriseCategoryOther", "Type of Enterprise Category (Other) *", true), state.enterpriseCategoryOther, state.enterpriseCategoryOtherError, allowedChars = LettersSpace, fieldKey = "enterpriseCategoryOther", onValueChange = viewModel::onEnterpriseCategoryOtherChanged)
+                            XmlStyleField(
+                                lbl(
+                                    "EnterpriseCategoryOther",
+                                    "Type of Enterprise Category (Other) *",
+                                    true
+                                ),
+                                state.enterpriseCategoryOther,
+                                state.enterpriseCategoryOtherError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "enterpriseCategoryOther",
+                                onValueChange = viewModel::onEnterpriseCategoryOtherChanged
+                            )
                         }
 
-                        XmlStyleField(lbl("NameofEnterpriseOwner", "मालिक का नाम / Name of Owner *", true), state.nameOfOwner, state.nameOfOwnerError, allowedChars = LettersSpace, fieldKey = "nameOfOwner", onValueChange = viewModel::onNameOfOwnerChanged)
+                        XmlStyleField(
+                            lbl(
+                                "NameofEnterpriseOwner",
+                                "मालिक का नाम / Name of Owner *",
+                                true
+                            ),
+                            state.nameOfOwner,
+                            state.nameOfOwnerError,
+                            allowedChars = LettersSpace,
+                            fieldKey = "nameOfOwner",
+                            onValueChange = viewModel::onNameOfOwnerChanged
+                        )
 
-                        Text(lbl("EnterpriseOwner_Gender", "Gender"), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
-                        GenderRadio(state.gender, state.errors["gender"], "gender", viewModel::onGenderChanged)
+                        Text(
+                            lbl("EnterpriseOwner_Gender", "Gender"),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
+                        GenderRadio(
+                            state.gender,
+                            state.errors["gender"],
+                            "gender",
+                            viewModel::onGenderChanged
+                        )
 
                         XmlStyleField(
-                            lbl("DOB", "मालिक की जन्म तिथि / DOB *", true), state.dob, state.dobError, readOnly = true,
+                            lbl("DOB", "मालिक की जन्म तिथि / DOB *", true),
+                            state.dob,
+                            state.dobError,
+                            readOnly = true,
                             fieldKey = "dob",
                             onClick = {
                                 val cal = Calendar.getInstance()
                                 DatePickerDialog(
                                     context,
-                                    { _, y, m, d -> viewModel.onDobChanged("$y-${"%02d".format(m + 1)}-${"%02d".format(d)}") },
-                                    cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
+                                    { _, y, m, d ->
+                                        viewModel.onDobChanged(
+                                            "$y-${"%02d".format(m + 1)}-${
+                                                "%02d".format(
+                                                    d
+                                                )
+                                            }"
+                                        )
+                                    },
+                                    cal.get(Calendar.YEAR),
+                                    cal.get(Calendar.MONTH),
+                                    cal.get(Calendar.DAY_OF_MONTH)
                                 ).apply { datePicker.maxDate = fifteenYearsAgoMillis() }.show()
                             }
                         )
 
-                        XmlStyleField(lbl("NameofGuardian", "अभिभावक का नाम / Name of Guardian *", true), state.nameOfGuardian, state.nameOfGuardianError, allowedChars = LettersSpace, fieldKey = "nameOfGuardian", onValueChange = viewModel::onNameOfGuardianChanged)
-
-                        Text(lbl("Guardian_Gender", "Gender"), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
-                        GenderRadio(state.guardianGender, state.errors["guardianGender"], "guardianGender", viewModel::onGuardianGenderChanged)
-
                         XmlStyleField(
-                            lbl("PrimaryMobileNo", "मुख्य मोबाइल नंबर / Primary Mobile Number *", true), state.primaryMobileNo, state.primaryMobileError,
-                            keyboardType = KeyboardType.Phone, maxLength = 10, digitsOnly = true,
-                            fieldKey = "primaryMobile", onValueChange = viewModel::onPrimaryMobileChanged
-                        )
-                        XmlStyleField(
-                            lbl("AlternateMobileNo", "वैकल्पिक मोबाइल नंबर / Alternate Mobile Number"), state.alternateMobileNo, null,
-                            keyboardType = KeyboardType.Phone, maxLength = 10, digitsOnly = true, onValueChange = viewModel::onAlternateMobileChanged
+                            lbl(
+                                "NameofGuardian",
+                                "अभिभावक का नाम / Name of Guardian *",
+                                true
+                            ),
+                            state.nameOfGuardian,
+                            state.nameOfGuardianError,
+                            allowedChars = LettersSpace,
+                            fieldKey = "nameOfGuardian",
+                            onValueChange = viewModel::onNameOfGuardianChanged
                         )
 
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(5.dp)) {
-                            Checkbox(checked = state.whatsAppSameAsPrimary, onCheckedChange = viewModel::onWhatsAppSameAsPrimaryChanged)
+                        Text(
+                            lbl("Guardian_Gender", "Gender"),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
+                        GenderRadio(
+                            state.guardianGender,
+                            state.errors["guardianGender"],
+                            "guardianGender",
+                            viewModel::onGuardianGenderChanged
+                        )
+
+                        XmlStyleField(
+                            lbl(
+                                "PrimaryMobileNo",
+                                "मुख्य मोबाइल नंबर / Primary Mobile Number *",
+                                true
+                            ),
+                            state.primaryMobileNo,
+                            state.primaryMobileError,
+                            keyboardType = KeyboardType.Phone,
+                            maxLength = 10,
+                            digitsOnly = true,
+                            fieldKey = "primaryMobile",
+                            onValueChange = viewModel::onPrimaryMobileChanged
+                        )
+                        XmlStyleField(
+                            lbl(
+                                "AlternateMobileNo",
+                                "वैकल्पिक मोबाइल नंबर / Alternate Mobile Number"
+                            ),
+                            state.alternateMobileNo,
+                            null,
+                            keyboardType = KeyboardType.Phone,
+                            maxLength = 10,
+                            digitsOnly = true,
+                            onValueChange = viewModel::onAlternateMobileChanged
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(5.dp)
+                        ) {
+                            Checkbox(
+                                checked = state.whatsAppSameAsPrimary,
+                                onCheckedChange = viewModel::onWhatsAppSameAsPrimaryChanged
+                            )
                             Text("Is Primary Mobile Number same as whatsApp mobile number?")
                         }
                         XmlStyleField(
-                            lbl("WhatsAppMobileNo", "व्हाट्सएप मोबाइल नंबर / WhatsApp Mobile Number"), state.whatsAppMobileNo, null,
-                            keyboardType = KeyboardType.Phone, maxLength = 10, digitsOnly = true, enabled = !state.whatsAppSameAsPrimary,
+                            lbl(
+                                "WhatsAppMobileNo",
+                                "व्हाट्सएप मोबाइल नंबर / WhatsApp Mobile Number"
+                            ),
+                            state.whatsAppMobileNo,
+                            null,
+                            keyboardType = KeyboardType.Phone,
+                            maxLength = 10,
+                            digitsOnly = true,
+                            enabled = !state.whatsAppSameAsPrimary,
                             onValueChange = viewModel::onWhatsAppMobileChanged
                         )
 
                         XmlStyleField(
-                            lbl("Pincode", "पिन कोड / PIN Code *", true), state.pincode, state.pincodeError,
-                            keyboardType = KeyboardType.Number, maxLength = 6, digitsOnly = true,
-                            fieldKey = "pincode", onValueChange = viewModel::onPincodeChanged
+                            lbl("Pincode", "पिन कोड / PIN Code *", true),
+                            state.pincode,
+                            state.pincodeError,
+                            keyboardType = KeyboardType.Number,
+                            maxLength = 6,
+                            digitsOnly = true,
+                            fieldKey = "pincode",
+                            onValueChange = viewModel::onPincodeChanged
                         )
 
-                        Text(lbl("CategoryBusinessInstallationId", "व्यवसाय स्थापना की श्रेणी / Category of Business Installation *", true), fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl(
+                                "CategoryBusinessInstallationId",
+                                "व्यवसाय स्थापना की श्रेणी / Category of Business Installation *",
+                                true
+                            ), fontSize = 18.sp, modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
                             selectedLabel = state.typeOfBusinessInstallLabel,
                             options = state.businessInstallations,
                             error = state.errors["businessInstall"],
                             fieldKey = "businessInstall",
-                            onSelected = { id, label -> viewModel.onBusinessInstallSelected(id, label) }
+                            onSelected = { id, label ->
+                                viewModel.onBusinessInstallSelected(
+                                    id,
+                                    label
+                                )
+                            }
                         )
 
-                        Text(lbl("SpaceAvailableId", "उपलब्ध स्थान / Space Available *", true), fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl("SpaceAvailableId", "उपलब्ध स्थान / Space Available *", true),
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
                             selectedLabel = state.spaceAvailableLabel,
                             options = state.spaceAvailableOptions,
                             error = state.errors["spaceAvailable"],
                             fieldKey = "spaceAvailable",
-                            onSelected = { id, label -> viewModel.onSpaceAvailableSelected(id, label) }
+                            onSelected = { id, label ->
+                                viewModel.onSpaceAvailableSelected(
+                                    id,
+                                    label
+                                )
+                            }
                         )
 
                         XmlStyleField(
-                            lbl("SpaceAvailable_Area", "उपलब्ध स्थान क्षेत्र (वर्ग फुट) / Space Available Area (sq.ft) *", true), state.spaceAvailableArea,
-                            state.spaceAvailableAreaError, keyboardType = KeyboardType.Decimal,
-                            decimalOnly = true, maxLength = 10, fieldKey = "spaceAvailableArea", onValueChange = viewModel::onSpaceAvailableAreaChanged
+                            lbl(
+                                "SpaceAvailable_Area",
+                                "उपलब्ध स्थान क्षेत्र (वर्ग फुट) / Space Available Area (sq.ft) *",
+                                true
+                            ),
+                            state.spaceAvailableArea,
+                            state.spaceAvailableAreaError,
+                            keyboardType = KeyboardType.Decimal,
+                            decimalOnly = true,
+                            maxLength = 10,
+                            fieldKey = "spaceAvailableArea",
+                            onValueChange = viewModel::onSpaceAvailableAreaChanged
                         )
 
-                        Text(lbl("NatureofSpaceId", "उपलब्ध स्थान की प्रकृति / Nature of Space *", true), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl(
+                                "NatureofSpaceId",
+                                "उपलब्ध स्थान की प्रकृति / Nature of Space *",
+                                true
+                            ),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
                             selectedLabel = state.natureOfSpaceLabel,
                             options = state.natureOfSpaceOptions,
                             error = state.errors["natureOfSpace"],
                             fieldKey = "natureOfSpace",
-                            onSelected = { id, label -> viewModel.onNatureOfSpaceSelected(id, label) }
+                            onSelected = { id, label ->
+                                viewModel.onNatureOfSpaceSelected(
+                                    id,
+                                    label
+                                )
+                            }
                         )
                         if (state.natureOfSpaceOtherVisible) {
-                            XmlStyleField(lbl("NatureofSpace_other", " Nature of Space (Other) *", true), state.natureOfSpaceOther, state.natureOfSpaceOtherError, allowedChars = LettersSpace, fieldKey = "natureOfSpaceOther", onValueChange = viewModel::onNatureOfSpaceOtherChanged)
+                            XmlStyleField(
+                                lbl(
+                                    "NatureofSpace_other",
+                                    " Nature of Space (Other) *",
+                                    true
+                                ),
+                                state.natureOfSpaceOther,
+                                state.natureOfSpaceOtherError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "natureOfSpaceOther",
+                                onValueChange = viewModel::onNatureOfSpaceOtherChanged
+                            )
                         }
 
-                        Text(lbl("YNGridconnection", "क्या आपके पास पावर ग्रिड कनेक्शन है? / Do you have a grid connection? *", true), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
-                        YesNoRadio(state.errors["gridConnection"], state.gridConnection, "gridConnection", viewModel::onGridConnectionChanged)
+                        Text(
+                            lbl(
+                                "YNGridconnection",
+                                "क्या आपके पास पावर ग्रिड कनेक्शन है? / Do you have a grid connection? *",
+                                true
+                            ),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
+                        YesNoRadio(
+                            state.errors["gridConnection"],
+                            state.gridConnection,
+                            "gridConnection",
+                            viewModel::onGridConnectionChanged
+                        )
 
-                        Text(lbl("YNDieselGenerator", "क्या आप डीजल जनरेटर का उपयोग करते हैं? / Do you use DG (diesel generator) set? *", true), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
-                        YesNoRadio(state.errors["dieselGenerator"], state.dieselGenerator, "dieselGenerator", viewModel::onDieselGeneratorChanged)
+                        Text(
+                            lbl(
+                                "YNDieselGenerator",
+                                "क्या आप डीजल जनरेटर का उपयोग करते हैं? / Do you use DG (diesel generator) set? *",
+                                true
+                            ),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
+                        YesNoRadio(
+                            state.errors["dieselGenerator"],
+                            state.dieselGenerator,
+                            "dieselGenerator",
+                            viewModel::onDieselGeneratorChanged
+                        )
 
                         if (state.dieselGenerator == "Yes") {
                             XmlStyleField(
-                                lbl("DGYesAverageDailyHours", "डीजी सेट कितने घंटे चलता है? (औसत) / Average daily hours of operation *", true), state.dgHours,
-                                state.dgHoursError, keyboardType = KeyboardType.Number,
-                                digitsOnly = true, maxLength = 2, fieldKey = "dgHours", onValueChange = viewModel::onDgHoursChanged
+                                lbl(
+                                    "DGYesAverageDailyHours",
+                                    "डीजी सेट कितने घंटे चलता है? (औसत) / Average daily hours of operation *",
+                                    true
+                                ),
+                                state.dgHours,
+                                state.dgHoursError,
+                                keyboardType = KeyboardType.Number,
+                                digitsOnly = true,
+                                maxLength = 2,
+                                fieldKey = "dgHours",
+                                onValueChange = viewModel::onDgHoursChanged
                             )
                             XmlStyleField(
-                                lbl("DGCapacity", "डीजी सेट क्षमता (hp) / Capacity of DG set *", true), state.dgCapacity, state.dgCapacityError,
-                                keyboardType = KeyboardType.Decimal, maxLength = 3, decimalOnly = true, fieldKey = "dgCapacity", onValueChange = viewModel::onDgCapacityChanged
+                                lbl(
+                                    "DGCapacity",
+                                    "डीजी सेट क्षमता (hp) / Capacity of DG set *",
+                                    true
+                                ),
+                                state.dgCapacity,
+                                state.dgCapacityError,
+                                keyboardType = KeyboardType.Decimal,
+                                maxLength = 3,
+                                decimalOnly = true,
+                                fieldKey = "dgCapacity",
+                                onValueChange = viewModel::onDgCapacityChanged
                             )
                             XmlStyleField(
-                                lbl("DGAverageExpense", "एक साल में औसत डीजल ख़र्च (रूपए में) / Average diesel expense in a year. *", true), state.dgAvgExpense,
-                                state.dgAvgExpenseError, keyboardType = KeyboardType.Decimal,
-                                decimalOnly = true, fieldKey = "dgAvgExpense", maxLength = 5, onValueChange = viewModel::onDgAvgExpenseChanged
+                                lbl(
+                                    "DGAverageExpense",
+                                    "एक साल में औसत डीजल ख़र्च (रूपए में) / Average diesel expense in a year. *",
+                                    true
+                                ),
+                                state.dgAvgExpense,
+                                state.dgAvgExpenseError,
+                                keyboardType = KeyboardType.Decimal,
+                                decimalOnly = true,
+                                fieldKey = "dgAvgExpense",
+                                maxLength = 5,
+                                onValueChange = viewModel::onDgAvgExpenseChanged
                             )
                         }
 
-                        Text(lbl("YNMotorAppliances", "क्या आप किसी मोटर उपकरण का उपयोग करते हैं? / Do you use any motor appliances? *", true), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
-                        YesNoRadio(state.errors["motorAppliances"], state.motorAppliances, "motorAppliances", viewModel::onMotorAppliancesChanged)
+                        Text(
+                            lbl(
+                                "YNMotorAppliances",
+                                "क्या आप किसी मोटर उपकरण का उपयोग करते हैं? / Do you use any motor appliances? *",
+                                true
+                            ),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
+                        YesNoRadio(
+                            state.errors["motorAppliances"],
+                            state.motorAppliances,
+                            "motorAppliances",
+                            viewModel::onMotorAppliancesChanged
+                        )
 
                         if (state.motorAppliances == "Yes") {
                             XmlStyleField(
-                                lbl("IfYesTypeofMotor", "मोटर का प्रकार / Type of Motor( motor name- note  up to 2 digits) *", true), state.typeOfMotor,
-                                state.typeOfMotorError, allowedChars = MotorChars, fieldKey = "typeOfMotor", onValueChange = viewModel::onTypeOfMotorChanged,
+                                lbl(
+                                    "IfYesTypeofMotor",
+                                    "मोटर का प्रकार / Type of Motor( motor name- note  up to 2 digits) *",
+                                    true
+                                ),
+                                state.typeOfMotor,
+                                state.typeOfMotorError,
+                                allowedChars = MotorChars,
+                                fieldKey = "typeOfMotor",
+                                onValueChange = viewModel::onTypeOfMotorChanged,
                                 trailingIcon = {
                                     IconButton(onClick = { motorInfoVisible = true }) {
-                                        Icon(Icons.Default.Info, contentDescription = null, tint = SectionHeaderPurple)
+                                        Icon(
+                                            Icons.Default.Info,
+                                            contentDescription = null,
+                                            tint = SectionHeaderPurple
+                                        )
                                     }
                                 }
                             )
@@ -572,25 +987,68 @@ fun FormScreen(
                         }
 
                         Text(
-                            lbl("YNGovtSchemessubsidy", "क्या आप सौर ऊर्जा से संबंधित किसी सरकारी योजना/सब्सिडी के बारे में जानते हैं? / Are you aware of any govt. schemes / subsidy related to solar energy? *", true),
+                            lbl(
+                                "YNGovtSchemessubsidy",
+                                "क्या आप सौर ऊर्जा से संबंधित किसी सरकारी योजना/सब्सिडी के बारे में जानते हैं? / Are you aware of any govt. schemes / subsidy related to solar energy? *",
+                                true
+                            ),
                             color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp)
                         )
-                        YesNoRadio(state.errors["solarScheme"], state.solarScheme, "solarScheme", viewModel::onSolarSchemeChanged)
+                        YesNoRadio(
+                            state.errors["solarScheme"],
+                            state.solarScheme,
+                            "solarScheme",
+                            viewModel::onSolarSchemeChanged
+                        )
                         if (state.solarScheme == "Yes") {
-                            XmlStyleField(lbl("YesNameofscheme", "Enter Scheme Name"), state.schemeName, state.schemeNameError, fieldKey = "schemeName", onValueChange = viewModel::onSchemeNameChanged)
+                            XmlStyleField(
+                                lbl("YesNameofscheme", "Enter Scheme Name"),
+                                state.schemeName,
+                                state.schemeNameError,
+                                fieldKey = "schemeName",
+                                onValueChange = viewModel::onSchemeNameChanged
+                            )
                         }
 
-                        Text(lbl("SolarInstallationId", "क्या आप सौर ऊर्जा की स्थापना चाहते हैं? / Do you want a solar installation? *", true), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            lbl(
+                                "SolarInstallationId",
+                                "क्या आप सौर ऊर्जा की स्थापना चाहते हैं? / Do you want a solar installation? *",
+                                true
+                            ),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
                             selectedLabel = state.solarInstallationLabel,
                             options = state.solarInstallationOptions,
                             error = state.errors["solarInstallation"],
                             fieldKey = "solarInstallation",
-                            onSelected = { id, label -> viewModel.onSolarInstallationSelected(id, label) }
+                            onSelected = { id, label ->
+                                viewModel.onSolarInstallationSelected(
+                                    id,
+                                    label
+                                )
+                            }
                         )
 
-                        Text(lbl("YNFinancialSupport", "क्या आपको वित्तीय सहायता की आवश्यकता है? / Do you need financial support? *", true), color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
-                        YesNoRadio(state.errors["financialSupport"], state.financialSupport, "financialSupport", viewModel::onFinancialSupportChanged)
+                        Text(
+                            lbl(
+                                "YNFinancialSupport",
+                                "क्या आपको वित्तीय सहायता की आवश्यकता है? / Do you need financial support? *",
+                                true
+                            ),
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
+                        YesNoRadio(
+                            state.errors["financialSupport"],
+                            state.financialSupport,
+                            "financialSupport",
+                            viewModel::onFinancialSupportChanged
+                        )
 
                         // ---- Photo capture card ----
                         Column(modifier = Modifier.anchor("photo")) {
@@ -605,7 +1063,9 @@ fun FormScreen(
                             ) {
                                 Text(
                                     "Take Snapshort of enterprise",
-                                    modifier = Modifier.weight(0.5f).padding(8.dp),
+                                    modifier = Modifier
+                                        .weight(0.5f)
+                                        .padding(8.dp),
                                     textAlign = TextAlign.Center,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -633,7 +1093,11 @@ fun FormScreen(
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                         } else {
-                                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(70.dp))
+                                            Icon(
+                                                Icons.Default.CameraAlt,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(70.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -648,18 +1112,27 @@ fun FormScreen(
                         Column(modifier = Modifier.anchor("pwd")) {
                             Row {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(selected = state.enterprisePwD == "Yes", onClick = { viewModel.onEnterprisePwDChanged("Yes") })
+                                    RadioButton(
+                                        selected = state.enterprisePwD == "Yes",
+                                        onClick = { viewModel.onEnterprisePwDChanged("Yes") })
                                     Text("हाँ")
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
-                                    RadioButton(selected = state.enterprisePwD == "No", onClick = { viewModel.onEnterprisePwDChanged("No") })
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(start = 16.dp)
+                                ) {
+                                    RadioButton(
+                                        selected = state.enterprisePwD == "No",
+                                        onClick = { viewModel.onEnterprisePwDChanged("No") })
                                     Text("नहीं")
                                 }
                             }
                             ErrorText(state.errors["pwd"])
                         }
 
-                        InfoRow("मासिक कुल बिक्री(Monthly Business Revenue )") { monthlyIncomeInfoVisible = true }
+                        InfoRow("मासिक कुल बिक्री(Monthly Business Revenue )") {
+                            monthlyIncomeInfoVisible = true
+                        }
                         if (monthlyIncomeInfoVisible) {
                             InfoDialog(
                                 title = "मासिक कुल बिक्री / Monthly Business Revenue ",
@@ -668,12 +1141,19 @@ fun FormScreen(
                             )
                         }
                         XmlStyleField(
-                            "पिछले पूरे महीने में (1-30 या 31 तक), इस बिज़नेस से कुल अनुमानित बिक्री कितनी थी?*", state.monthlyIncome,
-                            state.monthlyIncomeError, keyboardType = KeyboardType.Decimal,
-                            decimalOnly = true, maxLength = 6, fieldKey = "monthlyIncome", onValueChange = viewModel::onMonthlyIncomeChanged
+                            "पिछले पूरे महीने में (1-30 या 31 तक), इस बिज़नेस से कुल अनुमानित बिक्री कितनी थी?*",
+                            state.monthlyIncome,
+                            state.monthlyIncomeError,
+                            keyboardType = KeyboardType.Decimal,
+                            decimalOnly = true,
+                            maxLength = 6,
+                            fieldKey = "monthlyIncome",
+                            onValueChange = viewModel::onMonthlyIncomeChanged
                         )
 
-                        InfoRow("बिज़नेस ऑपरेटिंग हिस्ट्री(Business Operating History)") { businessHistoryInfoVisible = true }
+                        InfoRow("बिज़नेस ऑपरेटिंग हिस्ट्री(Business Operating History)") {
+                            businessHistoryInfoVisible = true
+                        }
                         if (businessHistoryInfoVisible) {
                             InfoDialog(
                                 title = "बिज़नेस ऑपरेटिंग हिस्ट्री / Business Operating History",
@@ -681,7 +1161,12 @@ fun FormScreen(
                                 onDismiss = { businessHistoryInfoVisible = false }
                             )
                         }
-                        Text("आपने यह बिज़नेस किस साल में शुरू किया था? *", color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            "आपने यह बिज़नेस किस साल में शुरू किया था? *",
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
                             selectedLabel = state.businessStartYear,
                             options = state.yearOptions.mapIndexed { i, y -> i to y },
@@ -691,12 +1176,19 @@ fun FormScreen(
                             onSelected = { _, label -> viewModel.onBusinessStartYearSelected(label) }
                         )
                         XmlStyleField(
-                            "पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ? *", state.totalBusinessYears,
-                            state.totalBusinessYearsError, keyboardType = KeyboardType.Number,
-                            digitsOnly = true, maxLength = 3, fieldKey = "totalBusinessYears", onValueChange = viewModel::onTotalBusinessYearsChanged
+                            "पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ? *",
+                            state.totalBusinessYears,
+                            state.totalBusinessYearsError,
+                            keyboardType = KeyboardType.Number,
+                            digitsOnly = true,
+                            maxLength = 3,
+                            fieldKey = "totalBusinessYears",
+                            onValueChange = viewModel::onTotalBusinessYearsChanged
                         )
 
-                        InfoRow("रोज़ाना काम के घंटे(Daily Operating Hours)") { operatingHoursInfoVisible = true }
+                        InfoRow("रोज़ाना काम के घंटे(Daily Operating Hours)") {
+                            operatingHoursInfoVisible = true
+                        }
                         if (operatingHoursInfoVisible) {
                             InfoDialog(
                                 title = "रोज़ाना काम के घंटे / Daily Operating Hours",
@@ -705,17 +1197,29 @@ fun FormScreen(
                             )
                         }
                         XmlStyleField(
-                            "पिछले 7 दिनों में आपका यह बिज़नेस कितने दिन खुला या संचालित रहा है?(दिन (0-7) ) *", state.businessDays,
-                            state.businessDaysError, keyboardType = KeyboardType.Number,
-                            digitsOnly = true, maxLength = 1, fieldKey = "businessDays", onValueChange = viewModel::onBusinessDaysChanged
+                            "पिछले 7 दिनों में आपका यह बिज़नेस कितने दिन खुला या संचालित रहा है?(दिन (0-7) ) *",
+                            state.businessDays,
+                            state.businessDaysError,
+                            keyboardType = KeyboardType.Number,
+                            digitsOnly = true,
+                            maxLength = 1,
+                            fieldKey = "businessDays",
+                            onValueChange = viewModel::onBusinessDaysChanged
                         )
                         XmlStyleField(
-                            "जिन दिनों यह बिज़नेस चालू या संचालित रहता है, उन दिनों यह आम तौर पर रोज़ कितने घंटे खुला रहता है? *", state.businessHours,
-                            state.businessHoursError, keyboardType = KeyboardType.Decimal,
-                            decimalOnly = true, maxLength = 6, fieldKey = "businessHours", onValueChange = viewModel::onBusinessHoursChanged
+                            "जिन दिनों यह बिज़नेस चालू या संचालित रहता है, उन दिनों यह आम तौर पर रोज़ कितने घंटे खुला रहता है? *",
+                            state.businessHours,
+                            state.businessHoursError,
+                            keyboardType = KeyboardType.Decimal,
+                            decimalOnly = true,
+                            maxLength = 6,
+                            fieldKey = "businessHours",
+                            onValueChange = viewModel::onBusinessHoursChanged
                         )
 
-                        InfoRow("कर्मचारियों की संख्या(Number of Employees)") { employeesInfoVisible = true }
+                        InfoRow("कर्मचारियों की संख्या(Number of Employees)") {
+                            employeesInfoVisible = true
+                        }
                         if (employeesInfoVisible) {
                             InfoDialog(
                                 title = "कर्मचारियों की संख्या / Number of Employees",
@@ -724,19 +1228,34 @@ fun FormScreen(
                             )
                         }
                         XmlStyleField(
-                            "अभी इस बिज़नेस में आपको मिला कर और कितने लोग काम करते हैं?*", state.totalPeople,
-                            state.totalPeopleError, keyboardType = KeyboardType.Number,
-                            digitsOnly = true, maxLength = 2, fieldKey = "totalPeople", onValueChange = viewModel::onTotalPeopleChanged
+                            "अभी इस बिज़नेस में आपको मिला कर और कितने लोग काम करते हैं?*",
+                            state.totalPeople,
+                            state.totalPeopleError,
+                            keyboardType = KeyboardType.Number,
+                            digitsOnly = true,
+                            maxLength = 2,
+                            fieldKey = "totalPeople",
+                            onValueChange = viewModel::onTotalPeopleChanged
                         )
                         XmlStyleField(
-                            "इन कर्मचारियों में से कितने लोगों को सैलरी मिलती है (आपको छोड़कर)?  *", state.paidEmployees,
-                            state.paidEmployeesError, keyboardType = KeyboardType.Number,
-                            digitsOnly = true, maxLength = 2, fieldKey = "paidEmployees", onValueChange = viewModel::onPaidEmployeesChanged
+                            "इन कर्मचारियों में से कितने लोगों को सैलरी मिलती है (आपको छोड़कर)?  *",
+                            state.paidEmployees,
+                            state.paidEmployeesError,
+                            keyboardType = KeyboardType.Number,
+                            digitsOnly = true,
+                            maxLength = 2,
+                            fieldKey = "paidEmployees",
+                            onValueChange = viewModel::onPaidEmployeesChanged
                         )
                         XmlStyleField(
-                            "सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं *", state.femaleEmployees,
-                            state.femaleEmployeesError, keyboardType = KeyboardType.Number,
-                            digitsOnly = true, maxLength = 2, fieldKey = "femaleEmployees", onValueChange = viewModel::onFemaleEmployeesChanged
+                            "सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं *",
+                            state.femaleEmployees,
+                            state.femaleEmployeesError,
+                            keyboardType = KeyboardType.Number,
+                            digitsOnly = true,
+                            maxLength = 2,
+                            fieldKey = "femaleEmployees",
+                            onValueChange = viewModel::onFemaleEmployeesChanged
                         )
 
                         InfoRow("शैक्षिक योग्यता") { educationInfoVisible = true }
@@ -747,21 +1266,40 @@ fun FormScreen(
                                 onDismiss = { educationInfoVisible = false }
                             )
                         }
-                        Text("आपने किस स्तर तक की पढ़ाई पूरी की है?*", color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp))
+                        Text(
+                            "आपने किस स्तर तक की पढ़ाई पूरी की है?*",
+                            color = LabelBlack,
+                            fontSize = 16.sp,
+                            modifier = Modifier.padding(5.dp)
+                        )
                         SpinnerStyleBox(
                             selectedLabel = state.educationLabel,
                             options = state.educationOptions.map { (it.first ?: -1) to it.second },
                             error = state.errors["education"],
                             fieldKey = "education",
                             sortAlphabetically = false, // keep logical order (Primary -> Graduate)
-                            onSelected = { id, label -> viewModel.onEducationSelected(id.takeIf { it != -1 }, label) }
+                            onSelected = { id, label ->
+                                viewModel.onEducationSelected(
+                                    id.takeIf { it != -1 },
+                                    label
+                                )
+                            }
                         )
                         if (state.otherEducationVisible) {
-                            XmlStyleField("अन्य औपचारिक शिक्षा (पूरा लिखें)", state.otherEducation, state.otherEducationError, allowedChars = LettersSpace, fieldKey = "otherEducation", onValueChange = viewModel::onOtherEducationChanged)
+                            XmlStyleField(
+                                "अन्य औपचारिक शिक्षा (पूरा लिखें)",
+                                state.otherEducation,
+                                state.otherEducationError,
+                                allowedChars = LettersSpace,
+                                fieldKey = "otherEducation",
+                                onValueChange = viewModel::onOtherEducationChanged
+                            )
                         }
 
                         XmlStyleField(
-                            "Technical load assessment (kW)", state.loadAssessmentKw, state.loadAssessmentError,
+                            "Technical load assessment (kW)",
+                            state.loadAssessmentKw,
+                            state.loadAssessmentError,
                             keyboardType = KeyboardType.Decimal,
                             decimalOnly = true,
                             maxIntDigits = 2,
@@ -770,7 +1308,12 @@ fun FormScreen(
                             onValueChange = viewModel::onLoadAssessmentChanged
                         )
                         XmlStyleField(
-                            "Enter Remarks", state.remarks, null, singleLine = false, maxLength = 250, minLines = 3,
+                            "Enter Remarks",
+                            state.remarks,
+                            null,
+                            singleLine = false,
+                            maxLength = 250,
+                            minLines = 3,
                             onValueChange = viewModel::onRemarksChanged
                         )
                     }
@@ -784,13 +1327,20 @@ fun FormScreen(
                         Button(
                             onClick = viewModel::onSaveClicked,
                             enabled = !state.isSaving && !state.isUploading,
-                            colors = ButtonDefaults.buttonColors(containerColor = SectionHeaderPurple, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SectionHeaderPurple,
+                                contentColor = Color.White
+                            ),
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(5.dp)
                         ) {
-                            if (state.isSaving) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                            if (state.isSaving) CircularProgressIndicator(
+                                modifier = Modifier.size(
+                                    18.dp
+                                ), strokeWidth = 2.dp, color = Color.White
+                            )
                             else Text("Save As Draft")
                         }
                     }
@@ -913,9 +1463,13 @@ private fun filterDecimalLimited(s: String, maxInt: Int, maxFrac: Int): String {
     for (c in s) {
         if (c in '0'..'9') {
             if (!dot) {
-                if (intCount < maxInt) { sb.append(c); intCount++ }
+                if (intCount < maxInt) {
+                    sb.append(c); intCount++
+                }
             } else {
-                if (fracCount < maxFrac) { sb.append(c); fracCount++ }
+                if (fracCount < maxFrac) {
+                    sb.append(c); fracCount++
+                }
             }
         } else if (c == '.' && !dot) {
             sb.append(c)
@@ -936,7 +1490,9 @@ private fun filterDecimal(s: String): String {
     var dot = false
     for (c in s) {
         if (c in '0'..'9') sb.append(c)
-        else if (c == '.' && !dot) { sb.append(c); dot = true }
+        else if (c == '.' && !dot) {
+            sb.append(c); dot = true
+        }
     }
     return sb.toString()
 }
@@ -1050,7 +1606,9 @@ private fun RoundedClickBox(
     onSelected: (Int, String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Column(modifier = Modifier.padding(5.dp).anchor(fieldKey)) {
+    Column(modifier = Modifier
+        .padding(5.dp)
+        .anchor(fieldKey)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1069,7 +1627,13 @@ private fun RoundedClickBox(
                 .padding(horizontal = 8.dp),
             contentAlignment = Alignment.CenterStart
         ) {
-            Text(text, color = BoxTextColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text,
+                color = BoxTextColor,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         ErrorText(error)
     }
@@ -1094,7 +1658,9 @@ private fun SpinnerStyleBox(
     onSelected: (Int, String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Column(modifier = Modifier.padding(5.dp).anchor(fieldKey)) {
+    Column(modifier = Modifier
+        .padding(5.dp)
+        .anchor(fieldKey)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1115,7 +1681,13 @@ private fun SpinnerStyleBox(
                 .padding(horizontal = 8.dp),
             contentAlignment = Alignment.CenterStart
         ) {
-            Text(selectedLabel, color = BoxTextColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                selectedLabel,
+                color = BoxTextColor,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         ErrorText(error)
     }
@@ -1142,7 +1714,10 @@ private fun YesNoRadio(
                 RadioButton(selected = value == "Yes", onClick = { onChanged("Yes") })
                 Text("Yes")
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 16.dp)
+            ) {
                 RadioButton(selected = value == "No", onClick = { onChanged("No") })
                 Text("No")
             }
@@ -1164,7 +1739,10 @@ private fun GenderRadio(
                 RadioButton(selected = value == "Male", onClick = { onChanged("Male") })
                 Text("Male")
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 16.dp)
+            ) {
                 RadioButton(selected = value == "Female", onClick = { onChanged("Female") })
                 Text("Female")
             }
@@ -1181,7 +1759,13 @@ private fun InfoRow(label: String, onInfoClick: () -> Unit) {
             .padding(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = LabelBlack, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(
+            label,
+            color = LabelBlack,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f)
+        )
         IconButton(onClick = onInfoClick) {
             Icon(Icons.Default.Info, contentDescription = "Info", tint = SectionHeaderPurple)
         }
@@ -1209,17 +1793,19 @@ private fun createImageFile(context: Context): File {
 }
 
 private fun fifteenYearsAgoMillis(): Long =
-    Calendar.getInstance().apply { add(Calendar.YEAR, -15) }.timeInMillis
+    Calendar.getInstance().apply { add(Calendar.YEAR, -18) }.timeInMillis
 
 private class DeviceLocation(val lat: String, val lng: String, val address: String)
 
 /** Fresh fix from GPS, then network (10 s each); falls back to the newest last-known location. */
 @Suppress("MissingPermission")
 private suspend fun fetchDeviceLocation(context: Context): DeviceLocation? {
-    val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-    val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
+    val hasFine =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+    val hasCoarse =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
     if (!hasFine && !hasCoarse) return null
 
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -1247,11 +1833,21 @@ private suspend fun fetchDeviceLocation(context: Context): DeviceLocation? {
     val address = withContext(Dispatchers.IO) {
         try {
             @Suppress("DEPRECATION")
-            val addresses = Geocoder(context, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)
+            val addresses = Geocoder(context, Locale.getDefault()).getFromLocation(
+                loc.latitude,
+                loc.longitude,
+                1
+            )
             if (!addresses.isNullOrEmpty()) {
                 val a = addresses[0]
                 val full = listOfNotNull(
-                    a.thoroughfare, a.subLocality, a.locality, a.subAdminArea, a.adminArea, a.postalCode, a.countryName
+                    a.thoroughfare,
+                    a.subLocality,
+                    a.locality,
+                    a.subAdminArea,
+                    a.adminArea,
+                    a.postalCode,
+                    a.countryName
                 ).filter { it.isNotBlank() }.joinToString(", ")
                 "Lat: $lat, Lng: $lng\nAddress: $full"
             } else {
@@ -1265,7 +1861,11 @@ private suspend fun fetchDeviceLocation(context: Context): DeviceLocation? {
 }
 
 @Suppress("MissingPermission")
-private suspend fun currentLocation(context: Context, lm: LocationManager, provider: String): Location? =
+private suspend fun currentLocation(
+    context: Context,
+    lm: LocationManager,
+    provider: String
+): Location? =
     suspendCancellableCoroutine { cont ->
         val signal = CancellationSignal()
         cont.invokeOnCancellation { signal.cancel() }
