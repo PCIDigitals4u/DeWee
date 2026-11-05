@@ -16,6 +16,7 @@ data class BeneficiaryFieldEntity(
     val hindiLabel: String = "",
     val odishaLabel: String = "",
     val karnatakLabel: String = "",
+    val marathiLabel : String = "",
 
 
 )

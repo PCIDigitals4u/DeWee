@@ -339,18 +339,24 @@ class FormViewModel(
             val english = data.optString("English", "").takeIf { it != "null" }.orEmpty()
             val hindi = data.optString("Hindi", "").takeIf { it != "null" }.orEmpty()
             val odisha = data.optString("Odisha", "").takeIf { it != "null" }.orEmpty()
-            val Marathi = data.optString("Marathi", "").takeIf { it != "null" }.orEmpty()
+            val marathi = data.optString("Marathi", "").takeIf { it != "null" }.orEmpty()
 
             val label = when (language) {
                 "Hindi" -> if (hindi.isNotEmpty() && english.isNotEmpty()) "$english / $hindi" else hindi.ifEmpty { english }
                 "English" -> english
                 "Odisha" -> if (odisha.isNotEmpty() && english.isNotEmpty()) "$english / $odisha" else odisha.ifEmpty { english }
-                "Marathi" -> if (Marathi.isNotEmpty() && english.isNotEmpty()) "$english / $Marathi" else Marathi.ifEmpty { english }
+                "Marathi" -> if (marathi.isNotEmpty() && english.isNotEmpty()) "$english / $marathi" else marathi.ifEmpty { english }
                 else -> english
             }
             if (label.isNotBlank()) map[key] = label
         }
         _state.update { it.copy(labels = map) }
+
+        Log.d("LABELS", "lang=$language total=${map.size} " +
+                "year=${map["BusinessOperatingHistoryYear"]} | " +
+                "totalYears=${map["BusinessOperatingHistoryTotalYear"]} | " +
+                "days=${map["DailyOperatingDays"]} | " +
+                "hours=${map["DailyOperatingHours"]}")
     }
 
     private fun loadLabelsAndBind(language: String) {
@@ -359,13 +365,20 @@ class FormViewModel(
                 if (NetworkUtils.isNetworkAvailable(getApplication())) {
                     val response = repository.getBeneficiaryModel(language)
                     if (response.Success) {
+                        Log.d("LABELS", "source=API lang=$language")
                         saveApiDataToRoom(response.Data)
                         cachedLanguageJson = convertToJsonArray(response.Data)
                         applyLabels(language)
-                    } else loadFromRoom(language)
-                } else loadFromRoom(language)
+                    } else {
+                        Log.d("LABELS", "source=ROOM (Success=false) lang=$language")
+                        loadFromRoom(language)
+                    }
+                } else {
+                    Log.d("LABELS", "source=ROOM (no network) lang=$language")
+                    loadFromRoom(language)
+                }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.e("LABELS", "source=ROOM (exception) lang=$language", e)
                 loadFromRoom(language)
             }
         }
@@ -391,7 +404,8 @@ class FormViewModel(
                         englishLabel = value.English ?: "",
                         hindiLabel = value.Hindi ?: "",
                         odishaLabel = value.Odisha ?: "",
-                        karnatakLabel = value.Karnatak ?: ""
+                        karnatakLabel = value.Karnatak ?: "",
+                        marathiLabel = value.Marathi ?: ""
                     )
                 )
             }
@@ -408,6 +422,7 @@ class FormViewModel(
                 put("Hindi", item.hindiLabel)
                 put("Odisha", item.odishaLabel)
                 put("Karnataka", item.karnatakLabel)
+                put("Marathi", item.marathiLabel)
             }
             jsonArray.put(JSONObject().put(item.fieldName, inner))
         }

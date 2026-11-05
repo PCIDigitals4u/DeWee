@@ -1106,7 +1106,7 @@ fun FormScreen(
                         }
 
                         Text(
-                            "क्या उद्यम के मालिक या कोई कर्मचारी दिव्यांग हैं?/Is the owner/ any employee at the enterprise a PwD? *",
+                            lbl("YesNoEnterprisePwD", "क्या उद्यम के मालिक या कोई कर्मचारी दिव्यांग हैं?/Is the owner/ any employee at the enterprise a PwD? *", true),
                             color = LabelBlack, fontSize = 16.sp, modifier = Modifier.padding(5.dp)
                         )
                         Column(modifier = Modifier.anchor("pwd")) {
@@ -1141,7 +1141,7 @@ fun FormScreen(
                             )
                         }
                         XmlStyleField(
-                            "पिछले पूरे महीने में (1-30 या 31 तक), इस बिज़नेस से कुल अनुमानित बिक्री कितनी थी?*",
+                            lbl("MonthlyBusinessRevenue", "पिछले पूरे महीने में (1-30 या 31 तक), इस बिज़नेस से कुल अनुमानित बिक्री कितनी थी?", true),
                             state.monthlyIncome,
                             state.monthlyIncomeError,
                             keyboardType = KeyboardType.Decimal,
@@ -1162,7 +1162,8 @@ fun FormScreen(
                             )
                         }
                         Text(
-                            "आपने यह बिज़नेस किस साल में शुरू किया था? *",
+                            lbl("BusinessOperatingHistoryYear",  "आपने यह बिज़नेस किस साल में शुरू किया था? *", true),
+
                             color = LabelBlack,
                             fontSize = 16.sp,
                             modifier = Modifier.padding(5.dp)
@@ -1176,7 +1177,8 @@ fun FormScreen(
                             onSelected = { _, label -> viewModel.onBusinessStartYearSelected(label) }
                         )
                         XmlStyleField(
-                            "पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ? *",
+                            lbl("BusinessOperatingHistoryTotalYear", "पिछले कितने वर्षों (कुल) से आप अपना बिज़नेस चला रहे हैं ? *", true),
+
                             state.totalBusinessYears,
                             state.totalBusinessYearsError,
                             keyboardType = KeyboardType.Number,
@@ -1197,7 +1199,7 @@ fun FormScreen(
                             )
                         }
                         XmlStyleField(
-                            "पिछले 7 दिनों में आपका यह बिज़नेस कितने दिन खुला या संचालित रहा है?(दिन (0-7) ) *",
+                            lbl("DailyOperatingDays","पिछले 7 दिनों में आपका यह बिज़नेस कितने दिन खुला या संचालित रहा है?(दिन (0-7) ) *",true),
                             state.businessDays,
                             state.businessDaysError,
                             keyboardType = KeyboardType.Number,
@@ -1207,7 +1209,7 @@ fun FormScreen(
                             onValueChange = viewModel::onBusinessDaysChanged
                         )
                         XmlStyleField(
-                            "जिन दिनों यह बिज़नेस चालू या संचालित रहता है, उन दिनों यह आम तौर पर रोज़ कितने घंटे खुला रहता है? *",
+                            lbl("DailyOperatingHours","जिन दिनों यह बिज़नेस चालू या संचालित रहता है, उन दिनों यह आम तौर पर रोज़ कितने घंटे खुला रहता है? *",true),
                             state.businessHours,
                             state.businessHoursError,
                             keyboardType = KeyboardType.Decimal,
@@ -1228,7 +1230,7 @@ fun FormScreen(
                             )
                         }
                         XmlStyleField(
-                            "अभी इस बिज़नेस में आपको मिला कर और कितने लोग काम करते हैं?*",
+                            lbl("NoofEmployeesRegular","अभी इस बिज़नेस में आपको मिला कर और कितने लोग काम करते हैं?*",true),
                             state.totalPeople,
                             state.totalPeopleError,
                             keyboardType = KeyboardType.Number,
@@ -1238,7 +1240,7 @@ fun FormScreen(
                             onValueChange = viewModel::onTotalPeopleChanged
                         )
                         XmlStyleField(
-                            "इन कर्मचारियों में से कितने लोगों को सैलरी मिलती है (आपको छोड़कर)?  *",
+                            lbl("NoofPaidEmployees","इन कर्मचारियों में से कितने लोगों को सैलरी मिलती है (आपको छोड़कर)?  *",true),
                             state.paidEmployees,
                             state.paidEmployeesError,
                             keyboardType = KeyboardType.Number,
@@ -1248,7 +1250,7 @@ fun FormScreen(
                             onValueChange = viewModel::onPaidEmployeesChanged
                         )
                         XmlStyleField(
-                            "सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं *",
+                            lbl("NoofWomenEmployees","सैलरी पाने वाले कर्मचारियों में से कितनी महिलाएं हैं *",true),
                             state.femaleEmployees,
                             state.femaleEmployeesError,
                             keyboardType = KeyboardType.Number,
@@ -1267,7 +1269,8 @@ fun FormScreen(
                             )
                         }
                         Text(
-                            "आपने किस स्तर तक की पढ़ाई पूरी की है?*",
+                            lbl("EducationalAttainmentId",
+                            "आपने किस स्तर तक की पढ़ाई पूरी की है?*",true),
                             color = LabelBlack,
                             fontSize = 16.sp,
                             modifier = Modifier.padding(5.dp)
@@ -1287,7 +1290,8 @@ fun FormScreen(
                         )
                         if (state.otherEducationVisible) {
                             XmlStyleField(
-                                "अन्य औपचारिक शिक्षा (पूरा लिखें)",
+                                lbl("OtherEducationalAttainment",
+                                "अन्य औपचारिक शिक्षा (पूरा लिखें)",true),
                                 state.otherEducation,
                                 state.otherEducationError,
                                 allowedChars = LettersSpace,
