@@ -73,7 +73,7 @@ private val ApprovedBannerBg = Color(0xFFE7F5EA)
 private val ApprovedBannerText = Color(0xFF2E7D32)
 private val SummaryBg = Color(0xFFEAF1FA)
 
-private const val MAX_DOC_SIZE_BYTES = 1L * 1024 * 1024 // 1 MB
+private const val MAX_DOC_SIZE_BYTES = 500L * 1024 // 500 KB
 
 // Share of the table width taken by the grey label column.
 private const val LABEL_WEIGHT = 0.40f
@@ -402,7 +402,7 @@ fun PMSuryaGharCustomerFormScreen(
                     TableFileRow(
                         label = "Aadhaar, Electricity Bill and Bank A/c Details",
                         required = true,
-                        hint = "PDF only. Maximum size 1 MB.",
+                        hint = "PDF only. Maximum size 500 KB.",
                         fileName = state.combinedDocumentName,
                         error = state.errors["combinedDocumentPath"],
                         onChooseFile = { combinedDocLauncher.launch(arrayOf("application/pdf")) }
@@ -448,7 +448,7 @@ private fun handlePickedPdf(
         if (cursor.moveToFirst() && sizeIndex >= 0) cursor.getLong(sizeIndex) else null
     }
     if (sizeBytes != null && sizeBytes > MAX_DOC_SIZE_BYTES) {
-        Toast.makeText(context, "File must be 1 MB or smaller", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "File must be 500 KB or smaller", Toast.LENGTH_SHORT).show()
         return
     }
 
@@ -464,7 +464,7 @@ private fun handlePickedPdf(
         // Re-check on the copied file in case the provider didn't report SIZE.
         if (destFile.length() > MAX_DOC_SIZE_BYTES) {
             destFile.delete()
-            Toast.makeText(context, "File must be 1 MB or smaller", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "File must be 500 KB or smaller", Toast.LENGTH_SHORT).show()
             return
         }
         if (destFile.length() == 0L) {
