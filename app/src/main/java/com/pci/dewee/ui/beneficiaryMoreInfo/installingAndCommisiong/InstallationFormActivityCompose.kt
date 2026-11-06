@@ -1757,11 +1757,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         }
     }
 
-    private suspend fun createInstallationJsonOrNull1(form: InstalltionEntity): JSONObject? {
+    private  fun createInstallationJsonOrNull1(form: InstalltionEntity): JSONObject? {
         return JSONObject().apply {
             put("MonthlyAmountSaved", form.MonthlyAmountSaved)
             put("UpdatedBy", form.UpdatedBy)
             put("ID", form.ID)
+            put("uuid", form.uuid)
+            put("BeneficiaryId", form.beneficiaryID)
         }
     }
 
