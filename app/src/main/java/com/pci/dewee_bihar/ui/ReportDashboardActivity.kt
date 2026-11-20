@@ -15,6 +15,7 @@ import com.pci.dewee_bihar.ui.data.network.MyApi
 import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee_bihar.ui.data.repositry.Repository
 import com.pci.dewee_bihar.ui.login.TblBeneficiaryActivity
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.TblBeneficiaryActivityComposeBihar
 import com.pci.dewee_bihar.ui.refral.ReffralListActivity
 import com.pci.dewee_bihar.ui.refral.ReffralListActivityCompose
 import com.pci.dewee_bihar.ui.reportBeniciaryChildNaviagtion.creditProfileReport.CreditProfileActivityReport
@@ -116,7 +117,7 @@ class ReportDashboardActivity : AppCompatActivity() {
 
             beneficiaryCard.setOnClickListener {
                 val intent =
-                    Intent(this@ReportDashboardActivity, TblBeneficiaryActivity::class.java)
+                    Intent(this@ReportDashboardActivity, TblBeneficiaryActivityComposeBihar::class.java)
                 startActivity(intent)
             }
 

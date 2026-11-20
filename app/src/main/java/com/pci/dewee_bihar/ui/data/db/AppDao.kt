@@ -317,7 +317,7 @@ ORDER BY
     @Query("SELECT count(*) from solar_data")
     suspend fun getSolarCount(): Int
 
-    @Query("SELECT count(*) from TblBeneficiary ")
+    @Query("SELECT count(*) from TblBeneficiaryNewBihar ")
     suspend fun getBenefisheryCount(): Int
 
     @Query("SELECT count(*) from CLF_INFO")
@@ -338,7 +338,7 @@ ORDER BY
     @Query("SELECT * FROM InstalltionEntity ORDER BY recordDate DESC")
     suspend fun getAllInsatllmentDataReport(): List<InstalltionEntity>
 
-    @Query("SELECT tb.NameofEnterprise FROM TblBeneficiary tb WHERE uuid = :beneficiaryId")
+    @Query("SELECT tb.NameofEnterprise FROM TblBeneficiaryNewBihar tb WHERE uuid = :beneficiaryId")
     suspend fun getBenefisheryNameById(beneficiaryId: String): String
 
     @Query("SELECT * FROM meeting_session_held tb WHERE CLFId_fk = :beneficiaryId")
