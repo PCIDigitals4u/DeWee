@@ -178,6 +178,8 @@ data class TblBeneficiary(
     var LoadEnterprisekW : String? = null,
     var Remarks: String? = null,
     var EnterpriseImgPath: String? = null,
+    var BeneficiaryId_pk: String? = null,
+
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0

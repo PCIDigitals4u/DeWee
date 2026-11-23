@@ -1,5 +1,7 @@
 package com.pci.dewee.ui.data.network
 
+import com.pci.dewee.ui.login.AddCallRequest
+import com.pci.dewee.ui.login.AddCallResponse
 import com.pci.dewee.ui.login.ApiResponse
 import com.pci.dewee.ui.login.ImageUploadModel
 import com.pci.dewee.ui.login.ImageUploadModelInstall
@@ -56,5 +58,9 @@ interface ApiService {
     fun JsonPostInstallationImage( @Header("Authorization") authorization:
                                    String,@Body request: ImageUploadModelInstall): Call<ImageUploadResponse>
 
-
+    @POST("APIServiceToken/PostDataAddCall")
+    fun postDataAddCall(
+        @Header("Authorization") token: String,
+        @Body request: AddCallRequest
+    ): Call<AddCallResponse>
 }

@@ -24,6 +24,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+private const val AUTH_TOKEN =
+    "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
 
 // ─────────────────────────────────────────────────────────────
 // ViewModel: saara upload / delete logic yahan
@@ -53,6 +60,7 @@ data class CardExtras(
     val solarUploaded: Boolean = false,
     val solarImageUploaded: Boolean = false
 )
+
 class TblBeneficiaryViewModel(
     private val app: Application,
     private val repository: Repository
@@ -68,7 +76,6 @@ class TblBeneficiaryViewModel(
         _events.trySend(BeneficiaryEvent.ShowToast(msg))
     }
 
-    // State / District / Block / GP naam + Credit/Energy/Solar status
     // State / District / Block / GP naam + Credit/Energy/Solar status
     suspend fun loadExtras(b: TblBeneficiary): CardExtras {
         val state = b.stateName?.takeIf { it.isNotEmpty() }
@@ -118,7 +125,7 @@ class TblBeneficiaryViewModel(
 
                 val response = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.uploadBeneficiaryDataNew(
-                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
+                        AUTH_TOKEN,
                         Prefs.getString("username"),
                         Prefs.getString("password"),
                         versionName(),
@@ -149,6 +156,60 @@ class TblBeneficiaryViewModel(
                 toast("Error: ${e.message}")
             } finally {
                 _progress.value = null
+            }
+        }
+    }
+
+    /**
+     * Call ke baad remarks submit karo: APIServiceToken/PostDataAddCall
+     * onResult(true) = success (dialog band karo), false = fail (dialog khula rakho, text na jaye).
+     */
+    fun submitCallRemarks(b: TblBeneficiary, remarks: String, onResult: (Boolean) -> Unit) {
+        if (_progress.value != null) return                 // double tap guard
+        if (!NetworkUtils.isNetworkAvailable(app)) {
+            toast("You don't have internet connection")
+            onResult(false)
+            return
+        }
+        viewModelScope.launch {
+            _progress.value = "Submitting remarks, please wait..."
+            var ok = false
+            try {
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val request = AddCallRequest(
+                    BFYId_fk = b.BeneficiaryId_pk.orEmpty(),                       // NOTE: beneficiary ki id, zarurat ho to badlo
+                    Remarks = remarks.trim(),
+                    CallingDate = today,
+                    CreatedBy = Prefs.getString("username", ""),         // NOTE: login ke time jis key se user id save hoti hai
+                    CreatedOn = today,
+                    Version = versionName(),
+                    IsActive = "1",
+                    uuid = UUID.randomUUID().toString().uppercase()
+                )
+                Log.d("CALL_REMARKS", "request=${Gson().toJson(request)}")
+
+                val response = withContext(Dispatchers.IO) {
+                    RetrofitClient.instance.postDataAddCall(AUTH_TOKEN, request).execute()
+                }
+                Log.d("CALL_REMARKS", "http=${response.code()} body=${Gson().toJson(response.body())}")
+
+                if (response.isSuccessful) {
+                    val body = response.body()
+                    if (body != null && body.success) {
+                        toast(body.message ?: "Calling data submitted successfully")
+                        ok = true
+                    } else {
+                        toast(body?.message ?: "Failed to submit remarks")
+                    }
+                } else {
+                    toast("Failed to submit remarks (HTTP ${response.code()})")
+                }
+            } catch (e: Exception) {
+                Log.e("CALL_REMARKS", "failed", e)
+                toast("Error: ${e.message}")
+            } finally {
+                _progress.value = null
+                onResult(ok)
             }
         }
     }
@@ -185,7 +246,8 @@ class TblBeneficiaryViewModel(
                 Log.d("IMG_UPLOAD", "uuid=${b.uuid} path=$photoPath base64Length=${imageBase64.length}")
 
                 val response = withContext(Dispatchers.IO) {
-                    RetrofitClient.instance.uploadEnterpriseImage("Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
+                    RetrofitClient.instance.uploadEnterpriseImage(
+                        AUTH_TOKEN,
                         ImageUploadModel(versionName(), imageBase64, b.uuid!!, "png")
                     ).execute()
                 }

@@ -1,11 +1,17 @@
 package com.pci.dewee.ui.data.network
 
 import com.google.gson.GsonBuilder
+import com.pci.dewee.ui.login.AddCallRequest
+import com.pci.dewee.ui.login.AddCallResponse
 import com.pci.dewee.utill.AppConstant
 import com.pci.dewee.utill.MyJsonConverter
 import retrofit2.Retrofit
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Call
+import retrofit2.http.Body
+import retrofit2.http.Header
+import retrofit2.http.POST
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
@@ -15,6 +21,7 @@ import javax.net.ssl.X509TrustManager
 
 object RetrofitClient {
     private const val BASE_URL = "https://deweemis.pcidigitals.in/APIService"
+
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

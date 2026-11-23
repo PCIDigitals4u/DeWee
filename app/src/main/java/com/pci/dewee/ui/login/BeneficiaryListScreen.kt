@@ -1,9 +1,12 @@
 package com.pci.dewee.ui.login
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +48,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.OutlinedTextField
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pci.dewee.utill.maskMobileNumber
+import com.pixplicity.easyprefs.library.Prefs
 
 // ─────────────────────────────────────────────────────────────
 // Colors
@@ -214,7 +224,7 @@ fun BeneficiaryListScreen(
     }
 }
 
-// ──────────────────────────────────────F───────────────────────
+// ─────────────────────────────────────────────────────────────
 // Card
 // ─────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -227,6 +237,32 @@ private fun BeneficiaryCard(
     onMoreInfo: () -> Unit
 ) {
     val b = beneficiary
+    val context = LocalContext.current
+
+    // Sirf "QAA" role ko call button chalega
+    val isQAA = remember {
+        Prefs.getString("RoleName", "").equals("QAA", ignoreCase = true)
+    }
+
+    // Call ke baad remarks box
+    val busy by viewModel.progress.collectAsState()
+    var waitingForCall by rememberSaveable(b.uuid) { mutableStateOf(false) }
+    var showRemarks by rememberSaveable(b.uuid) { mutableStateOf(false) }
+    var remarksText by rememberSaveable(b.uuid) { mutableStateOf("") }
+
+    // Dialer se app me wapas aate hi (call khatam hone par) remarks box kholo
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && waitingForCall) {
+                waitingForCall = false
+                showRemarks = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     var showUploadConfirm by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
@@ -316,7 +352,25 @@ private fun BeneficiaryCard(
             // ── Basic info ──
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 IconLine(Icons.Default.Person, b.NameofEnterpriseOwner.orEmpty())
-                IconLine(Icons.Default.Call, maskMobileNumber(b.PrimaryMobileNo))
+
+                // QAA role: click karne par dialer khulega (asli mobile number ke saath)
+                IconLine(
+                    icon = Icons.Default.Call,
+                    text = maskMobileNumber(b.PrimaryMobileNo),
+                    onClick = if (isQAA && b.PrimaryMobileNo.orEmpty().isNotBlank()) {
+                        {
+                            try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:${b.PrimaryMobileNo}"))
+                                )
+                                waitingForCall = true   // wapas aane par remarks box khulega
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Dialer not available", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } else null
+                )
+
                 IconLine(Icons.Default.LocationOn, b.Location.orEmpty())
                 IconLine(Icons.Default.DateRange, "Entry: ${b.CreatedOn.orEmpty()}")
             }
@@ -494,6 +548,53 @@ private fun BeneficiaryCard(
         )
     }
 
+    // Call ke baad remarks box
+    if (showRemarks) {
+        AlertDialog(
+            onDismissRequest = { /* bahar tap se band nahi hoga */ },
+            title = { Text("Call remarks") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "${b.NameofEnterpriseOwner.orEmpty()} se kya baat hui, yahan likhein.",
+                        fontSize = 13.sp,
+                        color = Muted
+                    )
+                    OutlinedTextField(
+                        value = remarksText,
+                        onValueChange = { remarksText = it },
+                        placeholder = { Text("Enter remarks") },
+                        minLines = 3,
+                        maxLines = 5,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = remarksText.isNotBlank() && busy == null,
+                    onClick = {
+                        viewModel.submitCallRemarks(b, remarksText) { ok ->
+                            if (ok) {
+                                showRemarks = false
+                                remarksText = ""
+                            }
+                        }
+                    }
+                ) { Text("Submit") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = busy == null,
+                    onClick = {
+                        showRemarks = false
+                        remarksText = ""
+                    }
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
@@ -548,12 +649,38 @@ private fun StatusPill(label: String, done: Boolean) {
     )
 }
 
+/** onClick diya ho to row clickable + green dikhegi (jaise QAA ka call button). */
 @Composable
-private fun IconLine(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = Muted, modifier = Modifier.size(16.dp))
+private fun IconLine(
+    icon: ImageVector,
+    text: String,
+    onClick: (() -> Unit)? = null
+) {
+    val clickable = onClick != null
+    Row(
+        modifier = if (onClick != null)
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onClick)
+                .padding(vertical = 2.dp)
+        else Modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (clickable) Green else Muted,
+            modifier = Modifier.size(16.dp)
+        )
         Spacer(Modifier.width(8.dp))
-        Text(text = text, fontSize = 13.sp, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            color = if (clickable) Green else Ink,
+            fontWeight = if (clickable) FontWeight.Medium else FontWeight.Normal,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

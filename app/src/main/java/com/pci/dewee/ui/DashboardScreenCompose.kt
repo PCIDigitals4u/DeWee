@@ -189,6 +189,7 @@ class DashboardScreenCompose : AppCompatActivity() {
     private fun loadUser() {
         lifecycleScope.launch {
             val user = repository.getUser()
+            Prefs.putString("RoleName",user?.RoleName)
             dashUser = user?.let {
                 DashUser(
                     name = it.Name.orEmpty(),
