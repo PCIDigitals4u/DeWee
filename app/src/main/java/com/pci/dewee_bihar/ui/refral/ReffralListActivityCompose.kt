@@ -14,7 +14,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,13 +31,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
@@ -50,6 +55,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +90,7 @@ import com.pci.dewee_bihar.ui.data.network.MyApi
 import com.pci.dewee_bihar.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee_bihar.ui.data.network.RetrofitClient
 import com.pci.dewee_bihar.ui.data.repositry.Repository
-import com.pci.dewee_bihar.ui.login.FormComposeActivity
+import com.pci.dewee_bihar.ui.login.entrpriseNewBihar.FormComposeActivityNewBihar
 import com.pci.dewee_bihar.utill.NetworkUtils
 import com.pci.dewee_bihar.utill.maskMobileNumber
 import kotlinx.coroutines.Dispatchers
@@ -111,6 +118,16 @@ private val ReferralColors: ColorScheme = lightColorScheme(
     onSurface = Ink,
 )
 
+/* ───────────────────────── Load result holder ───────────────────────── */
+
+private data class LoadResult(
+    val data: List<AddRefferalSaveModel>,
+    val used: Set<Int>,
+    val districts: Map<Int, String>,
+    val blocks: Map<Int, String>,
+    val enterprises: Map<Int, String>,
+)
+
 /* ───────────────────────── Activity ───────────────────────── */
 
 class ReffralListActivityCompose : AppCompatActivity() {
@@ -125,6 +142,11 @@ class ReffralListActivityCompose : AppCompatActivity() {
     private var isLoading by mutableStateOf(true)
     private var isUploading by mutableStateOf(false)
     private var versionName by mutableStateOf("")
+
+    /** Id -> display name maps for the filter dropdowns (loaded from Room master tables). */
+    private var districtNames by mutableStateOf<Map<Int, String>>(emptyMap())
+    private var blockNames by mutableStateOf<Map<Int, String>>(emptyMap())
+    private var enterpriseNames by mutableStateOf<Map<Int, String>>(emptyMap())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -145,6 +167,9 @@ class ReffralListActivityCompose : AppCompatActivity() {
                     isLoading = isLoading,
                     isUploading = isUploading,
                     version = versionName,
+                    districtNames = districtNames,
+                    blockNames = blockNames,
+                    enterpriseNames = enterpriseNames,
                     onBack = { finish() },
                     onAdd = { startActivity(Intent(this, AddReffralFormCompose::class.java)) },
                     onItemClick = { toast("Selected: ${it.NameofOwner}") },
@@ -166,16 +191,40 @@ class ReffralListActivityCompose : AppCompatActivity() {
 
     private fun loadReferrals() {
         lifecycleScope.launch {
-            val (data, used) = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 val all = repository.getAllReffralData()
                 val usedIds = all
                     .filter { repository.isReferralUsed(it.ReferralId) }
                     .map { it.ReferralId }
                     .toSet()
-                all to usedIds
+
+                // District id -> name
+                // NOTE: check the field names of your District entity
+                val dNames = repository.getDistrictsByState()
+                    .associate { it.DistrictId_pk to it.DistrictName }
+
+                // Block id -> name (only for districts present in the saved data)
+                // NOTE: check the field names of your Block entity
+                val bNames = HashMap<Int, String>()
+                all.map { it.DistrictId }.distinct().forEach { dId ->
+                    repository.getBlocksByDistrict(dId).forEach { b ->
+                        bNames[b.BlockId_pk] = b.BlockName
+                    }
+                }
+
+                // Type of enterprise id -> name
+                // NOTE: check the field names of your TypeOfEnterPrise entity
+                val eNames = repository.getAllTypeOfEnterPrise()
+                    .associate { it.BusinessType_Id to it.BusinessTypeInEng }
+
+                LoadResult(all, usedIds, dNames, bNames, eNames)
             }
-            referrals = data
-            usedReferralIds = used
+
+            referrals = result.data
+            usedReferralIds = result.used
+            districtNames = result.districts
+            blockNames = result.blocks
+            enterpriseNames = result.enterprises
             isLoading = false
         }
     }
@@ -243,7 +292,7 @@ class ReffralListActivityCompose : AppCompatActivity() {
             return
         }
         startActivity(
-            Intent(this, FormComposeActivity::class.java).putExtra("referralData", item)
+            Intent(this, FormComposeActivityNewBihar::class.java).putExtra("referralData", item)
         )
     }
 
@@ -316,6 +365,9 @@ private fun ReferralListScreen(
     isLoading: Boolean,
     isUploading: Boolean,
     version: String,
+    districtNames: Map<Int, String>,
+    blockNames: Map<Int, String>,
+    enterpriseNames: Map<Int, String>,
     onBack: () -> Unit,
     onAdd: () -> Unit,
     onItemClick: (AddRefferalSaveModel) -> Unit,
@@ -328,12 +380,42 @@ private fun ReferralListScreen(
     var pendingUpload by remember { mutableStateOf<AddRefferalSaveModel?>(null) }
     var pendingDelete by remember { mutableStateOf<AddRefferalSaveModel?>(null) }
 
-    // Filter only when the query is longer than 2 characters (as before)
-    val filtered = remember(referrals, query) {
+    // Dropdown filter selections (IDs)
+    var selDistrict by remember { mutableStateOf<Int?>(null) }
+    var selBlock by remember { mutableStateOf<Int?>(null) }
+    var selEnterprise by remember { mutableStateOf<Int?>(null) }
+
+    // Dropdown options (unique IDs from saved data), sorted by display name
+    val districtOptions = remember(referrals, districtNames) {
+        referrals.map { it.DistrictId }.distinct()
+            .sortedBy { districtNames[it] ?: "District $it" }
+    }
+    // Block list depends on the selected district
+    val blockOptions = remember(referrals, selDistrict, blockNames) {
+        referrals
+            .filter { selDistrict == null || it.DistrictId == selDistrict }
+            .map { it.BlockId }
+            .distinct()
+            .sortedBy { blockNames[it] ?: "Block $it" }
+    }
+    val enterpriseOptions = remember(referrals, enterpriseNames) {
+        referrals.map { it.TypeofEnterprise }.distinct()
+            .sortedBy { enterpriseNames[it] ?: "Type $it" }
+    }
+
+    val hasFilters = selDistrict != null || selBlock != null || selEnterprise != null
+
+    // Search (name / mobile, only when query > 2 chars) AND all dropdown filters
+    val filtered = remember(referrals, query, selDistrict, selBlock, selEnterprise) {
         val q = query.trim().lowercase()
-        if (q.length <= 2) referrals
-        else referrals.filter {
-            it.NameofOwner.lowercase().contains(q) || it.PrimaryMobileNo.lowercase().contains(q)
+        referrals.filter {
+            val matchSearch = q.length <= 2 ||
+                    it.NameofOwner.lowercase().contains(q) ||
+                    it.PrimaryMobileNo.lowercase().contains(q)
+            val matchDistrict = selDistrict == null || it.DistrictId == selDistrict
+            val matchBlock = selBlock == null || it.BlockId == selBlock
+            val matchEnterprise = selEnterprise == null || it.TypeofEnterprise == selEnterprise
+            matchSearch && matchDistrict && matchBlock && matchEnterprise
         }
     }
 
@@ -348,17 +430,35 @@ private fun ReferralListScreen(
                     onBack = onBack,
                 )
 
+                FilterBar(
+                    district = selDistrict,
+                    block = selBlock,
+                    enterprise = selEnterprise,
+                    districtOptions = districtOptions,
+                    blockOptions = blockOptions,
+                    enterpriseOptions = enterpriseOptions,
+                    districtLabel = { districtNames[it] ?: "District $it" },
+                    blockLabel = { blockNames[it] ?: "Block $it" },
+                    enterpriseLabel = { enterpriseNames[it] ?: "Type $it" },
+                    onDistrict = { selDistrict = it; selBlock = null }, // district change -> reset block
+                    onBlock = { selBlock = it },
+                    onEnterprise = { selEnterprise = it },
+                    onClear = { selDistrict = null; selBlock = null; selEnterprise = null },
+                )
+
                 when {
                     isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Forest)
                     }
 
-                    filtered.isEmpty() -> EmptyState(isSearching = query.trim().length > 2)
+                    filtered.isEmpty() -> EmptyState(
+                        isSearching = query.trim().length > 2 || hasFilters
+                    )
 
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = 20.dp, end = 20.dp, top = 16.dp, bottom = 120.dp,
+                            start = 20.dp, end = 20.dp, top = 4.dp, bottom = 120.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
@@ -544,6 +644,108 @@ private fun Header(
             ),
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/* ───────────────────────── Filters ───────────────────────── */
+
+@Composable
+private fun FilterBar(
+    district: Int?,
+    block: Int?,
+    enterprise: Int?,
+    districtOptions: List<Int>,
+    blockOptions: List<Int>,
+    enterpriseOptions: List<Int>,
+    districtLabel: (Int) -> String,
+    blockLabel: (Int) -> String,
+    enterpriseLabel: (Int) -> String,
+    onDistrict: (Int?) -> Unit,
+    onBlock: (Int?) -> Unit,
+    onEnterprise: (Int?) -> Unit,
+    onClear: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilterDropdown("District", district, districtOptions, districtLabel, onDistrict)
+        FilterDropdown("Block", block, blockOptions, blockLabel, onBlock)
+        FilterDropdown("Type of enterprise", enterprise, enterpriseOptions, enterpriseLabel, onEnterprise)
+        if (district != null || block != null || enterprise != null) {
+            TextButton(onClick = onClear) {
+                Text("Clear", color = Clay, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterDropdown(
+    label: String,
+    selected: Int?,
+    options: List<Int>,
+    labelOf: (Int) -> String,
+    onSelect: (Int?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val active = selected != null
+
+    Box {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(if (active) Forest else Color.White)
+                .border(
+                    1.dp,
+                    if (active) Forest else Color(0xFFD0D9D4),
+                    RoundedCornerShape(50),
+                )
+                .clickable { expanded = true }
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = selected?.let(labelOf) ?: label,
+                color = if (active) Color.White else Ink,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 150.dp),
+            )
+            Icon(
+                Icons.Default.ArrowDropDown,
+                contentDescription = null,
+                tint = if (active) Color.White else InkSoft,
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = Color.White,
+        ) {
+            DropdownMenuItem(
+                text = { Text("All", color = InkSoft) },
+                onClick = { onSelect(null); expanded = false },
+            )
+            options.forEach { opt ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            labelOf(opt),
+                            color = Ink,
+                            fontWeight = if (opt == selected) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = { onSelect(opt); expanded = false },
+                )
+            }
+        }
     }
 }
 
@@ -744,7 +946,7 @@ private fun EmptyState(isSearching: Boolean) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            if (isSearching) "Try a different name or mobile number."
+            if (isSearching) "Try a different name, mobile number or filter."
             else "Tap Add referral to create the first one.",
             color = InkSoft,
             style = MaterialTheme.typography.bodyMedium,
