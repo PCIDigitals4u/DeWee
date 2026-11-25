@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.NetworkUtils
@@ -177,10 +178,10 @@ class TblBeneficiaryViewModel(
             try {
                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                 val request = AddCallRequest(
-                    BFYId_fk = b.BeneficiaryId_pk.orEmpty(),                       // NOTE: beneficiary ki id, zarurat ho to badlo
+                    BFYId_fk = b.BeneficiaryId_pk.orEmpty(),
                     Remarks = remarks.trim(),
                     CallingDate = today,
-                    CreatedBy = Prefs.getString("username", ""),         // NOTE: login ke time jis key se user id save hoti hai
+                    CreatedBy = Prefs.getString("username", ""),
                     CreatedOn = today,
                     Version = versionName(),
                     IsActive = "1",
@@ -196,6 +197,16 @@ class TblBeneficiaryViewModel(
                 if (response.isSuccessful) {
                     val body = response.body()
                     if (body != null && body.success) {
+                        // server ke response se remark phone me save karo (list me dikhane ke liye)
+                        saveRemark(
+                            b,
+                            CallRemark(
+                                callingId = body.CallingId,
+                                remarks = body.Remarks ?: remarks.trim(),
+                                createdOn = body.CreatedOn
+                                    ?: SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(Date())
+                            )
+                        )
                         toast(body.message ?: "Calling data submitted successfully")
                         ok = true
                     } else {
@@ -212,6 +223,25 @@ class TblBeneficiaryViewModel(
                 onResult(ok)
             }
         }
+    }
+
+    // ── Remarks history (phone me Prefs me save, beneficiary ke hisaab se) ──
+    private fun remarkKey(b: TblBeneficiary) = "call_remarks_${b.BeneficiaryId_pk.orEmpty()}"
+
+    /** Is beneficiary ke saare remarks, naya sabse upar. */
+    fun getRemarks(b: TblBeneficiary): List<CallRemark> = try {
+        val json = Prefs.getString(remarkKey(b), "")
+        if (json.isNullOrEmpty()) emptyList()
+        else Gson().fromJson<List<CallRemark>>(
+            json, object : TypeToken<List<CallRemark>>() {}.type
+        ) ?: emptyList()
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun saveRemark(b: TblBeneficiary, item: CallRemark) {
+        val updated = listOf(item) + getRemarks(b)
+        Prefs.putString(remarkKey(b), Gson().toJson(updated))
     }
 
     fun uploadImage(b: TblBeneficiary) {

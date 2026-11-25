@@ -21,3 +21,8 @@ data class AddCallResponse(
     val Remarks: String? = null,
     val CreatedOn: String? = null
 )
+data class CallRemark(
+    val callingId: Int? = null,
+    val remarks: String = "",
+    val createdOn: String = ""
+)

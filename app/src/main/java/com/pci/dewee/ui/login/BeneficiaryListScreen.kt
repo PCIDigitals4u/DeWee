@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -250,6 +252,10 @@ private fun BeneficiaryCard(
     var showRemarks by rememberSaveable(b.uuid) { mutableStateOf(false) }
     var remarksText by rememberSaveable(b.uuid) { mutableStateOf("") }
 
+    // Remarks history (list button + popup)
+    var remarkList by remember(b.uuid) { mutableStateOf(viewModel.getRemarks(b)) }
+    var showRemarkList by remember { mutableStateOf(false) }
+
     // Dialer se app me wapas aate hi (call khatam hone par) remarks box kholo
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -373,6 +379,22 @@ private fun BeneficiaryCard(
 
                 IconLine(Icons.Default.LocationOn, b.Location.orEmpty())
                 IconLine(Icons.Default.DateRange, "Entry: ${b.CreatedOn.orEmpty()}")
+
+                // QAA role: remarks list button
+                if (isQAA) {
+                    OutlinedButton(
+                        onClick = {
+                            remarkList = viewModel.getRemarks(b)
+                            showRemarkList = true
+                        },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.List, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Remarks (${remarkList.size})", fontSize = 12.sp)
+                    }
+                }
             }
 
             // ── Progress ──
@@ -578,6 +600,7 @@ private fun BeneficiaryCard(
                             if (ok) {
                                 showRemarks = false
                                 remarksText = ""
+                                remarkList = viewModel.getRemarks(b)   // list refresh
                             }
                         }
                     }
@@ -591,6 +614,36 @@ private fun BeneficiaryCard(
                         remarksText = ""
                     }
                 ) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Remarks history popup
+    if (showRemarkList) {
+        AlertDialog(
+            onDismissRequest = { showRemarkList = false },
+            title = { Text("Remarks") },
+            text = {
+                if (remarkList.isEmpty()) {
+                    Text("No remarks added yet.", color = Muted)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 320.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(remarkList) { r ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(r.createdOn, fontSize = 11.sp, color = Muted)
+                                Text(r.remarks, fontSize = 14.sp, color = Ink)
+                                Spacer(Modifier.height(6.dp))
+                                Separator()
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRemarkList = false }) { Text("Close") }
             }
         )
     }
