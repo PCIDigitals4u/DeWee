@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.refral
 
+import android.app.DatePickerDialog
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
@@ -8,6 +9,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,6 +77,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -101,6 +106,9 @@ class AddReffralFormCompose : AppCompatActivity() {
     private lateinit var appDatabase: AppDatabase
     private var editReferralData: AddRefferalSaveModel? = null
     private var uuid = ""
+
+    /** Referral Date "yyyy-MM-dd" format me save hoti hai. */
+    private val referralDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     // ------------------------------------------------------------------------------------
     // onCreate
@@ -146,6 +154,36 @@ class AddReffralFormCompose : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------------------------
+    // Referral Date helpers (max 7 din peeche tak, future nahi)
+    // ------------------------------------------------------------------------------------
+    /** Sabse purani allowed date: aaj se 7 din pehle, din ki shuruaat. */
+    private fun minReferralDateMillis(): Long = Calendar.getInstance().apply {
+        add(Calendar.DAY_OF_YEAR, -MAX_BACKDATE_DAYS)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    private fun showReferralDatePicker(current: String, onPicked: (String) -> Unit) {
+        val cal = Calendar.getInstance()
+        try {
+            if (current.isNotEmpty()) referralDateFormat.parse(current)?.let { cal.time = it }
+        } catch (_: Exception) {
+        }
+        DatePickerDialog(
+            this,
+            { _, y, m, d -> onPicked("%04d-%02d-%02d".format(Locale.US, y, m + 1, d)) },
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH),
+            cal.get(Calendar.DAY_OF_MONTH)
+        ).apply {
+            datePicker.minDate = minReferralDateMillis()
+            datePicker.maxDate = System.currentTimeMillis()
+        }.show()
+    }
+
+    // ------------------------------------------------------------------------------------
     // Compose UI
     // ------------------------------------------------------------------------------------
     @Composable
@@ -168,12 +206,20 @@ class AddReffralFormCompose : AppCompatActivity() {
         var pendingEditBlockId by remember { mutableStateOf(edit?.BlockId) }
 
         // ---- form fields (prefilled in edit mode) ----
+        // Naya referral: default aaj ki date. Edit: purani date (purane records me khali ho sakti hai).
+        var referralDate by rememberSaveable {
+            mutableStateOf(
+                if (edit != null) edit.ReferralDate.orEmpty()
+                else referralDateFormat.format(Date())
+            )
+        }
         var ownerName by rememberSaveable { mutableStateOf(edit?.NameofOwner ?: "") }
         var address by rememberSaveable { mutableStateOf(edit?.Address ?: "") }
         var mobile by rememberSaveable { mutableStateOf(edit?.PrimaryMobileNo ?: "") }
         var versionText by remember { mutableStateOf("") }
 
         // ---- field errors ----
+        var referralDateError by remember { mutableStateOf<String?>(null) }
         var ownerError by remember { mutableStateOf<String?>(null) }
         var addressError by remember { mutableStateOf<String?>(null) }
         var mobileError by remember { mutableStateOf<String?>(null) }
@@ -217,7 +263,7 @@ class AddReffralFormCompose : AppCompatActivity() {
                 selectedBlock = null
             } else {
                 val blocks = repository.getBlocksByDistrict(districtId).map {
-                    SpinnerItem(it.BlockId_pk, it.BlockName.toString())
+                    SpinnerItem(it.BlockId_pk, it.BlockName)
                 }
                 blockItems = blocks
                 val pending = pendingEditBlockId
@@ -231,6 +277,30 @@ class AddReffralFormCompose : AppCompatActivity() {
         // ------------------------------------------------------------------------------
         fun validateForm(): Boolean {
             var isValid = true
+
+            // Referral Date: required + max 7 din peeche tak (save ke samay check)
+            if (referralDate.isEmpty()) {
+                referralDateError = "Please select Referral Date"
+                Toast.makeText(context, "Please select Referral Date", Toast.LENGTH_SHORT).show()
+                isValid = false
+            } else {
+                // Edit me date na badli ho to purani date (7 din se purani ho tab bhi) chalegi
+                val unchanged = edit?.ReferralDate == referralDate
+                val picked = try {
+                    referralDateFormat.parse(referralDate)?.time
+                } catch (e: Exception) {
+                    null
+                }
+                val outOfRange = picked == null ||
+                        picked > System.currentTimeMillis() ||
+                        (!unchanged && picked < minReferralDateMillis())
+                if (outOfRange) {
+                    val msg = "Referral Date aaj se maximum $MAX_BACKDATE_DAYS din purani ho sakti hai"
+                    referralDateError = msg
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    isValid = false
+                } else referralDateError = null
+            }
 
             if (ownerName.trim().isEmpty()) {
                 ownerError = "Please enter Owner Name"
@@ -287,7 +357,8 @@ class AddReffralFormCompose : AppCompatActivity() {
                 Version = getVersionReturn(),
                 uuid = uuid,
                 isExported = 0,
-                ReferralId = 0
+                ReferralId = 0,
+                ReferralDate = referralDate
             )
         }
 
@@ -399,6 +470,19 @@ class AddReffralFormCompose : AppCompatActivity() {
 
             // ---- Form body (margin 10dp) ----
             Column(modifier = Modifier.padding(10.dp)) {
+
+                // NEW: Referral Date (max 7 din peeche tak)
+                DateField(
+                    label = "Referral Date / रेफरल की तारीख *",
+                    value = referralDate,
+                    error = referralDateError,
+                    onClick = {
+                        showReferralDatePicker(referralDate) {
+                            referralDate = it
+                            referralDateError = null
+                        }
+                    }
+                )
 
                 Label(" राज्य / STATE *")
                 SpinnerStyleBox(
@@ -546,6 +630,10 @@ class AddReffralFormCompose : AppCompatActivity() {
             "Unknown Version"
         }.toString()
     }
+
+    private companion object {
+        const val MAX_BACKDATE_DAYS = 7
+    }
 }
 
 // ----------------------------------------------------------------------------------------
@@ -556,6 +644,43 @@ class AddReffralFormCompose : AppCompatActivity() {
 @Composable
 private fun Label(text: String) {
     Text(text, color = LabelBlack, fontSize = 18.sp, modifier = Modifier.padding(5.dp))
+}
+
+/** Read-only date field: tap karne par date picker khulta hai. */
+@Composable
+private fun DateField(
+    label: String,
+    value: String,
+    error: String?,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Release) onClick()
+        }
+    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = { },
+        readOnly = true,
+        label = { Text(label) },
+        isError = error != null,
+        supportingText = { error?.let { Text(it, color = FieldErrorStroke) } },
+        singleLine = true,
+        trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = FieldStroke) },
+        interactionSource = interactionSource,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = FieldStroke,
+            unfocusedBorderColor = FieldStroke.copy(alpha = 0.6f),
+            errorBorderColor = FieldErrorStroke,
+            focusedLabelColor = FieldStroke,
+            cursorColor = FieldStroke
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(5.dp)
+    )
 }
 
 /** TextInputLayout equivalent: purple outlined field, margin 5dp, inline error. */

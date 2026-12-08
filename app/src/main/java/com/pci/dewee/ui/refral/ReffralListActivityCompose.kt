@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
@@ -71,6 +73,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,8 +86,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.lifecycleScope
 import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
@@ -97,6 +104,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private const val AUTH_TOKEN =
+    "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
+
+/* ───────────────────────── Referral View (API) state ───────────────────────── */
+
+private sealed interface ReferralViewState {
+    object Loading : ReferralViewState
+    data class Success(val rows: List<Pair<String, String>>) : ReferralViewState
+    data class Error(val message: String) : ReferralViewState
+}
 
 /* ───────────────────────── Theme ───────────────────────── */
 
@@ -177,6 +198,7 @@ class ReffralListActivityCompose : AppCompatActivity() {
                     onUploadImage = { openImageForm(it) },
                     onEdit = { openEdit(it) },
                     onDelete = { deleteReferral(it) },
+                    onFetchReferralView = { fetchReferralView(it) },
                 )
             }
         }
@@ -255,7 +277,7 @@ class ReffralListActivityCompose : AppCompatActivity() {
 
                 val response = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.uploadReffralData(
-                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",item).execute()
+                        AUTH_TOKEN, item).execute()
                 }
 
                 if (response.isSuccessful) {
@@ -282,6 +304,70 @@ class ReffralListActivityCompose : AppCompatActivity() {
             } finally {
                 isUploading = false
             }
+        }
+    }
+
+    /* ── Referral View: APIServiceToken/ReferralView ── */
+
+    private suspend fun fetchReferralView(item: AddRefferalSaveModel): ReferralViewState {
+        if (item.uuid.isBlank()) return ReferralViewState.Error("Invalid referral")
+        if (!NetworkUtils.isNetworkAvailable(this)) {
+            return ReferralViewState.Error("You don't have internet connection")
+        }
+        return try {
+            val response = withContext(Dispatchers.IO) {
+                RetrofitClient.instance.getReferralView(AUTH_TOKEN, item.uuid).execute()
+            }
+            if (!response.isSuccessful) {
+                return ReferralViewState.Error("Failed to load details (HTTP ${response.code()})")
+            }
+            val root = response.body() ?: return ReferralViewState.Error("Empty response")
+
+            val ok = root.get("success")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: true
+            if (!ok) {
+                val msg = root.get("message")?.takeIf { it.isJsonPrimitive }?.asString
+                return ReferralViewState.Error(msg ?: "No data found")
+            }
+
+            // "Data" object / array ke andar ho sakta hai, warna root hi.
+            val data = root.entrySet()
+                .firstOrNull { it.key.equals("data", ignoreCase = true) }
+                ?.value.firstObject() ?: root
+
+            fun api(vararg keys: String) = data.findValue(*keys)
+            fun yes(v: String?) = v != null && (v.equals("true", true) || v == "1" || v.equals("yes", true))
+
+            // API value pehle, na mile to phone me saved value
+            val state = api("StateName")
+                ?: item.StateId?.let { "ID $it" } ?: "-"
+            val district = api("DistrictName")
+                ?: districtNames[item.DistrictId] ?: "ID ${item.DistrictId}"
+            val block = api("BlockName")
+                ?: blockNames[item.BlockId] ?: "ID ${item.BlockId}"
+            val enterpriseBase = api("TypeofEnterpriseName")
+                ?: enterpriseNames[item.TypeofEnterprise] ?: "ID ${item.TypeofEnterprise}"
+            val enterpriseOther = api("Other_TypeofEnterprise")
+            val enterprise = if (enterpriseOther != null) "$enterpriseBase ($enterpriseOther)" else enterpriseBase
+            val addedStatus = api("IsBeneficiaryProcessed")
+                ?.let { yes(it) } ?: item.IsBeneficiaryProcessed
+
+            ReferralViewState.Success(
+                listOf(
+                    "Referral Date" to formatApiDate(api("ReferralDate") ?: item.ReferralDate),
+                    "State" to state,
+                    "District" to district,
+                    "Block" to block,
+                    "Address" to (api("Address") ?: item.Address).orDash(),
+                    "Name of Owner" to (api("NameofOwner") ?: item.NameofOwner).orDash(),
+                    "Type of Enterprise" to enterprise,
+                    "Primary Mobile Number" to lastFourDigits(api("PrimaryMobileNo") ?: item.PrimaryMobileNo),
+                    "Version" to (api("Version") ?: item.Version).orDash(),
+                    "Added Enterprise Status" to if (addedStatus) "Yes" else "No",
+                )
+            )
+        } catch (e: Exception) {
+            Log.e("REFERRAL_VIEW", "failed", e)
+            ReferralViewState.Error("Error: ${e.message}")
         }
     }
 
@@ -357,6 +443,59 @@ class ReffralListActivityCompose : AppCompatActivity() {
     }
 }
 
+/* ───────────────────────── JSON / format helpers ───────────────────────── */
+
+private fun String?.orDash(): String = this?.trim()?.takeIf { it.isNotEmpty() && it != "null" } ?: "-"
+
+/** Object ho to wahi, array ho to pehla object, warna null. */
+private fun JsonElement?.firstObject(): JsonObject? = when {
+    this == null || isJsonNull -> null
+    isJsonObject -> asJsonObject
+    isJsonArray && asJsonArray.size() > 0 && asJsonArray[0].isJsonObject -> asJsonArray[0].asJsonObject
+    else -> null
+}
+
+private fun normKey(k: String) = k.replace("_", "").lowercase()
+
+/** Keys case-insensitive; nested objects me bhi dhundta hai. Pehli non-null primitive value deta hai. */
+private fun JsonObject.findValue(vararg keys: String): String? {
+    for (wanted in keys) {
+        val w = normKey(wanted)
+        for ((k, v) in entrySet()) {
+            if (normKey(k) == w && v.isJsonPrimitive) {
+                val text = v.asString.trim()
+                if (text.isNotEmpty() && text != "null") return text
+            }
+        }
+    }
+    for ((_, v) in entrySet()) {
+        val child = if (v.isJsonObject) v.asJsonObject else null
+        child?.findValue(*keys)?.let { return it }
+    }
+    return null
+}
+
+/** "/Date(1747333800000)/", "2026-06-12T10:00:00" ya "2026-06-12" -> dd-MMM-yyyy */
+private fun formatApiDate(raw: String?): String {
+    if (raw.isNullOrBlank()) return "-"
+    Regex("/Date\\((-?\\d+)").find(raw)?.groupValues?.get(1)?.toLongOrNull()?.let {
+        return SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(Date(it))
+    }
+    val day = raw.substringBefore("T").trim()
+    return try {
+        val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day)
+        if (parsed != null) SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(parsed) else day
+    } catch (e: Exception) {
+        day
+    }
+}
+
+/** Sirf last 4 digits dikhte hain: ******1234 */
+private fun lastFourDigits(raw: String?): String {
+    val digits = raw.orEmpty().filter { it.isDigit() }
+    return if (digits.length < 4) "-" else "******" + digits.takeLast(4)
+}
+
 /* ───────────────────────── Screen ───────────────────────── */
 
 @Composable
@@ -376,6 +515,7 @@ private fun ReferralListScreen(
     onUploadImage: (AddRefferalSaveModel) -> Unit,
     onEdit: (AddRefferalSaveModel) -> Unit,
     onDelete: (AddRefferalSaveModel) -> Unit,
+    onFetchReferralView: suspend (AddRefferalSaveModel) -> ReferralViewState,
 ) {
     var query by remember { mutableStateOf("") }
     var pendingUpload by remember { mutableStateOf<AddRefferalSaveModel?>(null) }
@@ -472,6 +612,7 @@ private fun ReferralListScreen(
                                 onUploadImage = { onUploadImage(item) },
                                 onEdit = { onEdit(item) },
                                 onDelete = { pendingDelete = item },
+                                onFetchReferralView = onFetchReferralView,
                             )
                         }
                     }
@@ -761,8 +902,10 @@ private fun ReferralCard(
     onUploadImage: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onFetchReferralView: suspend (AddRefferalSaveModel) -> ReferralViewState,
 ) {
     val exported = item.isExported == 1
+    var showDetails by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
@@ -813,6 +956,27 @@ private fun ReferralCard(
                         Icons.Default.DateRange,
                         "Entry date: " + (item.SynDate?.substringBefore("T")?.ifBlank { null } ?: "—"),
                     )
+                }
+            }
+
+            // ── View More (sirf upload hone ke baad) ──
+            // Pending records par bhi chahiye to `if (exported)` hata do.
+            if (exported) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { showDetails = true },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Forest.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = null,
+                        tint = Forest,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("View More", color = Forest, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -878,6 +1042,111 @@ private fun ReferralCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
+            }
+        }
+    }
+
+    if (showDetails) {
+        // popup khulte hi API call; Retry par retryKey badhta hai to dobara call hota hai
+        var retryKey by remember { mutableStateOf(0) }
+        val viewState by produceState<ReferralViewState>(
+            ReferralViewState.Loading, item.uuid, retryKey
+        ) {
+            value = ReferralViewState.Loading
+            value = onFetchReferralView(item)
+        }
+        ReferralDetailsDialog(
+            state = viewState,
+            onRetry = { retryKey++ },
+            onDismiss = { showDetails = false },
+        )
+    }
+}
+
+/* ───────────────────────── View More popup ───────────────────────── */
+
+@Composable
+private fun ReferralDetailsDialog(
+    state: ReferralViewState,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Referral View",
+                        color = Ink,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = InkSoft)
+                    }
+                }
+
+                when (state) {
+                    ReferralViewState.Loading -> Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { CircularProgressIndicator(color = Forest) }
+
+                    is ReferralViewState.Error -> Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(state.message, color = Clay, fontSize = 14.sp)
+                        OutlinedButton(onClick = onRetry) { Text("Retry", color = Forest) }
+                    }
+
+                    is ReferralViewState.Success -> LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 480.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(vertical = 10.dp),
+                    ) {
+                        items(state.rows) { (label, value) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(label, color = InkSoft, fontSize = 11.sp)
+                                Text(
+                                    value,
+                                    color = Ink,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(Color(0xFFE3E9E6))
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text("Close", color = Forest, fontWeight = FontWeight.Bold) }
             }
         }
     }

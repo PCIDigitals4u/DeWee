@@ -1,11 +1,13 @@
 package com.pci.dewee.ui.data.network
 
+import com.google.gson.JsonObject
 import com.pci.dewee.ui.login.AddCallRequest
 import com.pci.dewee.ui.login.AddCallResponse
 import com.pci.dewee.ui.login.ApiResponse
 import com.pci.dewee.ui.login.ImageUploadModel
 import com.pci.dewee.ui.login.ImageUploadModelInstall
 import com.pci.dewee.ui.login.ImageUploadResponse
+import com.pci.dewee.ui.login.LeadViewResponse
 import com.pci.dewee.ui.login.UploadResponse
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.refral.AddReffralResponseObject
@@ -15,8 +17,10 @@ import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
+import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 interface ApiService {
     @FormUrlEncoded
@@ -41,8 +45,10 @@ interface ApiService {
 
     @POST("APIService/JsonPostEnterpiseImage")
 
-    fun uploadEnterpriseImage( @Header("Authorization") authorization:
-                               String,@Body request: ImageUploadModel): Call<ImageUploadResponse>
+    fun uploadEnterpriseImage(
+        @Header("Authorization") authorization:
+        String, @Body request: ImageUploadModel
+    ): Call<ImageUploadResponse>
 
     @POST("APIService/AddNewReferral") // Replace with your actual endpoint
     fun uploadReffralData(
@@ -55,12 +61,25 @@ interface ApiService {
     fun uploadSolarData(@Body addRefferalSaveModel: AddSolarDataSaveRoom): Call<SolarResponseObject>
 
     @POST("APIService/JsonPostInstallationImage")
-    fun JsonPostInstallationImage( @Header("Authorization") authorization:
-                                   String,@Body request: ImageUploadModelInstall): Call<ImageUploadResponse>
+    fun JsonPostInstallationImage(
+        @Header("Authorization") authorization:
+        String, @Body request: ImageUploadModelInstall
+    ): Call<ImageUploadResponse>
 
     @POST("APIServiceToken/PostDataAddCall")
     fun postDataAddCall(
         @Header("Authorization") token: String,
         @Body request: AddCallRequest
     ): Call<AddCallResponse>
+
+    @GET("APIServiceToken/GetEnterpiresLeadView")
+    fun getEnterpriseLeadView(
+        @Header("Authorization") auth: String,
+        @Query("uuid") uuid: String
+    ): Call<LeadViewResponse>
+    @GET("APIServiceToken/ReferralView")
+    fun getReferralView(
+        @Header("Authorization") auth: String,
+        @Query("uuid") uuid: String
+    ): Call<JsonObject>
 }

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -69,6 +71,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.pci.dewee.utill.maskMobileNumber
 import com.pixplicity.easyprefs.library.Prefs
 
@@ -272,6 +277,7 @@ private fun BeneficiaryCard(
     var showUploadConfirm by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
+    var showDetails by remember { mutableStateOf(false) }   // View Details popup (API se data)
 
     // state/district/block/gp + credit/energy/solar status; upload ke baad reload hone par dobara aata hai
     val extras by produceState(
@@ -346,7 +352,7 @@ private fun BeneficiaryCard(
                     ) {
                         Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("More Info", fontSize = 12.sp)
+                        Text("Add More Info", fontSize = 12.sp)
                     }
                 }
             }
@@ -380,19 +386,35 @@ private fun BeneficiaryCard(
                 IconLine(Icons.Default.LocationOn, b.Location.orEmpty())
                 IconLine(Icons.Default.DateRange, "Entry: ${b.CreatedOn.orEmpty()}")
 
-                // QAA role: remarks list button
-                if (isQAA) {
+                // Buttons row: View Details (sabke liye) + Remarks (sirf QAA)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     OutlinedButton(
-                        onClick = {
-                            remarkList = viewModel.getRemarks(b)
-                            showRemarkList = true
-                        },
+                        onClick = { showDetails = true },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
                         modifier = Modifier.height(32.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.List, null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Info, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Remarks (${remarkList.size})", fontSize = 12.sp)
+                        Text("View Details", fontSize = 12.sp)
+                    }
+
+                    // QAA role: remarks list button
+                    if (isQAA) {
+                        OutlinedButton(
+                            onClick = {
+                                remarkList = viewModel.getRemarks(b)
+                                showRemarkList = true
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.List, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Remarks (${remarkList.size})", fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -553,6 +575,98 @@ private fun BeneficiaryCard(
         }
     }
 
+    // ── View Details popup: khulte hi API call (Loading / Error+Retry / Data) ──
+    if (showDetails) {
+        var retryKey by remember { mutableStateOf(0) }
+        val detailState by produceState<DetailState>(DetailState.Loading, b.uuid, retryKey) {
+            value = DetailState.Loading
+            value = viewModel.fetchLeadView(b.uuid)
+        }
+
+        Dialog(
+            onDismissRequest = { showDetails = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Beneficiary Details",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Ink,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { showDetails = false }) {
+                            Icon(Icons.Default.Close, contentDescription = "Close")
+                        }
+                    }
+                    Separator()
+
+                    when (val s = detailState) {
+                        DetailState.Loading -> Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator() }
+
+                        is DetailState.Error -> Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(s.message, color = Red, fontSize = 14.sp)
+                            OutlinedButton(onClick = { retryKey++ }) { Text("Retry") }
+                        }
+
+                        is DetailState.Success -> LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 480.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(vertical = 10.dp)
+                        ) {
+                            // Enterprise photo (sabse upar)
+                            item {
+                                LeadPhoto(url = s.photoUrl, viewModel = viewModel)
+                            }
+                            items(s.rows) { (label, value) ->
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(label, fontSize = 11.sp, color = Muted)
+                                    Text(
+                                        value,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Ink
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Separator()
+                                }
+                            }
+                        }
+                    }
+
+                    TextButton(
+                        onClick = { showDetails = false },
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text("Close") }
+                }
+            }
+        }
+    }
+
     if (showUploadConfirm) {
         AlertDialog(
             onDismissRequest = { /* cancelable = false */ },
@@ -688,6 +802,37 @@ private fun Pill(
             Spacer(Modifier.width(4.dp))
         }
         Text(text = text, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** URL se enterprise photo dikhata hai: loading / fail / image. */
+@Composable
+private fun LeadPhoto(url: String?, viewModel: TblBeneficiaryViewModel) {
+    if (url == null) return
+    var failed by remember(url) { mutableStateOf(false) }
+    val bitmap by produceState<android.graphics.Bitmap?>(null, url) {
+        value = viewModel.loadPhoto(url)
+        if (value == null) failed = true
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(GreyBg),
+        contentAlignment = Alignment.Center
+    ) {
+        val bmp = bitmap
+        when {
+            bmp != null -> Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = "Enterprise photo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(200.dp)
+            )
+            failed -> Text("Photo not available", color = Muted, fontSize = 13.sp)
+            else -> CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+        }
     }
 }
 

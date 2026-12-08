@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputFilter
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
@@ -45,14 +46,25 @@ import org.json.JSONObject
 class CreditProfileAddActivity : AppCompatActivity() {
     private lateinit var repository: Repository
     private lateinit var appDatabase: AppDatabase
-    private lateinit var binding: LayoutCreditProfileBinding // Re
+    private lateinit var binding: LayoutCreditProfileBinding
+
     val solarSolutionList = listOf(
         "--select--",
         "Pay full cash / online transfer",
         "Get a loan",
-        "Pay full cash / online transfer or Get a loan",
         "Exchange",
         "Other"
+    )
+
+    /**
+     * Server ko jaane wale SolarSolution ids PURANE hi rakhe gaye hain (option hatne se
+     * spinner position badal gayi hai, isliye id ab position se nahi, label se jaati hai).
+     */
+    private val solarSolutionIds = mapOf(
+        "Pay full cash / online transfer" to 1,
+        "Get a loan" to 2,
+        "Exchange" to 4,
+        "Other" to 5
     )
 
     val shgLoanStatus = listOf(
@@ -71,12 +83,6 @@ class CreditProfileAddActivity : AppCompatActivity() {
         "Other"
     )
 
-    val durationTypes = listOf(
-        "--select--",
-        "Months",
-        "Weeks"
-    )
-
     val loanSources = listOf(
         "--select--",
         "Bank",
@@ -92,9 +98,22 @@ class CreditProfileAddActivity : AppCompatActivity() {
     val loanSourceOptions =
         listOf("Select", "Bank", "Microfinance", "Family", "Friend", "Local lender", "Other")
 
+    var uuid = ""
+    var shgLoanShoucenoShg = ""
+
+    private companion object {
+        const val MAX_UNPAID_AMOUNT = 1_000_000L      // ₹10,00,000
+        const val MAX_INITIATION_BACK_YEARS = 2       // initiation date max 2 saal peeche
+        const val CASH_MODE = "Pay full cash / online transfer"
+        const val LOAN_MODE = "Get a loan"
+        const val EXCHANGE_MODE = "Exchange"
+        const val SHG_SOURCE = "SHG"
+        const val DATE_FORMAT = "yyyy-MM-dd"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = LayoutCreditProfileBinding.inflate(layoutInflater) // Replace with actual
+        binding = LayoutCreditProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -125,6 +144,17 @@ class CreditProfileAddActivity : AppCompatActivity() {
         shgId = intent.getStringExtra("shgId") as String
         setupSpinners()
 
+        // Unpaid amount: max 7 digit aur value <= ₹10,00,000
+        binding.editUnpaidAmount.filters = arrayOf(
+            InputFilter.LengthFilter(7),
+            maxValueFilter(MAX_UNPAID_AMOUNT, "Unpaid amount cannot exceed ₹10,00,000")
+        )
+        // Rate of interest: 0-100, max 2 decimal
+        binding.editRateOfInterest.filters = arrayOf(
+            InputFilter.LengthFilter(6),
+            rateOfInterestFilter()
+        )
+
         if (shgId == "1") {
             binding.textIsMember.text = "Member of SHG : Yes"
             binding.textIsMember.setTextColor(ContextCompat.getColor(this, R.color.green))
@@ -133,8 +163,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
         } else {
             binding.textIsMember.text = "Member of SHG : No"
             binding.textIsMember.setTextColor(ContextCompat.getColor(this, R.color.red_logout))
-            binding.mainLayoutFull.visibility = View.GONE
-            binding.layoutLoanSection.visibility = View.VISIBLE
+            binding.mainLayoutFull.visibility = View.VISIBLE
+            binding.layoutLoanSection.visibility = View.GONE
         }
 
 
@@ -151,6 +181,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         }
 
         var previousPosition = -1
+        var previousLabel = ""
 
         binding.spinnerPurchaseMode.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
@@ -165,7 +196,23 @@ class CreditProfileAddActivity : AppCompatActivity() {
                         "isupdate=$isupdate, position=$position, previous=$previousPosition"
                     )
 
-                    if (isupdate) {
+                    val label = parent.getItemAtPosition(position).toString()
+
+                    // Get a loan <-> Other ke beech switch par form reset nahi hoga
+                    val loanLike = setOf(LOAN_MODE, "Other")
+                    val switchingBetweenLoanModes = previousLabel in loanLike && label in loanLike
+
+                    // Credit profile ke 4 fields har mode me hain: mode badalne par bane rahenge
+                    val keepCredit = previousLabel.isNotEmpty() &&
+                            previousLabel != "--select--" && label != "--select--"
+                    val savedIncome = binding.editEstimatedIncome.text.toString()
+                    val savedSanctionAmount = binding.editSanctionAmount.text.toString()
+                    val savedSanctionDate = binding.editSanctionDate.text.toString()
+                    val savedRate = binding.editRateOfInterest.text.toString()
+
+                    if (switchingBetweenLoanModes) {
+                        previousPosition = position
+                    } else if (isupdate) {
                         if (previousPosition != -1 && previousPosition != position) {
                             // Second time selection changed during update → reset the form
                             resetFormExceptFirstSpinner()
@@ -176,27 +223,35 @@ class CreditProfileAddActivity : AppCompatActivity() {
                         // Normal flow (new record), reset form right away on any selection
                         resetFormExceptFirstSpinner()
                     }
+                    previousLabel = label
+                    if (keepCredit) {
+                        binding.editEstimatedIncome.setText(savedIncome)
+                        binding.editSanctionAmount.setText(savedSanctionAmount)
+                        binding.editSanctionDate.setText(savedSanctionDate)
+                        binding.editRateOfInterest.setText(savedRate)
+                    }
+                    // Credit profile: Cash, Get a loan, Exchange, Other — sab me dikhega
+                    binding.creditProfileSection.visibility =
+                        if (label == "--select--") View.GONE else View.VISIBLE
                     updateLoanAmountDisbursedVisibility()
-                    when (position) {
-                        1, 4 -> {
-                            hideLoanRelatedQuestions()
-                            binding.otherPurchaseInputLayoutt.visibility = View.GONE
-                            binding.editOtherPurchaseModee.setText("")
-                        }
 
-                        2, 3 -> {
+                    // Position nahi, label se decide hota hai (option hatne se positions badal gayi hain)
+                    when (parent.getItemAtPosition(position).toString()) {
+                        LOAN_MODE -> {
                             showLoanRelatedQuestions()
                             binding.otherPurchaseInputLayoutt.visibility = View.GONE
                             binding.editOtherPurchaseModee.setText("")
                         }
 
-                        5 -> {
+                        "Other" -> {
                             binding.otherPurchaseInputLayoutt.visibility = View.VISIBLE
                             showLoanRelatedQuestions()
                         }
 
-                        else -> {
+                        else -> {   // --select--, Pay full cash, Exchange
                             hideLoanRelatedQuestions()
+                            binding.otherPurchaseInputLayoutt.visibility = View.GONE
+                            binding.editOtherPurchaseModee.setText("")
                         }
                     }
                 }
@@ -219,7 +274,14 @@ class CreditProfileAddActivity : AppCompatActivity() {
                     } else {
                         binding.loanSourceOtherInputLayout.visibility = View.GONE
                         binding.editLoanSourceOther.setText("")
+                    }
 
+                    // 4 SHG sawal sirf tab dikhte hain jab loan source = SHG; warna skip + clear
+                    if (selectedItem == SHG_SOURCE) {
+                        binding.shgOnlyQuestions.visibility = View.VISIBLE
+                    } else {
+                        binding.shgOnlyQuestions.visibility = View.GONE
+                        clearShgOnlyAnswers()
                     }
                 }
 
@@ -294,11 +356,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                             shgLoanShoucenoShg = ""
                         } else {
                             val selectedItem = stateList[position - 1]
-
-                            // You can now use selectedItem
                             Log.d("Spinner", "Selected loan source: $selectedItem")
-
-                            // Optional: store in your form object
                             shgLoanShoucenoShg = selectedItem.LoanSource_Id.toString()
                         }
                     }
@@ -336,48 +394,34 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
+
+        // Loan Process Initiation Date: aaj se max 2 saal peeche tak
         binding.editLoanInitiationDate.setOnClickListener {
-            val calendar = Calendar.getInstance()
-            val year = calendar.get(Calendar.YEAR)
-            val month = calendar.get(Calendar.MONTH)
-            val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-            val datePicker = DatePickerDialog(this, { _, y, m, d ->
-                val selectedCal = Calendar.getInstance().apply {
-                    set(Calendar.YEAR, y)
-                    set(Calendar.MONTH, m)
-                    set(Calendar.DAY_OF_MONTH, d)
-                }
-
-                val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                val formattedDate = dateFormat.format(selectedCal.time)
-
-                binding.editLoanInitiationDate.setText(formattedDate)
-            }, year, month, day)
-            datePicker.datePicker.maxDate = System.currentTimeMillis()
-            datePicker.show()
+            showDatePicker(binding.editLoanInitiationDate, minMillis = initiationMinMillis())
         }
+
+        // Loan Sanction Date: future nahi. Naya sanction date disbursement se bada ho to disbursement clear
+        binding.editSanctionDate.setOnClickListener {
+            showDatePicker(binding.editSanctionDate) {
+                val sanction = parseDate(binding.editSanctionDate.text.toString())
+                val disb = parseDate(binding.editDisbursementDate.text.toString())
+                if (sanction != null && disb != null && disb.before(sanction)) {
+                    binding.editDisbursementDate.setText("")
+                    showToast("Disbursement date cleared. It cannot be earlier than the sanction date.")
+                }
+            }
+        }
+
+        // Loan Disbursement Date: Sanction Date se pehle ki date allowed nahi
         binding.editDisbursementDate.setOnClickListener {
-            val calendar = Calendar.getInstance()
-            val year = calendar.get(Calendar.YEAR)
-            val month = calendar.get(Calendar.MONTH)
-            val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-            val datePicker = DatePickerDialog(this, { _, y, m, d ->
-                val selectedCal = Calendar.getInstance().apply {
-                    set(Calendar.YEAR, y)
-                    set(Calendar.MONTH, m)
-                    set(Calendar.DAY_OF_MONTH, d)
-                }
-
-                val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                val formattedDate = dateFormat.format(selectedCal.time)
-
-                binding.editDisbursementDate.setText(formattedDate)
-            }, year, month, day)
-            datePicker.datePicker.maxDate = System.currentTimeMillis()
-            datePicker.show()
+            val sanction = parseDate(binding.editSanctionDate.text.toString())
+            if (sanction == null) {
+                showToast("Please select Loan Sanction Date first.")
+            } else {
+                showDatePicker(binding.editDisbursementDate, minMillis = sanction.time)
+            }
         }
+
         binding.saveButton.setOnClickListener {
             if (validateForm()) {
                 saveFormData()
@@ -389,369 +433,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                     .setTitle("Confirm Upload")
                     .setMessage("Once uploaded, you won't be able to change the information. Do you want to proceed?")
                     .setPositiveButton("Yes") { _, _ ->
-                        // Save to DB on background thread
-
-                        // existing code to insert + upload data
-                        if (shgId == "1") {
-                            if (binding.spinnerPurchaseMode.selectedItem.toString() == "Pay full cash / online transfer"
-                                || binding.spinnerPurchaseMode.selectedItem.toString() == "Pay full cash / online transfer or Get a loan"
-                            ) {
-                                val beneficiaryId =
-                                    beneficiaryuuid  // Replace with actual beneficiary ID
-                                val recordDateTime =
-                                    SimpleDateFormat(
-                                        "yyyy-MM-dd HH:mm:ss",
-                                        Locale.getDefault()
-                                    ).format(
-                                        Date()
-                                    )
-                                val form = CreditProfileEntity(
-                                    uuid = uuid,
-                                    purchaseMode = binding.spinnerPurchaseMode.selectedItem.toString(),
-                                    purchaseModeOther = null,
-                                    loanSource = null,
-                                    loanSourceOther = null,
-                                    activeLoan = "",
-                                    unpaidAmount = "",
-                                    attendMeetings = "",
-                                    previousSHGLoan = "",
-                                    loanPurpose = "",
-                                    shgActiveLoan = "", // You can map selected radio or spinner
-                                    shgLoanSource = "",
-                                    needSupport = "",
-                                    document = "",
-                                    loanAmount = "",
-                                    initiationDate = "",
-                                    disbursementDate = "",
-                                    loanOutcome = "",
-                                    applicationRejectedReason = "",
-                                    rejectionReasonOther = "",
-                                    emiDuration = "",
-                                    emiAmount = "",
-                                    beneficiaryId = beneficiaryId,
-                                    isExported = 0,
-                                    recordDateTime = recordDateTime,
-                                    AreYouAMemberofSHG = shgId,
-                                    DidYouTakeAnyLoanForSolarInstallation = "",
-                                    FromWhereDidYouTakeTheLoan = "",
-                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString()
-                                        .trim()
-                                )
-
-
-                                // Save to DB on background thread
-                                lifecycleScope.launch {
-                                    repository.insertLoanForm(form)
-                                    val uploadJson = prepareUploadJson(form)
-
-                                    if (uploadJson == null) {
-                                        Toast.makeText(
-                                            this@CreditProfileAddActivity,
-                                            "Nothing to upload. Please fill at least one field.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@launch
-                                    }
-
-                                    Log.d("UploadJSON", uploadJson.toString())
-
-                                    if (NetworkUtils.isNetworkAvailable(this@CreditProfileAddActivity)) {
-                                        try {
-                                            DialogUtilNew.displayProgress(
-                                                this@CreditProfileAddActivity,
-                                                "Please wait, Data is uploading..."
-                                            )
-
-                                            val response =
-                                                repository.uploadCreditProfileData(uploadJson)
-
-                                            if (response.data != null && response.data.success) {
-                                                withContext(Dispatchers.IO) {
-                                                    repository.updateIsExportedCreditProfile(
-                                                        form.uuid,
-                                                        1
-                                                    )
-                                                }
-                                                DialogUtilNew.stopProgressDisplayNew(
-                                                    this@CreditProfileAddActivity,
-                                                    ""
-                                                )
-                                                toast(response.data.message.toString())
-                                                finish()
-                                            } else {
-                                                toast(response.data?.message ?: "Upload failed.")
-                                                DialogUtilNew.stopProgressDisplay()
-                                            }
-
-                                        } catch (e: ApiException) {
-                                            toast(e.message ?: "API Error")
-                                            DialogUtilNew.stopProgressDisplay()
-                                        } catch (e: NoInternetException) {
-                                            toast(e.message ?: "No internet")
-                                            DialogUtilNew.stopProgressDisplay()
-                                        } catch (e: Exception) {
-                                            toast("Error in calling upload data")
-                                            DialogUtilNew.stopProgressDisplay()
-                                        }
-                                    } else {
-                                        Toast.makeText(
-                                            this@CreditProfileAddActivity,
-                                            "You don't have internet connection, data saved locally. Please upload later from list.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            } else {
-                                val beneficiaryId =
-                                    beneficiaryuuid  // Replace with actual beneficiary ID
-                                val recordDateTime =
-                                    SimpleDateFormat(
-                                        "yyyy-MM-dd HH:mm:ss",
-                                        Locale.getDefault()
-                                    ).format(
-                                        Date()
-                                    )
-                                if (binding.checkboxPan.isChecked) {
-                                    selectedDocs.add("PAN Card")
-                                }
-                                if (binding.checkboxAadhaar.isChecked) {
-                                    selectedDocs.add("Aadhaar Card")
-                                }
-                                if (binding.checkboxBankAccount.isChecked) {
-                                    selectedDocs.add("Bank Account")
-                                }
-                                val documentList = selectedDocs.joinToString(separator = ",")
-                                val shgLoanSource = if (binding.spinnerSHGLoanSource.isVisible) {
-                                    binding.spinnerSHGLoanSource.selectedItem?.toString()?.trim()
-                                        ?: ""
-                                } else {
-                                    ""
-                                }
-                                val rejectedReason = if (binding.spinnerRejectedReason.isVisible) {
-                                    binding.spinnerRejectedReason.selectedItem?.toString()?.trim()
-                                        ?: ""
-                                } else {
-                                    ""
-                                }
-                                shgActiveLoan =
-                                    when (binding.radioSHGActiveLoan.checkedRadioButtonId) {
-                                        R.id.shgLoanYes -> "Yes"
-                                        R.id.shgLoanNo -> "No"
-                                        R.id.shgLoanCantSay -> "Can't Say"
-                                        else -> ""
-                                    }
-                                loanOutcome = when (binding.radioLoanOutcome.checkedRadioButtonId) {
-                                    R.id.loanApproved -> "Approved"
-                                    R.id.loanRejected -> "Rejected"
-                                    else -> ""
-                                }
-                                val form = CreditProfileEntity(
-                                    uuid = uuid,
-                                    purchaseMode = binding.spinnerPurchaseMode.selectedItem.toString(),
-                                    purchaseModeOther = binding.editOtherPurchaseModee.text.toString(),
-                                    loanSource = binding.spinnerLoanSource.selectedItem?.toString(),
-                                    loanSourceOther = binding.editLoanSourceOther.text.toString(),
-                                    activeLoan = if (binding.radioSHGActiveLoan.checkedRadioButtonId == R.id.shgLoanYes) "Yes" else "No",
-                                    unpaidAmount = binding.editUnpaidAmount.text.toString(),
-                                    attendMeetings = if (binding.radioAttendMeetings.checkedRadioButtonId == R.id.attendYes) "Yes" else "No",
-                                    previousSHGLoan = if (binding.radioPreviousLoan.checkedRadioButtonId == R.id.prevLoanYes) "Yes" else "No",
-                                    loanPurpose = binding.editLoanPurpose.text.toString(),
-                                    shgActiveLoan = shgActiveLoan, // You can map selected radio or spinner
-                                    shgLoanSource = shgLoanSource,
-                                    needSupport = if (binding.radioNeedSupport.checkedRadioButtonId == R.id.needSupportYes) "Yes" else "No",
-                                    document = documentList,
-                                    loanAmount = binding.editLoanAmount.text.toString(),
-                                    initiationDate = binding.editLoanInitiationDate.text.toString(),
-                                    disbursementDate = binding.editDisbursementDate.text.toString(),
-                                    loanOutcome = loanOutcome,
-                                    applicationRejectedReason = rejectedReason,
-                                    rejectionReasonOther = binding.editOtherRejectedReason.text.toString(),
-                                    emiDuration = binding.dropEmiDuration.selectedItem?.toString(),
-                                    emiAmount = binding.editEmiAmount.text.toString(),
-                                    beneficiaryId = beneficiaryId,
-                                    isExported = 0,
-                                    recordDateTime = recordDateTime,
-                                    AreYouAMemberofSHG = shgId,
-                                    DidYouTakeAnyLoanForSolarInstallation = "",
-                                    FromWhereDidYouTakeTheLoan = "",
-                                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString()
-                                        .trim()
-                                )
-
-
-                                // Save to DB on background thread
-                                lifecycleScope.launch {
-                                    repository.insertLoanForm(form)
-                                    val uploadJson = prepareUploadJson(form)
-
-                                    if (uploadJson == null) {
-                                        Toast.makeText(
-                                            this@CreditProfileAddActivity,
-                                            "Nothing to upload. Please fill at least one field.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@launch
-                                    }
-
-                                    Log.d("UploadJSON", uploadJson.toString())
-
-                                    if (NetworkUtils.isNetworkAvailable(this@CreditProfileAddActivity)) {
-                                        try {
-                                            DialogUtilNew.displayProgress(
-                                                this@CreditProfileAddActivity,
-                                                "Please wait, Data is uploading..."
-                                            )
-
-                                            val response =
-                                                repository.uploadCreditProfileData(uploadJson)
-
-                                            if (response.data != null && response.data.success) {
-                                                withContext(Dispatchers.IO) {
-                                                    repository.updateIsExportedCreditProfile(
-                                                        form.uuid,
-                                                        1
-                                                    )
-                                                }
-                                                DialogUtilNew.stopProgressDisplayNew(
-                                                    this@CreditProfileAddActivity,
-                                                    ""
-                                                )
-                                                toast(response.data.message.toString())
-                                                finish()
-                                            } else {
-                                                toast(response.data?.message ?: "Upload failed.")
-                                                DialogUtilNew.stopProgressDisplay()
-                                            }
-
-                                        } catch (e: ApiException) {
-                                            toast(e.message ?: "API Error")
-                                            DialogUtilNew.stopProgressDisplay()
-                                        } catch (e: NoInternetException) {
-                                            toast(e.message ?: "No internet")
-                                            DialogUtilNew.stopProgressDisplay()
-                                        } catch (e: Exception) {
-                                            toast("Error in calling upload data")
-                                            DialogUtilNew.stopProgressDisplay()
-                                        }
-                                    } else {
-                                        Toast.makeText(
-                                            this@CreditProfileAddActivity,
-                                            "You don't have internet connection, data saved locally. Please upload later from list.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            }
-                        } else {
-
-                            val beneficiaryId =
-                                beneficiaryuuid  // Replace with actual beneficiary ID
-                            val recordDateTime =
-                                SimpleDateFormat(
-                                    "yyyy-MM-dd HH:mm:ss",
-                                    Locale.getDefault()
-                                ).format(
-                                    Date()
-                                )
-                            val form = CreditProfileEntity(
-                                uuid = uuid,
-                                purchaseMode = "",
-                                purchaseModeOther = null,
-                                loanSource = null,
-                                loanSourceOther = null,
-                                activeLoan = "",
-                                unpaidAmount = "",
-                                attendMeetings = "",
-                                previousSHGLoan = "",
-                                loanPurpose = "",
-                                shgActiveLoan = "", // You can map selected radio or spinner
-                                shgLoanSource = "",
-                                needSupport = "",
-                                document = "",
-                                loanAmount = "",
-                                initiationDate = "",
-                                disbursementDate = "",
-                                loanOutcome = "",
-                                applicationRejectedReason = "",
-                                rejectionReasonOther = "",
-                                emiDuration = "",
-                                emiAmount = "",
-                                beneficiaryId = beneficiaryId,
-                                isExported = 0,
-                                recordDateTime = recordDateTime,
-                                AreYouAMemberofSHG = if (shgId == "1") "Yes" else "No",
-                                DidYouTakeAnyLoanForSolarInstallation = if (binding.radioLoanTaken.checkedRadioButtonId == R.id.radioLoanYes) "Yes" else "No",
-                                FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg,
-                                LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString()
-                                    .trim()
-                            )
-
-
-                            // Save to DB on background thread
-                            lifecycleScope.launch {
-                                repository.insertLoanForm(form)
-                                val uploadJson = prepareUploadJson(form)
-
-                                if (uploadJson == null) {
-                                    Toast.makeText(
-                                        this@CreditProfileAddActivity,
-                                        "Nothing to upload. Please fill at least one field.",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    return@launch
-                                }
-
-                                Log.d("UploadJSON", uploadJson.toString())
-
-                                if (NetworkUtils.isNetworkAvailable(this@CreditProfileAddActivity)) {
-                                    try {
-                                        DialogUtilNew.displayProgress(
-                                            this@CreditProfileAddActivity,
-                                            "Please wait, Data is uploading..."
-                                        )
-
-                                        val response =
-                                            repository.uploadCreditProfileData(uploadJson)
-
-                                        if (response.data != null && response.data.success) {
-                                            withContext(Dispatchers.IO) {
-                                                repository.updateIsExportedCreditProfile(
-                                                    form.uuid,
-                                                    1
-                                                )
-                                            }
-                                            DialogUtilNew.stopProgressDisplayNew(
-                                                this@CreditProfileAddActivity,
-                                                ""
-                                            )
-                                            toast(response.data.message.toString())
-                                            finish()
-                                        } else {
-                                            toast(response.data?.message ?: "Upload failed.")
-                                            DialogUtilNew.stopProgressDisplay()
-                                        }
-
-                                    } catch (e: ApiException) {
-                                        toast(e.message ?: "API Error")
-                                        DialogUtilNew.stopProgressDisplay()
-                                    } catch (e: NoInternetException) {
-                                        toast(e.message ?: "No internet")
-                                        DialogUtilNew.stopProgressDisplay()
-                                    } catch (e: Exception) {
-                                        toast("Error in calling upload data")
-                                        DialogUtilNew.stopProgressDisplay()
-                                    }
-                                } else {
-                                    Toast.makeText(
-                                        this@CreditProfileAddActivity,
-                                        "You don't have internet connection, data saved locally. Please upload later from list.",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            }
-                        }
-
-
+                        uploadForm(buildForm())
                     }
                     .setNegativeButton("Cancel") { dialog, _ ->
                         dialog.dismiss() // explicitly dismiss on cancel
@@ -761,8 +443,6 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 confirmationDialog.setCancelable(false) // disable back button
                 confirmationDialog.setCanceledOnTouchOutside(false) // disable outside touch
                 confirmationDialog.show()
-
-
             }
         }
         binding.editEmiAmount.addTextChangedListener(object : TextWatcher {
@@ -782,16 +462,103 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // Helpers
+    // ─────────────────────────────────────────────────────────────
+
+    private fun purchaseModeLabel(): String =
+        binding.spinnerPurchaseMode.selectedItem?.toString()?.trim().orEmpty()
+
+    private fun isShgLoanSource(): Boolean =
+        binding.spinnerLoanSource.selectedItem?.toString()?.trim() == SHG_SOURCE
+
+    private fun parseDate(text: String): Date? = try {
+        if (text.isBlank()) null
+        else SimpleDateFormat(DATE_FORMAT, Locale.getDefault()).apply { isLenient = false }.parse(text.trim())
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Aaj se 2 saal pehle ki date (din ki shuruaat) */
+    private fun initiationMinMillis(): Long = Calendar.getInstance().apply {
+        add(Calendar.YEAR, -MAX_INITIATION_BACK_YEARS)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    /** max date hamesha aaj; min date optional */
+    private fun showDatePicker(target: EditText, minMillis: Long? = null, onPicked: (() -> Unit)? = null) {
+        val calendar = Calendar.getInstance()
+        val datePicker = DatePickerDialog(this, { _, y, m, d ->
+            val selectedCal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, y)
+                set(Calendar.MONTH, m)
+                set(Calendar.DAY_OF_MONTH, d)
+            }
+            target.setText(SimpleDateFormat(DATE_FORMAT, Locale.getDefault()).format(selectedCal.time))
+            onPicked?.invoke()
+        }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH))
+        datePicker.datePicker.maxDate = System.currentTimeMillis()
+        if (minMillis != null) datePicker.datePicker.minDate = minMillis
+        datePicker.show()
+    }
+
+    /** Typing ke dauran value `max` se upar jaane hi nahi deta. */
+    private fun maxValueFilter(max: Long, message: String) =
+        InputFilter { source, start, end, dest, dstart, dend ->
+            val newText = dest.toString().substring(0, dstart) +
+                    source.subSequence(start, end) +
+                    dest.toString().substring(dend)
+            val value = newText.toLongOrNull()
+            if (newText.isEmpty() || (value != null && value <= max)) {
+                null
+            } else {
+                showToast(message)
+                ""
+            }
+        }
+
+    /** Rate of interest: 0 se 100, decimal ke baad max 2 digit */
+    private fun rateOfInterestFilter() =
+        InputFilter { source, start, end, dest, dstart, dend ->
+            val newText = dest.toString().substring(0, dstart) +
+                    source.subSequence(start, end) +
+                    dest.toString().substring(dend)
+            when {
+                newText.isEmpty() -> null
+                !Regex("^\\d{1,3}(\\.\\d{0,2})?$").matches(newText) -> ""
+                (newText.toDoubleOrNull() ?: 0.0) > 100.0 -> {
+                    showToast("Rate of interest cannot exceed 100%")
+                    ""
+                }
+                else -> null
+            }
+        }
+
+    /** SHG source se hatne par 4 SHG sawalon ke jawab saaf karo (skip ho jaate hain) */
+    private fun clearShgOnlyAnswers() {
+        binding.radioAttendMeetings.clearCheck()
+        binding.radioPreviousLoan.clearCheck()
+        binding.editLoanPurpose.setText("")
+        binding.layoutLoanPurpose.visibility = View.GONE
+        binding.radioSHGActiveLoan.clearCheck()
+        binding.textLoanSource.visibility = View.GONE
+        binding.spinnerSHGLoanSource.visibility = View.GONE
+        binding.spinnerSHGLoanSource.setSelection(0)
+        binding.radioNeedSupport.clearCheck()
+    }
+
     // Common function to decide visibility
     fun updateLoanAmountDisbursedVisibility() {
         val shouldShow = if (shgId != "1") {
             // SHG == 0 case
-            binding.radioLoanTaken.checkedRadioButtonId == binding.radioLoanYes.id
+//            binding.radioLoanTaken.checkedRadioButtonId == binding.radioLoanYes.id
+            purchaseModeLabel() == LOAN_MODE
         } else {
             // SHG == 1 case
-            val selected = binding.spinnerPurchaseMode.selectedItem?.toString()
-            selected == "Get a loan" ||
-                    selected == "Pay full cash / online transfer or Get a loan"
+            purchaseModeLabel() == LOAN_MODE
         }
 
         binding.loanAmountDisbursedInputLayout.visibility =
@@ -808,21 +575,11 @@ class CreditProfileAddActivity : AppCompatActivity() {
         }
     }
 
-    var uuid = ""
-    val selectedDocs = mutableListOf<String>()
-    var shgActiveLoan = ""
-    var shgLoanShoucenoShg = ""
-    var loanOutcome = ""
     private fun setupSpinners() {
-        // Sample data for spinners
-
-
-        // Assign data to spinners
         setSpinnerAdapter(binding.spinnerPurchaseMode, solarSolutionList)
         setSpinnerAdapter(binding.spinnerLoanSource, loanSources)
         setSpinnerAdapter(binding.spinnerSHGLoanSource, shgLoanStatus)
         setSpinnerAdapter(binding.spinnerRejectedReason, rejectedReasons)
-        setSpinnerAdapter(binding.dropEmiDuration, durationTypes)
     }
 
     private fun setSpinnerAdapter(spinner: Spinner, items: List<String>) {
@@ -831,66 +588,77 @@ class CreditProfileAddActivity : AppCompatActivity() {
         spinner.adapter = adapter
     }
 
-    private fun validateForm(): Boolean {
-        if (shgId == "1") {
-            val purchaseMode = binding.spinnerPurchaseMode.selectedItem?.toString()?.trim()
-            if (purchaseMode == "--select--" || purchaseMode.isNullOrEmpty()) {
-                showToast("Please select how you plan to buy the solar solution.")
+    // ─────────────────────────────────────────────────────────────
+    // Validation (SHG aur non-SHG dono me saare sawal mandatory)
+    // ─────────────────────────────────────────────────────────────
+
+    private fun validateForm(): Boolean =
+//        if (shgId == "1") validateShgMemberForm() else validateNonMemberForm()
+        if (shgId == "1") validateShgMemberForm() else validateShgMemberForm()
+
+    private fun validateShgMemberForm(): Boolean {
+        val purchaseMode = purchaseModeLabel()
+        if (purchaseMode == "--select--" || purchaseMode.isEmpty()) {
+            showToast("Please select how you plan to buy the solar solution.")
+            return false
+        }
+        if (purchaseMode == "Other" && binding.editOtherPurchaseModee.text.toString().trim().isEmpty()) {
+            showToast("Please specify how you plan to buy the solar solution.")
+            return false
+        }
+
+        // Cash / Exchange: loan sawal nahi hote, lekin credit profile ke 4 fields mandatory
+        if (purchaseMode == CASH_MODE || purchaseMode == EXCHANGE_MODE) {
+            return validateCreditProfileFields()
+        }
+
+        // B: Loan source
+        val loanSource = binding.spinnerLoanSource.selectedItem?.toString()?.trim()
+        if (loanSource == "--select--" || loanSource.isNullOrEmpty()) {
+            showToast("Please select where you'll get the loan from.")
+            return false
+        }
+        if (loanSource.equals("Other", ignoreCase = true)) {
+            if (binding.editLoanSourceOther.text.toString().trim().isEmpty()) {
+                showToast("Please specify the other loan source.")
                 return false
             }
+        }
 
-            // If mode is 1 or 4, skip all following validations
-            if (purchaseMode == "Pay full cash / online transfer" || purchaseMode == "Exchange") {
-                return true
-            }
-
-            // B: Loan source only if mode is 2 or 3
-            val loanSource = binding.spinnerLoanSource.selectedItem?.toString()?.trim()
-            if (loanSource == "--select--" || loanSource.isNullOrEmpty()) {
-                showToast("Please select where you'll get the loan from.")
+        // C: Active loan Yes/No
+        if (binding.radioActiveLoan.checkedRadioButtonId == -1) {
+            showToast("Please select if you have any active loan.")
+            return false
+        }
+        if (binding.activeLoanYes.isChecked) {
+            val unpaid = binding.editUnpaidAmount.text.toString().trim()
+            if (unpaid.isEmpty()) {
+                showToast("Please enter the unpaid loan amount.")
                 return false
             }
-            if (loanSource.equals("Other", ignoreCase = true)) {
-                val otherSource = binding.editLoanSourceOther.text.toString().trim()
-                if (otherSource.isEmpty()) {
-                    showToast("Please specify the other loan source.")
-                    return false
-                }
-            }
-
-            // C: Active loan Yes/No
-            if (binding.radioActiveLoan.checkedRadioButtonId == -1) {
-                showToast("Please select if you have any active loan.")
+            val unpaidValue = unpaid.toLongOrNull()
+            if (unpaidValue == null || unpaidValue > MAX_UNPAID_AMOUNT) {
+                showToast("Unpaid amount cannot exceed ₹10,00,000.")
                 return false
             }
-            if (binding.activeLoanYes.isChecked) {
-                val unpaid = binding.editUnpaidAmount.text.toString().trim()
-                if (unpaid.isEmpty()) {
-                    showToast("Please enter the unpaid loan amount.")
-                    return false
-                }
-            }
+        }
 
-            // D: Attend SHG Meetings
+        // D–G: SHG-only sawal — sirf jab loan source = SHG
+        if (loanSource == SHG_SOURCE) {
             if (binding.radioAttendMeetings.checkedRadioButtonId == -1) {
                 showToast("Please select if you attend SHG meetings.")
                 return false
             }
-
-            // E: Previous SHG loan
             if (binding.radioPreviousLoan.checkedRadioButtonId == -1) {
                 showToast("Please select if you've taken a loan from SHG before.")
                 return false
             }
-            if (binding.prevLoanYes.isChecked) {
-                val purpose = binding.editLoanPurpose.text.toString().trim()
-                if (purpose.isEmpty()) {
-                    showToast("Please enter the purpose of the previous loan.")
-                    return false
-                }
+            if (binding.prevLoanYes.isChecked &&
+                binding.editLoanPurpose.text.toString().trim().isEmpty()
+            ) {
+                showToast("Please enter the purpose of the previous loan.")
+                return false
             }
-
-            // F: SHG active loan
             if (binding.radioSHGActiveLoan.checkedRadioButtonId == -1) {
                 showToast("Please specify if your SHG has any active loan.")
                 return false
@@ -902,311 +670,206 @@ class CreditProfileAddActivity : AppCompatActivity() {
                     return false
                 }
             }
-
-            // G: Need support for SHG loan
             if (binding.radioNeedSupport.checkedRadioButtonId == -1) {
                 showToast("Please select if you need support with SHG loan process.")
                 return false
             }
-
-            // H: Checklist – PAN, Aadhaar, Bank Account
-            if (!binding.checkboxPan.isChecked && !binding.checkboxAadhaar.isChecked && !binding.checkboxBankAccount.isChecked) {
-                showToast("Please select at least one document from the checklist.")
-                return false
-            }
-
-            // I: Loan amount
-            if (binding.editLoanAmount.text.toString().trim().isEmpty()) {
-                showToast("Please enter loan amount required.")
-                return false
-            } else if (binding.editLoanAmount.text.toString().trim().length < 4) {
-                showToast("Loan amount must be at least 4 digits.")
-                return false
-            }
-
-            // J: Initiation Date
-            if (binding.editLoanInitiationDate.text.toString().trim().isEmpty()) {
-                showToast("Please enter loan initiation date.")
-                return false
-            }
-
-            // K/K1: Either disbursement or rejection
-            val isKFilled = binding.editDisbursementDate.text.toString().trim().isNotEmpty()
-            val isK1Filled =
-                binding.spinnerRejectedReason.selectedItem?.toString()?.trim()
-                    ?.isNotEmpty() == true &&
-                        binding.spinnerRejectedReason.selectedItem?.toString() != "--select--"
-
-            if (!isKFilled && !isK1Filled) {
-                showToast("Please either fill loan disbursement date or rejection reason.")
-                return false
-            }
-
-            if (isK1Filled && binding.spinnerRejectedReason.selectedItem?.toString()
-                    ?.contains("Other", true) == true
-            ) {
-                val otherReason = binding.editOtherRejectedReason.text.toString().trim()
-                if (otherReason.isEmpty()) {
-                    showToast("Please specify the rejection reason.")
-                    return false
-                }
-            }
-
-            // L: EMI Duration if K filled
-            if (isKFilled) {
-                if (binding.dropEmiDuration.selectedItem?.toString().isNullOrBlank() ||
-                    binding.dropEmiDuration.selectedItem.toString() == "--select--"
-                ) {
-                    showToast("Please select EMI duration.")
-                    return false
-                }
-
-                // M: EMI Amount if L filled
-
-
-            }
-            if (binding.editEmiAmount.text.toString().trim().isEmpty()) {
-                showToast("Please enter EMI amount.")
-                return false
-            }
-            val emiAmount = binding.editEmiAmount.text.toString().toIntOrNull() ?: 0
-            val loanAmount = binding.editLoanAmount.text.toString().toIntOrNull() ?: 0
-
-            if (emiAmount > loanAmount) {
-                showToast("EMI can't be more than total loan amount")
-                return false
-            }
-            if (binding.editLoanAmountDisbursed.text.toString().trim().isEmpty()) {
-                Toast.makeText(
-                    this,
-                    "Please enter the loan amount disbursed",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return false
-            } else if (binding.editLoanAmountDisbursed.text.toString().trim().length < 4) {
-                Toast.makeText(
-                    this,
-                    "Loan amount must be at least 4 digits",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return false
-            } else if (binding.editLoanAmountDisbursed.text.toString().trim().length > 10) {
-                Toast.makeText(
-                    this,
-                    "Loan amount cannot exceed 10 digits",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return false
-            }
-            return true
-        } else {
-            val selectedLoanTakenId = binding.radioLoanTaken.checkedRadioButtonId
-
-            if (selectedLoanTakenId == -1) {
-                Toast.makeText(
-                    this,
-                    "Please select whether you took a loan for solar installation",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return false
-            }
-
-            val selectedLoanTakenText =
-                findViewById<RadioButton>(selectedLoanTakenId).text.toString()
-
-            if (selectedLoanTakenText == "Yes") {
-                if (binding.spinnerLoanSourceNoShg.selectedItemPosition == 0) {
-                    Toast.makeText(this, "Please select a loan source", Toast.LENGTH_SHORT).show()
-                    return false
-                } else if (binding.editLoanAmountDisbursed.text.toString().trim().isEmpty()) {
-                    Toast.makeText(
-                        this,
-                        "Please enter the loan amount disbursed",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return false
-                } else if (binding.editLoanAmountDisbursed.text.toString().trim().length < 4) {
-                    Toast.makeText(
-                        this,
-                        "Loan amount must be at least 4 digits",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return false
-                } else if (binding.editLoanAmountDisbursed.text.toString().trim().length > 10) {
-                    Toast.makeText(
-                        this,
-                        "Loan amount cannot exceed 10 digits",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return false
-                }
-            }
-
-            return true
         }
+
+        // H: Checklist – PAN, Aadhaar, Bank Account (teeno mandatory)
+        if (!binding.checkboxPan.isChecked ||
+            !binding.checkboxAadhaar.isChecked ||
+            !binding.checkboxBankAccount.isChecked
+        ) {
+            showToast("Please select PAN Card, Aadhaar Card and Bank Account.")
+            return false
+        }
+
+        // I: Loan amount
+        val loanAmountText = binding.editLoanAmount.text.toString().trim()
+        if (loanAmountText.isEmpty()) {
+            showToast("Please enter loan amount required.")
+            return false
+        } else if (loanAmountText.length < 4) {
+            showToast("Loan amount must be at least 4 digits.")
+            return false
+        }
+
+        // J: Initiation Date (max 2 saal peeche, future nahi)
+        val initiationText = binding.editLoanInitiationDate.text.toString().trim()
+        if (initiationText.isEmpty()) {
+            showToast("Please enter loan initiation date.")
+            return false
+        }
+        val initiation = parseDate(initiationText)
+        if (initiation == null ||
+            initiation.time < initiationMinMillis() ||
+            initiation.time > System.currentTimeMillis()
+        ) {
+            showToast("Loan initiation date can be at most 2 years back from today.")
+            return false
+        }
+
+        // Credit Profile: Income, Sanction amount, Sanction date, Rate of interest
+        if (!validateCreditProfileFields()) return false
+        val sanctionDate = parseDate(binding.editSanctionDate.text.toString()) ?: return false
+
+        // K / K1: Loan outcome (mandatory)
+        val outcomeId = binding.radioLoanOutcome.checkedRadioButtonId
+        val approved = outcomeId == R.id.loanApproved
+        val rejected = outcomeId == R.id.loanRejected
+        if (!approved && !rejected) {
+            showToast("Please select loan outcome (Approved / Rejected).")
+            return false
+        }
+        if (approved) {
+            val disbursement = parseDate(binding.editDisbursementDate.text.toString())
+            if (disbursement == null) {
+                showToast("Please enter loan disbursement date.")
+                return false
+            }
+            if (disbursement.before(sanctionDate)) {
+                showToast("Loan disbursement date cannot be earlier than loan sanction date.")
+                return false
+            }
+        }
+        if (rejected) {
+            val reason = binding.spinnerRejectedReason.selectedItem?.toString()?.trim()
+            if (reason.isNullOrEmpty() || reason == "--select--") {
+                showToast("Please select the rejection reason.")
+                return false
+            }
+            if (reason.contains("Other", true) &&
+                binding.editOtherRejectedReason.text.toString().trim().isEmpty()
+            ) {
+                showToast("Please specify the rejection reason.")
+                return false
+            }
+        }
+
+        // L: EMI duration (months, 1-999)
+        val monthsText = binding.editEmiDurationMonths.text.toString().trim()
+        if (monthsText.isEmpty()) {
+            showToast("Please enter EMI duration (in months).")
+            return false
+        }
+        val months = monthsText.toIntOrNull() ?: 0
+        if (months < 1 || monthsText.length > 3) {
+            showToast("EMI duration must be between 1 and 999 months.")
+            return false
+        }
+
+        // M: EMI Amount
+        if (binding.editEmiAmount.text.toString().trim().isEmpty()) {
+            showToast("Please enter EMI amount.")
+            return false
+        }
+        val emiAmount = binding.editEmiAmount.text.toString().toIntOrNull() ?: 0
+        val loanAmount = loanAmountText.toIntOrNull() ?: 0
+        if (emiAmount > loanAmount) {
+            showToast("EMI can't be more than total loan amount")
+            return false
+        }
+
+        // N: Loan amount disbursed (sirf jab ye field screen par dikh rahi ho)
+        if (binding.loanAmountDisbursedInputLayout.isVisible) {
+            if (!validateDisbursedAmount()) return false
+        }
+        return true
     }
 
+    /** Credit profile (sab purchase modes me mandatory): income, sanction amount, sanction date, rate */
+    private fun validateCreditProfileFields(): Boolean {
+        val income = binding.editEstimatedIncome.text.toString().trim().toLongOrNull()
+        if (income == null || income <= 0) {
+            showToast("Please enter estimated monthly income.")
+            return false
+        }
+        val sanctionAmountText = binding.editSanctionAmount.text.toString().trim()
+        if (sanctionAmountText.isEmpty()) {
+            showToast("Please enter loan sanction amount.")
+            return false
+        } else if (sanctionAmountText.length < 4) {
+            showToast("Loan sanction amount must be at least 4 digits.")
+            return false
+        }
+        if (parseDate(binding.editSanctionDate.text.toString()) == null) {
+            showToast("Please select loan sanction date.")
+            return false
+        }
+        val rate = binding.editRateOfInterest.text.toString().trim().toDoubleOrNull()
+        if (rate == null || rate <= 0.0 || rate > 100.0) {
+            showToast("Please enter a valid rate of interest (0 - 100).")
+            return false
+        }
+        return true
+    }
+
+    private fun validateNonMemberForm(): Boolean {
+        val selectedLoanTakenId = binding.radioLoanTaken.checkedRadioButtonId
+
+        if (selectedLoanTakenId == -1) {
+            showToast("Please select whether you took a loan for solar installation")
+            return false
+        }
+
+        if (selectedLoanTakenId == R.id.radioLoanYes) {
+            if (binding.spinnerLoanSourceNoShg.selectedItemPosition == 0) {
+                showToast("Please select a loan source")
+                return false
+            }
+            if (!validateDisbursedAmount()) return false
+        }
+        return true
+    }
+
+    private fun validateDisbursedAmount(): Boolean {
+        val text = binding.editLoanAmountDisbursed.text.toString().trim()
+        return when {
+            text.isEmpty() -> {
+                showToast("Please enter the loan amount disbursed")
+                false
+            }
+            text.length < 4 -> {
+                showToast("Loan amount must be at least 4 digits")
+                false
+            }
+            text.length > 10 -> {
+                showToast("Loan amount cannot exceed 10 digits")
+                false
+            }
+            else -> true
+        }
+    }
 
     private fun showToast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    // Loan wale sawal 2 hisso me hain (beech me Credit Profile section hai jo hamesha dikhta hai)
     private fun showLoanRelatedQuestions() {
-        binding.hidunhide.visibility = View.VISIBLE
-
-        // Add other fields as needed
+        binding.hidunhideTop.visibility = View.VISIBLE
+        binding.hidunhideBottom.visibility = View.VISIBLE
     }
 
     private fun hideLoanRelatedQuestions() {
-        binding.hidunhide.visibility = View.GONE
-
+        binding.hidunhideTop.visibility = View.GONE
+        binding.hidunhideBottom.visibility = View.GONE
     }
 
-    private fun saveFormData() {
-        if (shgId == "1") {
-            if (binding.spinnerPurchaseMode.selectedItem.toString() == "Pay full cash / online transfer"
-                || binding.spinnerPurchaseMode.selectedItem.toString() == "Pay full cash / online transfer or Get a loan"
-            ) {
-                val beneficiaryId = beneficiaryuuid  // Replace with actual beneficiary ID
-                val recordDateTime =
-                    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(
-                        Date()
-                    )
-                val form = CreditProfileEntity(
-                    uuid = uuid,
-                    purchaseMode = binding.spinnerPurchaseMode.selectedItem.toString(),
-                    purchaseModeOther = null,
-                    loanSource = null,
-                    loanSourceOther = null,
-                    activeLoan = "",
-                    unpaidAmount = "",
-                    attendMeetings = "",
-                    previousSHGLoan = "",
-                    loanPurpose = "",
-                    shgActiveLoan = "", // You can map selected radio or spinner
-                    shgLoanSource = "",
-                    needSupport = "",
-                    document = "",
-                    loanAmount = "",
-                    initiationDate = "",
-                    disbursementDate = "",
-                    loanOutcome = "",
-                    applicationRejectedReason = "",
-                    rejectionReasonOther = "",
-                    emiDuration = "",
-                    emiAmount = "",
-                    beneficiaryId = beneficiaryId,
-                    isExported = 0,
-                    recordDateTime = recordDateTime,
-                    AreYouAMemberofSHG = shgId,
-                    DidYouTakeAnyLoanForSolarInstallation = "",
-                    FromWhereDidYouTakeTheLoan = "",
-                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
-                )
+    // ─────────────────────────────────────────────────────────────
+    // Build form (save aur upload dono yahi use karte hain)
+    // ─────────────────────────────────────────────────────────────
 
+    private fun buildForm(): CreditProfileEntity {
+        val beneficiaryId = beneficiaryuuid
+        val recordDateTime =
+            SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+        val disbursedAmount = binding.editLoanAmountDisbursed.text.toString().trim()
 
-                // Save to DB on background thread
-                lifecycleScope.launch {
-                    repository.insertLoanForm(form)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            this@CreditProfileAddActivity,
-                            "Form saved locally",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        finish() // or navigate
-                    }
-                }
-            } else {
-                val beneficiaryId = beneficiaryuuid  // Replace with actual beneficiary ID
-                val recordDateTime =
-                    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(
-                        Date()
-                    )
-                if (binding.checkboxPan.isChecked) {
-                    selectedDocs.add("PAN Card")
-                }
-                if (binding.checkboxAadhaar.isChecked) {
-                    selectedDocs.add("Aadhaar Card")
-                }
-                if (binding.checkboxBankAccount.isChecked) {
-                    selectedDocs.add("Bank Account")
-                }
-                val documentList = selectedDocs.joinToString(separator = ",")
-                val shgLoanSource = if (binding.spinnerSHGLoanSource.isVisible) {
-                    binding.spinnerSHGLoanSource.selectedItem?.toString()?.trim() ?: ""
-                } else {
-                    ""
-                }
-                val rejectedReason = if (binding.spinnerRejectedReason.isVisible) {
-                    binding.spinnerRejectedReason.selectedItem?.toString()?.trim() ?: ""
-                } else {
-                    ""
-                }
-                shgActiveLoan = when (binding.radioSHGActiveLoan.checkedRadioButtonId) {
-                    R.id.shgLoanYes -> "Yes"
-                    R.id.shgLoanNo -> "No"
-                    R.id.shgLoanCantSay -> "Can't Say"
-                    else -> ""
-                }
-                loanOutcome = when (binding.radioLoanOutcome.checkedRadioButtonId) {
-                    R.id.loanApproved -> "Approved"
-                    R.id.loanRejected -> "Rejected"
-                    else -> ""
-                }
-                val form = CreditProfileEntity(
-                    uuid = uuid,
-                    purchaseMode = binding.spinnerPurchaseMode.selectedItem.toString(),
-                    purchaseModeOther = binding.editOtherPurchaseModee.text.toString(),
-                    loanSource = binding.spinnerLoanSource.selectedItem?.toString(),
-                    loanSourceOther = binding.editLoanSourceOther.text.toString(),
-                    activeLoan = if (binding.radioSHGActiveLoan.checkedRadioButtonId == R.id.shgLoanYes) "Yes" else "No",
-                    unpaidAmount = binding.editUnpaidAmount.text.toString(),
-                    attendMeetings = if (binding.radioAttendMeetings.checkedRadioButtonId == R.id.attendYes) "Yes" else "No",
-                    previousSHGLoan = if (binding.radioPreviousLoan.checkedRadioButtonId == R.id.prevLoanYes) "Yes" else "No",
-                    loanPurpose = binding.editLoanPurpose.text.toString(),
-                    shgActiveLoan = shgActiveLoan, // You can map selected radio or spinner
-                    shgLoanSource = shgLoanSource,
-                    needSupport = if (binding.radioNeedSupport.checkedRadioButtonId == R.id.needSupportYes) "Yes" else "No",
-                    document = documentList,
-                    loanAmount = binding.editLoanAmount.text.toString(),
-                    initiationDate = binding.editLoanInitiationDate.text.toString(),
-                    disbursementDate = binding.editDisbursementDate.text.toString(),
-                    loanOutcome = loanOutcome,
-                    applicationRejectedReason = rejectedReason,
-                    rejectionReasonOther = binding.editOtherRejectedReason.text.toString(),
-                    emiDuration = binding.dropEmiDuration.selectedItem?.toString(),
-                    emiAmount = binding.editEmiAmount.text.toString(),
-                    beneficiaryId = beneficiaryId,
-                    isExported = 0,
-                    recordDateTime = recordDateTime,
-                    AreYouAMemberofSHG = shgId,
-                    DidYouTakeAnyLoanForSolarInstallation = "",
-                    FromWhereDidYouTakeTheLoan = "",
-                    LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
-                )
-
-
-                // Save to DB on background thread
-                lifecycleScope.launch {
-                    repository.insertLoanForm(form)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            this@CreditProfileAddActivity,
-                            "Form saved locally",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        finish() // or navigate
-                    }
-                }
-            }
-        } else {
-            val beneficiaryId = beneficiaryuuid  // Replace with actual beneficiary ID
-            val recordDateTime =
-                SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(
-                    Date()
-                )
-            val form = CreditProfileEntity(
+        // ── SHG member nahi ──
+     /*   if (shgId != "1") {
+            return CreditProfileEntity(
                 uuid = uuid,
                 purchaseMode = "",
                 purchaseModeOther = null,
@@ -1217,7 +880,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 attendMeetings = "",
                 previousSHGLoan = "",
                 loanPurpose = "",
-                shgActiveLoan = "", // You can map selected radio or spinner
+                shgActiveLoan = "",
                 shgLoanSource = "",
                 needSupport = "",
                 document = "",
@@ -1232,40 +895,223 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 beneficiaryId = beneficiaryId,
                 isExported = 0,
                 recordDateTime = recordDateTime,
-                AreYouAMemberofSHG = if (shgId == "1") "Yes" else "No",
+                AreYouAMemberofSHG = "No",
                 DidYouTakeAnyLoanForSolarInstallation = if (binding.radioLoanTaken.checkedRadioButtonId == R.id.radioLoanYes) "Yes" else "No",
                 FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg,
-                LoanAmountDisbursed = binding.editLoanAmountDisbursed.text.toString().trim()
+                LoanAmountDisbursed = disbursedAmount,
+                estimatedMonthlyIncome = "",
+                loanSanctionAmount = "",
+                loanSanctionDate = "",
+                rateOfInterest = ""
             )
+        }*/
 
+        val mode = purchaseModeLabel()
 
-            // Save to DB on background thread
-            lifecycleScope.launch {
-                repository.insertLoanForm(form)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(
-                        this@CreditProfileAddActivity,
-                        "Form saved locally",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    finish() // or navigate
-                }
+        // ── SHG member, Cash ya Exchange: loan ke sawal nahi ──
+        if (mode == CASH_MODE || mode == EXCHANGE_MODE) {
+            return CreditProfileEntity(
+                uuid = uuid,
+                purchaseMode = mode,
+                purchaseModeOther = null,
+                loanSource = null,
+                loanSourceOther = null,
+                activeLoan = "",
+                unpaidAmount = "",
+                attendMeetings = "",
+                previousSHGLoan = "",
+                loanPurpose = "",
+                shgActiveLoan = "",
+                shgLoanSource = "",
+                needSupport = "",
+                document = "",
+                loanAmount = "",
+                initiationDate = "",
+                disbursementDate = "",
+                loanOutcome = "",
+                applicationRejectedReason = "",
+                rejectionReasonOther = "",
+                emiDuration = "",
+                emiAmount = "",
+                beneficiaryId = beneficiaryId,
+                isExported = 0,
+                recordDateTime = recordDateTime,
+                AreYouAMemberofSHG = shgId,
+                DidYouTakeAnyLoanForSolarInstallation = "",
+                FromWhereDidYouTakeTheLoan = "",
+                LoanAmountDisbursed = disbursedAmount,
+                estimatedMonthlyIncome = binding.editEstimatedIncome.text.toString().trim(),
+                loanSanctionAmount = binding.editSanctionAmount.text.toString().trim(),
+                loanSanctionDate = binding.editSanctionDate.text.toString().trim(),
+                rateOfInterest = binding.editRateOfInterest.text.toString().trim()
+            )
+        }
+
+        // ── SHG member, Get a loan / Other ──
+        val docs = mutableListOf<String>()
+        if (binding.checkboxPan.isChecked) docs.add("PAN Card")
+        if (binding.checkboxAadhaar.isChecked) docs.add("Aadhaar Card")
+        if (binding.checkboxBankAccount.isChecked) docs.add("Bank Account")
+
+        // 4 SHG sawal: loan source SHG na ho to khaali (skip)
+        val shg = isShgLoanSource()
+        val shgLoanSource = if (shg && binding.spinnerSHGLoanSource.isVisible) {
+            binding.spinnerSHGLoanSource.selectedItem?.toString()?.trim() ?: ""
+        } else ""
+        val rejectedReason = if (binding.spinnerRejectedReason.isVisible) {
+            binding.spinnerRejectedReason.selectedItem?.toString()?.trim() ?: ""
+        } else ""
+        val shgActiveLoanText = if (!shg) "" else when (binding.radioSHGActiveLoan.checkedRadioButtonId) {
+            R.id.shgLoanYes -> "Yes"
+            R.id.shgLoanNo -> "No"
+            R.id.shgLoanCantSay -> "Can't Say"
+            else -> ""
+        }
+        val loanOutcomeText = when (binding.radioLoanOutcome.checkedRadioButtonId) {
+            R.id.loanApproved -> "Approved"
+            R.id.loanRejected -> "Rejected"
+            else -> ""
+        }
+
+        return CreditProfileEntity(
+            uuid = uuid,
+            purchaseMode = mode,
+            purchaseModeOther = binding.editOtherPurchaseModee.text.toString(),
+            loanSource = binding.spinnerLoanSource.selectedItem?.toString(),
+            loanSourceOther = binding.editLoanSourceOther.text.toString(),
+            activeLoan = if (binding.radioActiveLoan.checkedRadioButtonId == R.id.activeLoanYes) "Yes" else "No",
+            unpaidAmount = binding.editUnpaidAmount.text.toString(),
+            attendMeetings = if (!shg) "" else if (binding.radioAttendMeetings.checkedRadioButtonId == R.id.attendYes) "Yes" else "No",
+            previousSHGLoan = if (!shg) "" else if (binding.radioPreviousLoan.checkedRadioButtonId == R.id.prevLoanYes) "Yes" else "No",
+            loanPurpose = if (shg) binding.editLoanPurpose.text.toString() else "",
+            shgActiveLoan = shgActiveLoanText,
+            shgLoanSource = shgLoanSource,
+            needSupport = if (!shg) "" else if (binding.radioNeedSupport.checkedRadioButtonId == R.id.needSupportYes) "Yes" else "No",
+            document = docs.joinToString(separator = ","),
+            loanAmount = binding.editLoanAmount.text.toString(),
+            initiationDate = binding.editLoanInitiationDate.text.toString(),
+            disbursementDate = binding.editDisbursementDate.text.toString(),
+            loanOutcome = loanOutcomeText,
+            applicationRejectedReason = rejectedReason,
+            rejectionReasonOther = binding.editOtherRejectedReason.text.toString(),
+            emiDuration = binding.editEmiDurationMonths.text.toString().trim(),   // number of months
+            emiAmount = binding.editEmiAmount.text.toString(),
+            beneficiaryId = beneficiaryId,
+            isExported = 0,
+            recordDateTime = recordDateTime,
+            AreYouAMemberofSHG = shgId,
+            DidYouTakeAnyLoanForSolarInstallation = "",
+            FromWhereDidYouTakeTheLoan = "",
+            LoanAmountDisbursed = disbursedAmount,
+            estimatedMonthlyIncome = binding.editEstimatedIncome.text.toString().trim(),
+            loanSanctionAmount = binding.editSanctionAmount.text.toString().trim(),
+            loanSanctionDate = binding.editSanctionDate.text.toString().trim(),
+            rateOfInterest = binding.editRateOfInterest.text.toString().trim()
+        )
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Save (draft) / Upload
+    // ─────────────────────────────────────────────────────────────
+
+    private fun saveFormData() {
+        val form = buildForm()
+        lifecycleScope.launch {
+            repository.insertLoanForm(form)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    this@CreditProfileAddActivity,
+                    "Form saved locally",
+                    Toast.LENGTH_SHORT
+                ).show()
+                finish() // or navigate
             }
         }
     }
 
+    private fun uploadForm(form: CreditProfileEntity) {
+        lifecycleScope.launch {
+            repository.insertLoanForm(form)
+            val uploadJson = prepareUploadJson(form)
+
+            if (uploadJson == null) {
+                Toast.makeText(
+                    this@CreditProfileAddActivity,
+                    "Nothing to upload. Please fill at least one field.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+
+            Log.d("UploadJSON", uploadJson.toString())
+
+            if (NetworkUtils.isNetworkAvailable(this@CreditProfileAddActivity)) {
+                try {
+                    DialogUtilNew.displayProgress(
+                        this@CreditProfileAddActivity,
+                        "Please wait, Data is uploading..."
+                    )
+
+                    val response = repository.uploadCreditProfileData(uploadJson)
+
+                    if (response.data != null && response.data.success) {
+                        withContext(Dispatchers.IO) {
+                            repository.updateIsExportedCreditProfile(form.uuid, 1)
+                        }
+                        DialogUtilNew.stopProgressDisplayNew(
+                            this@CreditProfileAddActivity,
+                            ""
+                        )
+                        toast(response.data.message.toString())
+                        finish()
+                    } else {
+                        toast(response.data?.message ?: "Upload failed.")
+                        DialogUtilNew.stopProgressDisplay()
+                    }
+
+                } catch (e: ApiException) {
+                    toast(e.message ?: "API Error")
+                    DialogUtilNew.stopProgressDisplay()
+                } catch (e: NoInternetException) {
+                    toast(e.message ?: "No internet")
+                    DialogUtilNew.stopProgressDisplay()
+                } catch (e: Exception) {
+                    toast("Error in calling upload data")
+                    DialogUtilNew.stopProgressDisplay()
+                }
+            } else {
+                Toast.makeText(
+                    this@CreditProfileAddActivity,
+                    "You don't have internet connection, data saved locally. Please upload later from list.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Populate (saved draft wapas dikhana)
+    // ─────────────────────────────────────────────────────────────
+
     private fun populateFormFields(form: CreditProfileEntity) {
         uuid = form.uuid
         if (shgId == "1") {
+            // Purane draft me hata hua option ("...or Get a loan") ho to spinner "--select--" par rahega
             setSpinnerSelection(binding.spinnerPurchaseMode, form.purchaseMode)
-            if (binding.spinnerPurchaseMode.selectedItem.toString() == "Pay full cash / online transfer"
-                || binding.spinnerPurchaseMode.selectedItem.toString() == "Pay full cash / online transfer or Get a loan"
-            ) {
 
-            } else {
+            // Credit profile ke 4 fields har mode me populate hote hain
+            binding.editEstimatedIncome.setText(form.estimatedMonthlyIncome)
+            binding.editSanctionAmount.setText(form.loanSanctionAmount)
+            binding.editSanctionDate.setText(form.loanSanctionDate)
+            binding.editRateOfInterest.setText(form.rateOfInterest)
+
+            if (form.purchaseMode != CASH_MODE && form.purchaseMode != EXCHANGE_MODE) {
+                // Loan source set karne par listener SHG sawalon ko dikha/chhupa deta hai
                 setSpinnerSelection(binding.spinnerLoanSource, form.loanSource)
-                setSpinnerSelection(binding.dropEmiDuration, form.emiDuration)
                 setSpinnerSelection(binding.spinnerRejectedReason, form.applicationRejectedReason)
+
+                // EMI duration ab sirf number (months). Purane records me "Months"/"Weeks" text tha -> ignore
+                binding.editEmiDurationMonths.setText(form.emiDuration?.filter { it.isDigit() }.orEmpty())
 
                 binding.editLoanSourceOther.setText(form.loanSourceOther.toString())
                 binding.editOtherPurchaseModee.setText(form.purchaseModeOther)
@@ -1277,40 +1123,47 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 binding.editOtherRejectedReason.setText(form.rejectionReasonOther)
                 binding.editEmiAmount.setText(form.emiAmount)
                 binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
-
                 binding.radioActiveLoan.check(
                     if (form.activeLoan == "Yes") R.id.activeLoanYes else R.id.activeLoanNo
                 )
-                binding.radioAttendMeetings.check(
-                    if (form.attendMeetings == "Yes") R.id.attendYes else R.id.attendNo
-                )
 
-                binding.radioPreviousLoan.check(
-                    if (form.previousSHGLoan == "Yes") R.id.prevLoanYes else R.id.prevLoanNo
-                )
-
-                binding.radioNeedSupport.check(
-                    if (form.needSupport == "Yes") R.id.needSupportYes else R.id.needSupportNo
-                )
-                binding.radioLoanOutcome.check(
-                    if (form.loanOutcome == "Approved") R.id.loanApproved else R.id.loanRejected
-                )
-
+                // SHG-only sawal: khaali ho (non-SHG source) to unchecked rakho
+                when (form.attendMeetings) {
+                    "Yes" -> binding.radioAttendMeetings.check(R.id.attendYes)
+                    "No" -> binding.radioAttendMeetings.check(R.id.attendNo)
+                    else -> binding.radioAttendMeetings.clearCheck()
+                }
+                when (form.previousSHGLoan) {
+                    "Yes" -> binding.radioPreviousLoan.check(R.id.prevLoanYes)
+                    "No" -> binding.radioPreviousLoan.check(R.id.prevLoanNo)
+                    else -> binding.radioPreviousLoan.clearCheck()
+                }
+                when (form.needSupport) {
+                    "Yes" -> binding.radioNeedSupport.check(R.id.needSupportYes)
+                    "No" -> binding.radioNeedSupport.check(R.id.needSupportNo)
+                    else -> binding.radioNeedSupport.clearCheck()
+                }
                 when (form.shgActiveLoan) {
                     "Yes" -> binding.radioSHGActiveLoan.check(R.id.shgLoanYes)
                     "No" -> binding.radioSHGActiveLoan.check(R.id.shgLoanNo)
                     "Can't Say" -> binding.radioSHGActiveLoan.check(R.id.shgLoanCantSay)
-                    else -> binding.radioSHGActiveLoan.check(R.id.shgLoanCantSay) // handles empty/null/invalid
+                    else -> binding.radioSHGActiveLoan.clearCheck()
                 }
                 setSpinnerSelection(binding.spinnerSHGLoanSource, form.shgLoanSource)
-                val documentString = form.document  // e.g. "PAN Card,Aadhaar Card"
-                val documentsList = documentString.split(",").map { it.trim() }
+
+                when (form.loanOutcome) {
+                    "Approved" -> binding.radioLoanOutcome.check(R.id.loanApproved)
+                    "Rejected" -> binding.radioLoanOutcome.check(R.id.loanRejected)
+                    else -> binding.radioLoanOutcome.clearCheck()
+                }
+
+                val documentsList = form.document.split(",").map { it.trim() }
                 binding.checkboxPan.isChecked = documentsList.contains("PAN Card")
                 binding.checkboxAadhaar.isChecked = documentsList.contains("Aadhaar Card")
                 binding.checkboxBankAccount.isChecked = documentsList.contains("Bank Account")
             }
         } else {
-            binding.radioLoanTaken.check(
+            /*binding.radioLoanTaken.check(
                 if (form.DidYouTakeAnyLoanForSolarInstallation == "Yes") R.id.radioLoanYes else R.id.radioLoanNo
             )
             binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
@@ -1318,19 +1171,82 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 setSpinnerSelectionById(
                     binding.spinnerLoanSourceNoShg,
                     form.FromWhereDidYouTakeTheLoan.toInt()
-                )
-//                binding.spinnerLoanSourceNoShg.setSelection(form.FromWhereDidYouTakeTheLoan.toInt())
+                )*/
 
+            setSpinnerSelection(binding.spinnerPurchaseMode, form.purchaseMode)
+
+            // Credit profile ke 4 fields har mode me populate hote hain
+            binding.editEstimatedIncome.setText(form.estimatedMonthlyIncome)
+            binding.editSanctionAmount.setText(form.loanSanctionAmount)
+            binding.editSanctionDate.setText(form.loanSanctionDate)
+            binding.editRateOfInterest.setText(form.rateOfInterest)
+
+            if (form.purchaseMode != CASH_MODE && form.purchaseMode != EXCHANGE_MODE) {
+                // Loan source set karne par listener SHG sawalon ko dikha/chhupa deta hai
+                setSpinnerSelection(binding.spinnerLoanSource, form.loanSource)
+                setSpinnerSelection(binding.spinnerRejectedReason, form.applicationRejectedReason)
+
+                // EMI duration ab sirf number (months). Purane records me "Months"/"Weeks" text tha -> ignore
+                binding.editEmiDurationMonths.setText(form.emiDuration?.filter { it.isDigit() }.orEmpty())
+
+                binding.editLoanSourceOther.setText(form.loanSourceOther.toString())
+                binding.editOtherPurchaseModee.setText(form.purchaseModeOther)
+                binding.editUnpaidAmount.setText(form.unpaidAmount)
+                binding.editLoanPurpose.setText(form.loanPurpose)
+                binding.editLoanAmount.setText(form.loanAmount)
+                binding.editLoanInitiationDate.setText(form.initiationDate)
+                binding.editDisbursementDate.setText(form.disbursementDate)
+                binding.editOtherRejectedReason.setText(form.rejectionReasonOther)
+                binding.editEmiAmount.setText(form.emiAmount)
+                binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
+                binding.radioActiveLoan.check(
+                    if (form.activeLoan == "Yes") R.id.activeLoanYes else R.id.activeLoanNo
+                )
+
+                // SHG-only sawal: khaali ho (non-SHG source) to unchecked rakho
+                when (form.attendMeetings) {
+                    "Yes" -> binding.radioAttendMeetings.check(R.id.attendYes)
+                    "No" -> binding.radioAttendMeetings.check(R.id.attendNo)
+                    else -> binding.radioAttendMeetings.clearCheck()
+                }
+                when (form.previousSHGLoan) {
+                    "Yes" -> binding.radioPreviousLoan.check(R.id.prevLoanYes)
+                    "No" -> binding.radioPreviousLoan.check(R.id.prevLoanNo)
+                    else -> binding.radioPreviousLoan.clearCheck()
+                }
+                when (form.needSupport) {
+                    "Yes" -> binding.radioNeedSupport.check(R.id.needSupportYes)
+                    "No" -> binding.radioNeedSupport.check(R.id.needSupportNo)
+                    else -> binding.radioNeedSupport.clearCheck()
+                }
+                when (form.shgActiveLoan) {
+                    "Yes" -> binding.radioSHGActiveLoan.check(R.id.shgLoanYes)
+                    "No" -> binding.radioSHGActiveLoan.check(R.id.shgLoanNo)
+                    "Can't Say" -> binding.radioSHGActiveLoan.check(R.id.shgLoanCantSay)
+                    else -> binding.radioSHGActiveLoan.clearCheck()
+                }
+                setSpinnerSelection(binding.spinnerSHGLoanSource, form.shgLoanSource)
+
+                when (form.loanOutcome) {
+                    "Approved" -> binding.radioLoanOutcome.check(R.id.loanApproved)
+                    "Rejected" -> binding.radioLoanOutcome.check(R.id.loanRejected)
+                    else -> binding.radioLoanOutcome.clearCheck()
+                }
+
+                val documentsList = form.document.split(",").map { it.trim() }
+                binding.checkboxPan.isChecked = documentsList.contains("PAN Card")
+                binding.checkboxAadhaar.isChecked = documentsList.contains("Aadhaar Card")
+                binding.checkboxBankAccount.isChecked = documentsList.contains("Bank Account")
+            }
         }
         if (form.isExported == 1) {
-            binding.saveButton.isEnabled = false // change to your button ID
+            binding.saveButton.isEnabled = false
             binding.saveandsyncButton.isEnabled = false
             disableAllFieldsIfExported()
         } else {
-            binding.saveButton.isEnabled = true // change to your button ID
+            binding.saveButton.isEnabled = true
             binding.saveandsyncButton.isEnabled = true
         }
-        // Handle document list and other complex fields here
     }
 
     private fun setSpinnerSelection(spinner: Spinner, value: String?) {
@@ -1367,113 +1283,15 @@ class CreditProfileAddActivity : AppCompatActivity() {
         }
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // Upload JSON
+    // ─────────────────────────────────────────────────────────────
 
-//    private fun prepareUploadJson(form: CreditProfileEntity): JSONObject? {
-//        val solarSolutionId = binding.spinnerPurchaseMode.selectedItemPosition
-//        val loanSourceId = binding.spinnerLoanSource.selectedItemPosition
-//        val rejectedReasonId = binding.spinnerRejectedReason.selectedItemPosition
-//        val durationTypeId = binding.dropEmiDuration.selectedItemPosition
-//        val shgLoanStatusId = binding.spinnerSHGLoanSource.selectedItemPosition
-//
-//        val loanOutcome = when (binding.radioLoanOutcome.checkedRadioButtonId) {
-//            R.id.loanApproved -> "Approved"
-//            R.id.loanRejected -> "Rejected"
-//            else -> ""
-//        }
-//
-//        val isRejected = if (loanOutcome == "Rejected") 1 else 0
-//        val shgTaken = when (form.shgActiveLoan) {
-//            "Yes" -> 1
-//            "No" -> 2
-//            "Can't Say" -> 3
-//            else -> JSONObject.NULL
-//        }
-//
-//        val documentIdMap = mapOf(
-//            "PAN Card" to 1,
-//            "Aadhaar Card" to 2,
-//            "Bank Account" to 3
-//        )
-//
-//        val documentIds = form.document
-//            .split(",")
-//            .mapNotNull { doc -> documentIdMap[doc.trim()] }
-//
-//        val documentIdsCsv = documentIds.joinToString(",")
-//
-//        val json = JSONObject()
-//
-//        // ✅ Always add solarSolutionId
-//        json.put("SolarSolution", if (solarSolutionId > 0) solarSolutionId else JSONObject.NULL)
-//        json.put("Version", getVersionReturn())
-//        json.put("uuid", form.uuid)
-//        json.put("SynDate", getCurrentTimestamp())
-//        json.put("IsMobile", 1)
-//        json.put("BeneficiaryId", form.beneficiaryId)
-//        json.put("CreatedBy", Prefs.getString("userId"))
-//
-//        // ✅ Only if solarSolutionId is 1 or 3, skip the rest and set them as nulls
-//        if (solarSolutionId == 1 || solarSolutionId == 3) {
-//            json.put("Getloan", JSONObject.NULL)
-//            json.put("SolarSolutionOther", JSONObject.NULL)
-//            json.put("Getloan_Other", JSONObject.NULL)
-//            json.put("ActiveLoan", JSONObject.NULL)
-//            json.put("UnpaidAmount", JSONObject.NULL)
-//            json.put("SHGMeetingsPresent", JSONObject.NULL)
-//            json.put("LoanSHGPreviously", JSONObject.NULL)
-//            json.put("LoanPurpose", JSONObject.NULL)
-//            json.put("SHGTaken", JSONObject.NULL)
-//            json.put("shgLoanSource", JSONObject.NULL)
-//            json.put("SHGFold", JSONObject.NULL)
-//            json.put("IdentificationId", JSONObject.NULL)
-//            json.put("LoanAmount", JSONObject.NULL)
-//            json.put("LoanProcessDate", JSONObject.NULL)
-//            json.put("LoanDisbursementDate", JSONObject.NULL)
-//            json.put("ApplicationRejected", JSONObject.NULL)
-////            json.put("ApplicationRejected_Reason", JSONObject.NULL)
-//            json.put("ApplicationRejected_Other", JSONObject.NULL)
-//            json.put("EMIDuration", JSONObject.NULL)
-//            json.put("EMIDuration_Type", JSONObject.NULL)
-//            json.put("EMIAmount", JSONObject.NULL)
-//            json.put("IsApprovedRejected", JSONObject.NULL)
-//            return json
-//        }
-//
-//        // ✅ Otherwise, include full details
-//        json.put("SolarSolutionOther", form.purchaseModeOther)
-//        json.put("Getloan", if (loanSourceId > 0) loanSourceId else JSONObject.NULL)
-//        json.put("Getloan_Other", if (loanSourceId == 6) form.loanSourceOther else "")
-//        json.put("ActiveLoan", if (form.activeLoan == "Yes") 1 else 2)
-//        json.put("UnpaidAmount", form.unpaidAmount)
-//        json.put("SHGMeetingsPresent", if (form.attendMeetings == "Yes") 1 else 2)
-//        json.put("LoanSHGPreviously", if (form.previousSHGLoan == "Yes") 1 else 2)
-//        json.put("LoanPurpose", form.loanPurpose)
-//        json.put("SHGTaken", shgTaken)
-//        json.put("shgLoanSource", if (shgLoanStatusId > 0) shgLoanStatusId else JSONObject.NULL)
-//        json.put("SHGFold", if (form.needSupport == "Yes") 1 else 2)
-//        json.put("IdentificationId", documentIdsCsv)
-//        json.put("LoanAmount", form.loanAmount)
-//        json.put("LoanProcessDate", form.initiationDate)
-//        json.put(
-//            "LoanDisbursementDate",
-//            if (loanOutcome == "Approved") form.disbursementDate else ""
-//        )
-//        json.put(
-//            "ApplicationRejected",
-//            if (isRejected == 1 && rejectedReasonId > 0) rejectedReasonId else JSONObject.NULL
-//        )
-////        json.put(
-////            "ApplicationRejected_Reason",
-////            if (isRejected == 1 && rejectedReasonId > 0) rejectedReasonId else JSONObject.NULL
-////        )
-//        json.put("ApplicationRejected_Other", form.rejectionReasonOther ?: "")
-//        json.put("EMIDuration", form.emiDuration ?: "")
-//        json.put("EMIDuration_Type", if (durationTypeId > 0) durationTypeId else JSONObject.NULL)
-//        json.put("EMIAmount", form.emiAmount ?: "")
-//        json.put("IsApprovedRejected", if (loanOutcome == "Approved") 1 else 2)
-//
-//        return json
-//    }
+    private fun yesNoToId(value: String): Any = when (value) {
+        "Yes" -> 1
+        "No" -> 2
+        else -> JSONObject.NULL   // SHG sawal skip hue ho to null
+    }
 
     private fun prepareUploadJson(form: CreditProfileEntity): JSONObject? {
         val json = JSONObject()
@@ -1489,28 +1307,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
         // ❌ If SHG ID is not 1, set all other fields to NULL
         if (form.AreYouAMemberofSHG != "1") {
+            putAllLoanFieldsNull(json)
             json.put("SolarSolution", JSONObject.NULL)
-            json.put("SolarSolutionOther", JSONObject.NULL)
-            json.put("Getloan", JSONObject.NULL)
-            json.put("Getloan_Other", JSONObject.NULL)
-            json.put("ActiveLoan", JSONObject.NULL)
-            json.put("UnpaidAmount", JSONObject.NULL)
-            json.put("SHGMeetingsPresent", JSONObject.NULL)
-            json.put("LoanSHGPreviously", JSONObject.NULL)
-            json.put("LoanPurpose", JSONObject.NULL)
-            json.put("SHGTaken", JSONObject.NULL)
-            json.put("shgLoanSource", JSONObject.NULL)
-            json.put("SHGFold", JSONObject.NULL)
-            json.put("IdentificationId", JSONObject.NULL)
-            json.put("LoanAmount", JSONObject.NULL)
-            json.put("LoanProcessDate", JSONObject.NULL)
-            json.put("LoanDisbursementDate", JSONObject.NULL)
-            json.put("ApplicationRejected", JSONObject.NULL)
-            json.put("ApplicationRejected_Other", JSONObject.NULL)
-            json.put("EMIDuration", JSONObject.NULL)
-            json.put("EMIDuration_Type", JSONObject.NULL)
-            json.put("EMIAmount", JSONObject.NULL)
-            json.put("IsApprovedRejected", JSONObject.NULL)
             json.put(
                 "DidYouTakeAnyLoanForSolarInstallation",
                 form.DidYouTakeAnyLoanForSolarInstallation
@@ -1521,11 +1319,10 @@ class CreditProfileAddActivity : AppCompatActivity() {
         }
 
         // ✅ Normal flow for shgId == "1"
-        val solarSolutionId = binding.spinnerPurchaseMode.selectedItemPosition
+        // SolarSolution id label se (option hatne ke baad bhi purane server ids wahi rehte hain)
+        val solarSolutionId = solarSolutionIds[purchaseModeLabel()] ?: 0
         val loanSourceId = binding.spinnerLoanSource.selectedItemPosition
         val rejectedReasonId = binding.spinnerRejectedReason.selectedItemPosition
-        val durationTypeId = binding.dropEmiDuration.selectedItemPosition
-        val shgLoanStatusId = binding.spinnerSHGLoanSource.selectedItemPosition
 
         val loanOutcome = when (binding.radioLoanOutcome.checkedRadioButtonId) {
             R.id.loanApproved -> "Approved"
@@ -1540,6 +1337,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             "Can't Say" -> 3
             else -> JSONObject.NULL
         }
+        val shgLoanSourceId = shgLoanStatus.indexOf(form.shgLoanSource)
 
         val documentIdMap = mapOf(
             "PAN Card" to 1,
@@ -1553,48 +1351,37 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
         json.put("SolarSolution", if (solarSolutionId > 0) solarSolutionId else JSONObject.NULL)
 
-        if (solarSolutionId == 1 || solarSolutionId == 3) {
-            json.put("Getloan", JSONObject.NULL)
-            json.put("SolarSolutionOther", JSONObject.NULL)
-            json.put("Getloan_Other", JSONObject.NULL)
-            json.put("ActiveLoan", JSONObject.NULL)
-            json.put("UnpaidAmount", JSONObject.NULL)
-            json.put("SHGMeetingsPresent", JSONObject.NULL)
-            json.put("LoanSHGPreviously", JSONObject.NULL)
-            json.put("LoanPurpose", JSONObject.NULL)
-            json.put("SHGTaken", JSONObject.NULL)
-            json.put("shgLoanSource", JSONObject.NULL)
-            json.put("SHGFold", JSONObject.NULL)
-            json.put("IdentificationId", JSONObject.NULL)
-            json.put("LoanAmount", JSONObject.NULL)
-            json.put("LoanProcessDate", JSONObject.NULL)
-            json.put("LoanDisbursementDate", JSONObject.NULL)
-            json.put("ApplicationRejected", JSONObject.NULL)
-            json.put("ApplicationRejected_Other", JSONObject.NULL)
-            json.put("EMIDuration", JSONObject.NULL)
-            json.put("EMIDuration_Type", JSONObject.NULL)
-            json.put("EMIAmount", JSONObject.NULL)
-            json.put("IsApprovedRejected", JSONObject.NULL)
-            json.put("DidYouTakeAnyLoanForSolarInstallation", JSONObject.NULL)
-            json.put("FromFhereDidYouTakeTheLoan", JSONObject.NULL)
+        // Cash (1) ya Exchange (4): loan fields null, credit profile ke 4 fields jaate hain
+        if (solarSolutionId == 1 || solarSolutionId == 4) {
+            putAllLoanFieldsNull(json)
+            json.put("CreditP_EstimatedMonthlyIncome", form.estimatedMonthlyIncome)
+            json.put("LoanSanctionAmount", form.loanSanctionAmount)
+            json.put("LoanSanctionDate", form.loanSanctionDate)
+            json.put("RateofInterest", form.rateOfInterest)
             return json
         }
 
-        // ✅ Continue with normal data if SHG ID == 1 and SolarSolution not 1 or 3
+        // ✅ Continue with normal data: Get a loan (2) ya Other (5)
         json.put("SolarSolutionOther", form.purchaseModeOther)
         json.put("Getloan", if (loanSourceId > 0) loanSourceId else JSONObject.NULL)
         json.put("Getloan_Other", if (loanSourceId == 6) form.loanSourceOther else "")
         json.put("ActiveLoan", if (form.activeLoan == "Yes") 1 else 2)
         json.put("UnpaidAmount", form.unpaidAmount)
-        json.put("SHGMeetingsPresent", if (form.attendMeetings == "Yes") 1 else 2)
-        json.put("LoanSHGPreviously", if (form.previousSHGLoan == "Yes") 1 else 2)
-        json.put("LoanPurpose", form.loanPurpose)
+        // SHG-only 4 sawal (SHG source na ho to null)
+        json.put("SHGMeetingsPresent", yesNoToId(form.attendMeetings))
+        json.put("LoanSHGPreviously", yesNoToId(form.previousSHGLoan))
+        json.put("LoanPurpose", if (form.previousSHGLoan == "Yes") form.loanPurpose else JSONObject.NULL)
         json.put("SHGTaken", shgTaken)
-        json.put("shgLoanSource", if (shgLoanStatusId > 0) shgLoanStatusId else JSONObject.NULL)
-        json.put("SHGFold", if (form.needSupport == "Yes") 1 else 2)
+        json.put("shgLoanSource", if (shgLoanSourceId > 0) shgLoanSourceId else JSONObject.NULL)
+        json.put("SHGFold", yesNoToId(form.needSupport))
         json.put("IdentificationId", documentIdsCsv)
         json.put("LoanAmount", form.loanAmount)
         json.put("LoanProcessDate", form.initiationDate)
+        // Credit profile (Get a loan + Other dono me jaate hain)
+        json.put("CreditP_EstimatedMonthlyIncome", form.estimatedMonthlyIncome)
+        json.put("LoanSanctionAmount", form.loanSanctionAmount)
+        json.put("LoanSanctionDate", form.loanSanctionDate)
+        json.put("RateofInterest", form.rateOfInterest)
         json.put(
             "LoanDisbursementDate",
             if (loanOutcome == "Approved") form.disbursementDate else ""
@@ -1604,8 +1391,11 @@ class CreditProfileAddActivity : AppCompatActivity() {
             if (isRejected == 1 && rejectedReasonId > 0) rejectedReasonId else JSONObject.NULL
         )
         json.put("ApplicationRejected_Other", form.rejectionReasonOther ?: "")
-        json.put("EMIDuration", form.emiDuration ?: "")
-        json.put("EMIDuration_Type", if (durationTypeId > 0) durationTypeId else JSONObject.NULL)
+        // EMI duration ab months ka number; type hamesha 1 (= Months)
+        val emiMonths = form.emiDuration?.trim().orEmpty()
+        json.put("EMIMonthDuration", emiMonths)   // max 3 digit (months)
+        json.put("EMIDuration", emiMonths)
+        json.put("EMIDuration_Type", if (emiMonths.isNotEmpty()) 1 else JSONObject.NULL)
         json.put("EMIAmount", form.emiAmount ?: "")
         json.put("IsApprovedRejected", if (loanOutcome == "Approved") 1 else 2)
 
@@ -1617,23 +1407,40 @@ class CreditProfileAddActivity : AppCompatActivity() {
         return json
     }
 
+    private fun putAllLoanFieldsNull(json: JSONObject) {
+        val keys = listOf(
+            "SolarSolutionOther", "Getloan", "Getloan_Other", "ActiveLoan", "UnpaidAmount",
+            "SHGMeetingsPresent", "LoanSHGPreviously", "LoanPurpose", "SHGTaken", "shgLoanSource",
+            "SHGFold", "IdentificationId", "LoanAmount", "LoanProcessDate", "LoanDisbursementDate",
+            "ApplicationRejected", "ApplicationRejected_Other", "EMIDuration", "EMIDuration_Type",
+            "EMIAmount", "IsApprovedRejected", "EMIMonthDuration", "CreditP_EstimatedMonthlyIncome",
+            "LoanSanctionAmount", "LoanSanctionDate", "RateofInterest",
+            "DidYouTakeAnyLoanForSolarInstallation", "FromFhereDidYouTakeTheLoan"
+        )
+        keys.forEach { json.put(it, JSONObject.NULL) }
+    }
+
 
     private fun disableAllFieldsIfExported() {
-        // Disable EditTextsz
+        // Disable EditTexts
         binding.editLoanSourceOther.isEnabled = false
         binding.editUnpaidAmount.isEnabled = false
         binding.editLoanPurpose.isEnabled = false
         binding.editLoanAmount.isEnabled = false
         binding.editLoanInitiationDate.isEnabled = false
+        binding.editEstimatedIncome.isEnabled = false
+        binding.editSanctionAmount.isEnabled = false
+        binding.editSanctionDate.isEnabled = false
+        binding.editRateOfInterest.isEnabled = false
         binding.editDisbursementDate.isEnabled = false
         binding.editOtherRejectedReason.isEnabled = false
+        binding.editEmiDurationMonths.isEnabled = false
         binding.editEmiAmount.isEnabled = false
 
         // Disable Spinners
         binding.spinnerPurchaseMode.isEnabled = false
         binding.spinnerLoanSourceNoShg.isEnabled = false
         binding.spinnerLoanSource.isEnabled = false
-        binding.dropEmiDuration.isEnabled = false
         binding.spinnerSHGLoanSource.isEnabled = false
         binding.spinnerRejectedReason.isEnabled = false
 
@@ -1692,15 +1499,19 @@ class CreditProfileAddActivity : AppCompatActivity() {
         findViewById<EditText>(R.id.editLoanPurpose).setText("")
         findViewById<EditText>(R.id.editLoanAmount).setText("")
         findViewById<EditText>(R.id.editLoanInitiationDate).setText("")
+        binding.editEstimatedIncome.setText("")
+        binding.editSanctionAmount.setText("")
+        binding.editSanctionDate.setText("")
+        binding.editRateOfInterest.setText("")
         findViewById<EditText>(R.id.editDisbursementDate).setText("")
         findViewById<EditText>(R.id.editOtherRejectedReason).setText("")
+        binding.editEmiDurationMonths.setText("")
         findViewById<EditText>(R.id.editEmiAmount).setText("")
 
         // Reset Spinners (skip spinnerPurchaseMode)
         binding.spinnerLoanSource.setSelection(0)
         findViewById<Spinner>(R.id.spinnerSHGLoanSource).setSelection(0)
         findViewById<Spinner>(R.id.spinnerRejectedReason).setSelection(0)
-        findViewById<Spinner>(R.id.dropEmiDuration).setSelection(0)
 
         // Reset RadioGroups
         binding.radioActiveLoan.clearCheck()
@@ -1718,6 +1529,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         // Reset TextInputLayouts visibility
         binding.otherPurchaseInputLayoutt.visibility = View.GONE
         binding.loanSourceOtherInputLayout.visibility = View.GONE
+        binding.shgOnlyQuestions.visibility = View.GONE
         findViewById<TextInputLayout>(R.id.layoutLoanPurpose).visibility = View.GONE
         findViewById<TextView>(R.id.textLoanSource).visibility = View.GONE
         findViewById<Spinner>(R.id.spinnerSHGLoanSource).visibility = View.GONE

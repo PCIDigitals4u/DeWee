@@ -77,6 +77,26 @@
                 android:layout_margin="10dp"
                 android:orientation="vertical">
 
+                <!-- NEW: Referral Date (max 7 din peeche tak) -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilReferralDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="5dp"
+                    android:hint="Referral Date / रेफरल की तारीख *"
+                    app:boxStrokeColor="#6A1B9A">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etReferralDate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:cursorVisible="false"
+                        android:drawableEnd="@android:drawable/ic_menu_my_calendar"
+                        android:focusable="false"
+                        android:inputType="none" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -150,7 +170,7 @@
                         android:id="@+id/et_owner_name"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ "
+                        android:digits="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ/ "
                         android:inputType="textPersonName" />
                 </com.google.android.material.textfield.TextInputLayout>
 

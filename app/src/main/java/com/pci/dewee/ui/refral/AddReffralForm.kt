@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.refral
 
+import android.app.DatePickerDialog
 import android.app.ProgressDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -29,6 +30,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -39,6 +41,11 @@ class AddReffralForm : AppCompatActivity() {
     private lateinit var appDatabase: AppDatabase
     var editReferralData: AddRefferalSaveModel? = null
     var uuid = ""
+
+    /** Referral Date, "yyyy-MM-dd" format me. */
+    var selectedReferralDate = ""
+    private val referralDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide() // hide the title bar
@@ -79,6 +86,7 @@ class AddReffralForm : AppCompatActivity() {
         bindStateSpinner()
         bindDistrictSpinner()
         setupSpinners()
+        setupReferralDate()
         setupValidation()
         getVersion()
 
@@ -88,10 +96,55 @@ class AddReffralForm : AppCompatActivity() {
             binding.etOwnerName.setText(editReferralData!!.NameofOwner)
             binding.etMobileNumber.setText(editReferralData!!.PrimaryMobileNo)
             uuid = editReferralData!!.uuid
-
+            // Purani referral ki date (null ho sakti hai, purane records me)
+            setReferralDate(editReferralData!!.ReferralDate.orEmpty())
 
         } else {
             uuid = UUID.randomUUID().toString()
+            // Naye referral par default aaj ki date
+            setReferralDate(referralDateFormat.format(Date()))
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Referral Date (max 7 din peeche tak, future nahi)
+    // ---------------------------------------------------------------------
+    private fun setReferralDate(date: String) {
+        selectedReferralDate = date
+        binding.etReferralDate.setText(date)
+        binding.tilReferralDate.error = null
+    }
+
+    /** Sabse purani allowed date: aaj se 7 din pehle, din ki shuruaat. */
+    private fun minReferralDateMillis(): Long = Calendar.getInstance().apply {
+        add(Calendar.DAY_OF_YEAR, -MAX_BACKDATE_DAYS)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    private fun setupReferralDate() {
+        binding.etReferralDate.setOnClickListener {
+            val cal = Calendar.getInstance()
+            try {
+                if (selectedReferralDate.isNotEmpty()) {
+                    referralDateFormat.parse(selectedReferralDate)?.let { cal.time = it }
+                }
+            } catch (_: Exception) {
+            }
+            DatePickerDialog(
+                this,
+                { _, y, m, d ->
+                    setReferralDate("%04d-%02d-%02d".format(Locale.US, y, m + 1, d))
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+            ).apply {
+                datePicker.minDate = minReferralDateMillis()
+                datePicker.maxDate = System.currentTimeMillis()
+            }.show()
         }
     }
 
@@ -167,7 +220,8 @@ class AddReffralForm : AppCompatActivity() {
                     Version = getVersionReturn(),
                     uuid = uuid,
                     isExported = 0,
-                    ReferralId = 0
+                    ReferralId = 0,
+                    ReferralDate = selectedReferralDate
                 )
                 GlobalScope.launch(Dispatchers.IO) {
 
@@ -203,7 +257,8 @@ class AddReffralForm : AppCompatActivity() {
                     Version = getVersionReturn(),
                     uuid = uuid,
                     isExported = 0,
-                    ReferralId = 0
+                    ReferralId = 0,
+                    ReferralDate = selectedReferralDate
                 )
                 lifecycleScope.launch(Dispatchers.IO) {
                     repository.saveReffralLocalData(referralData)
@@ -404,6 +459,32 @@ class AddReffralForm : AppCompatActivity() {
     private fun validateForm(): Boolean {
         var isValid = true
 
+        // Referral Date: required + max 7 din peeche tak (save ke samay bhi check)
+        if (selectedReferralDate.isEmpty()) {
+            binding.tilReferralDate.error = "Please select Referral Date"
+            Toast.makeText(this, "Please select Referral Date", Toast.LENGTH_SHORT).show()
+            isValid = false
+        } else {
+            // Edit me date na badli ho to purani date (7 din se purani ho tab bhi) chalegi
+            val unchanged = editReferralData?.ReferralDate == selectedReferralDate
+            val picked = try {
+                referralDateFormat.parse(selectedReferralDate)?.time
+            } catch (e: Exception) {
+                null
+            }
+            val outOfRange = picked == null ||
+                    picked > System.currentTimeMillis() ||
+                    (!unchanged && picked < minReferralDateMillis())
+            if (outOfRange) {
+                val msg = "Referral Date aaj se maximum $MAX_BACKDATE_DAYS din purani ho sakti hai"
+                binding.tilReferralDate.error = msg
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                isValid = false
+            } else {
+                binding.tilReferralDate.error = null
+            }
+        }
+
         // Owner Name
         val ownerName = binding.etOwnerName.text.toString().trim()
         if (ownerName.isEmpty()) {
@@ -475,6 +556,10 @@ class AddReffralForm : AppCompatActivity() {
         return phone.length == 10 &&
                 phone.all { it.isDigit() } &&
                 phone.first() in '6'..'9'
+    }
+
+    private companion object {
+        const val MAX_BACKDATE_DAYS = 7
     }
 
 }

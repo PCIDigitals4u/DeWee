@@ -21,7 +21,8 @@ data class AddRefferalSaveModel(
     val Version: String?,
     val uuid: String,
     var isExported: Int,
-    var ReferralId: Int
+    var ReferralId: Int,
+    val ReferralDate: String? = null     // <- naya, format "yyyy-MM-dd"
 ) : Serializable {
 
 

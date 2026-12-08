@@ -136,8 +136,19 @@ private class FormState {
 
     var inverterName by mutableStateOf("")
     var inverterWarranty by mutableStateOf("")
+
+    /** "Have you installed battery?" null = abhi chuna nahi, true = Yes, false = No */
+    var batteryInstalled by mutableStateOf<Boolean?>(null)
     var batteryName by mutableStateOf("")
     var batteryWarranty by mutableStateOf("")
+
+    /** Entity/server ke liye IsBattery: 1 = Yes, 0 = No, null = chuna nahi */
+    fun isBatteryValue(): Int? = when (batteryInstalled) {
+        true -> 1
+        false -> 0
+        null -> null
+    }
+
     var solarName by mutableStateOf("")
     var solarWarranty by mutableStateOf("")
     var vfbName by mutableStateOf("")
@@ -145,14 +156,15 @@ private class FormState {
 
     var maintenanceDue by mutableStateOf("")
     var customerContact by mutableStateOf("")
+
+    // Handover Completion Date ab form me nahi dikhti; purani value entity/JSON ke liye bachi rehti hai
     var handoverDate by mutableStateOf("")
 
     // XML me initially visibility="gone" wale layouts (listeners aur populateForm inhe badalte hain)
     var showVendor by mutableStateOf(false)
     var showInverterW by mutableStateOf(false)
-    var showBatteryW by mutableStateOf(false)
-    var showSolarW by mutableStateOf(false)
     var showVfbW by mutableStateOf(false)
+    // Solar Name + Warranty ab mandatory hain, dono hamesha dikhte hain (showSolarW ki zaroorat nahi)
 
     var photoName by mutableStateOf("")                    // adarImageName
     var photoBitmap by mutableStateOf<Bitmap?>(null)       // imvGeoTagDisplay
@@ -172,6 +184,12 @@ private class FormState {
         inverterWarranty = data.inverterWarranty.orEmpty()
         batteryName = data.batteryName.orEmpty()
         batteryWarranty = data.batteryWarranty.orEmpty()
+        // Saved IsBattery (1/0). Purane records (null) me battery ke naam/warranty se andaza
+        batteryInstalled = when (data.IsBattery) {
+            1 -> true
+            0 -> false
+            else -> !data.batteryName.isNullOrBlank() || !data.batteryWarranty.isNullOrBlank()
+        }
         solarName = data.solarName.orEmpty()
         solarWarranty = data.solarWarranty.orEmpty()
         vfbName = data.vfbMotorName.orEmpty()
@@ -190,8 +208,6 @@ private class FormState {
         // Conditionally show hidden fields (setText ke listeners ko ye override karta hai)
         showVendor = !data.vendorName.isNullOrEmpty()
         showInverterW = !data.inverterWarranty.isNullOrEmpty()
-        showBatteryW = !data.batteryWarranty.isNullOrEmpty()
-        showSolarW = !data.solarWarranty.isNullOrEmpty()
         showVfbW = !data.vfbWarranty.isNullOrEmpty()
     }
 
@@ -246,6 +262,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     private val calendar = Calendar.getInstance()
     private var stringLatitude = ""
     private var stringLongituide = ""
+
+    /** Beneficiary ki registration (entry) date, millis me. Installation date ki range isi se banti hai. */
+    private var registrationDateMillis: Long? = null
 
     private val f = FormState()
     private var formData by mutableStateOf<InstalltionEntity?>(null)
@@ -315,6 +334,16 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         }
 
         lifecycleScope.launch {
+            // Registration date (installation date ki range ke liye). Fail ho to koi lower limit nahi lagegi.
+            registrationDateMillis = try {
+                parseRegistrationDate(
+                    withContext(Dispatchers.IO) { repository.getBeneficiaryById(beneficiaryuuid) } as String?
+                )
+            } catch (e: Exception) {
+                Log.e("INSTALL_DATE", "registration date load failed", e)
+                null
+            }
+
             formData = repository.getAllInstallnmentData(beneficiaryuuid)
             formData?.let { data ->
                 f.populate(data)
@@ -433,13 +462,17 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 // A. Date of Installation
+                //    Range: registration date se 1 mahina pehle se 1 mahina baad (future date nahi)
                 DateField(
                     "Date of Installation",
                     "installationDate",
                     f.installationDate,
                     mode.editable
                 ) {
-                    showDatePickerInstalling(maxDate = System.currentTimeMillis()) { date ->
+                    showDatePickerInstalling(
+                        minDate = installationMinMillis(),
+                        maxDate = installationMaxMillis()
+                    ) { date ->
                         f.installationDate = date
                         f.showVendor = true
                         f.commissioningDate = ""
@@ -483,6 +516,10 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     showCommissioningDatePicker { selectedDate ->
                         f.commissioningDate = selectedDate
                         f.errors.remove("commissioningDate")
+                        // Training date commissioning se pehle ki ho gayi to hata do (dobara chunni padegi)
+                        if (f.trainingDate.isNotEmpty() && f.trainingDate < selectedDate) {
+                            f.trainingDate = ""
+                        }
                     }
                 }
 
@@ -493,7 +530,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     f.trainingDate,
                     mode.editable
                 ) {
-                    showDatePicker { date ->
+                    showTrainingDatePicker { date ->
                         f.trainingDate = date
                         f.errors.remove("trainingDate")
                     }
@@ -519,9 +556,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     keyboardType = KeyboardType.Decimal, allow = { CapacityRegex.matches(it) }
                 )
 
-                // F. Warranty Section
+                // F. Solution Description (pehle "Warranty Period (months)" tha)
                 Text(
-                    text = "Warranty Period (months)",
+                    text = "Solution Description",
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 10.dp, bottom = 5.dp)
                 )
@@ -539,41 +576,59 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     )
                 }
 
-                Field(
-                    "Battery Name", "batteryName", f.batteryName,
-                    { f.batteryName = it; f.showBatteryW = it.isNotBlank() },
-                    mode.editable, allow = LettersSpace
-                )
-                if (f.showBatteryW) {
+                // Naya sawal: "Have you installed battery?"
+                YesNoQuestion(
+                    question = "Have you installed battery? *",
+                    key = "batteryInstalled",
+                    value = f.batteryInstalled,
+                    enabled = mode.editable
+                ) { yes ->
+                    f.batteryInstalled = yes
+                    f.errors.remove("batteryInstalled")
+                    if (!yes) {
+                        // No chunne par battery ka data saaf
+                        f.batteryName = ""
+                        f.batteryWarranty = ""
+                        f.errors.remove("batteryName")
+                        f.errors.remove("batteryWarranty")
+                    }
+                }
+
+                // Battery Name + Warranty: sirf "Yes" par dikhte hain aur mandatory hain
+                if (f.batteryInstalled == true) {
                     Field(
-                        "Battery Warranty (months)",
+                        "Battery Name *", "batteryName", f.batteryName,
+                        { f.batteryName = it },
+                        mode.editable, allow = LettersSpace
+                    )
+                    Field(
+                        "Battery Warranty (months) *",
                         "batteryWarranty",
                         f.batteryWarranty,
                         { f.batteryWarranty = it },
                         mode.editable,
                         keyboardType = KeyboardType.Number,
-                        maxLength = 4,
+                        maxLength = 3,
                         allow = { DigitsRegex.matches(it) }
                     )
                 }
 
+                // Solar PV Module Name + Warranty: dono mandatory, hamesha dikhte hain
                 Field(
-                    "Solar PV Module Name", "solarName", f.solarName,
-                    { f.solarName = it; f.showSolarW = it.isNotBlank() },
+                    "Solar PV Module Name *", "solarName", f.solarName,
+                    { f.solarName = it },
                     mode.editable, allow = LettersDigitsSpace
                 )
-                if (f.showSolarW) {
-                    Field(
-                        "Solar Warranty (months)",
-                        "solarWarranty",
-                        f.solarWarranty,
-                        { f.solarWarranty = it },
-                        mode.editable,
-                        keyboardType = KeyboardType.Number,
-                        maxLength = 4,
-                        allow = { DigitsRegex.matches(it) }
-                    )
-                }
+                Field(
+                    "Solar Warranty (months) *",
+                    "solarWarranty",
+                    f.solarWarranty,
+                    { f.solarWarranty = it },
+                    mode.editable,
+                    keyboardType = KeyboardType.Number,
+                    maxLength = 3,
+                    allow = { DigitsRegex.matches(it) }
+                )
 
                 Field(
                     "VFD Motor Name", "vfbName", f.vfbName,
@@ -588,7 +643,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                         { f.vfbWarranty = it },
                         mode.editable,
                         keyboardType = KeyboardType.Number,
-                        maxLength = 4,
+                        maxLength = 3,
                         allow = { DigitsRegex.matches(it) }
                     )
                 }
@@ -606,18 +661,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     keyboardType = KeyboardType.Phone, maxLength = 11
                 )
 
-                // I. Handover Form Completion Date
-                DateField(
-                    "Handover Form Completion Date",
-                    "handoverDate",
-                    f.handoverDate,
-                    mode.editable
-                ) {
-                    showDatePicker { date ->
-                        f.handoverDate = date
-                        f.errors.remove("handoverDate")
-                    }
-                }
+                // I. Handover Form Completion Date: HATA DIYA GAYA (ab form me nahi dikhta)
 
                 // ── Solar Panel Image card (XML: 150dp, elevation 5dp) ──
                 Card(
@@ -747,6 +791,48 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         }
     }
 
+    /** Yes / No sawal, error ke saath. */
+    @Composable
+    private fun YesNoQuestion(
+        question: String,
+        key: String,
+        value: Boolean?,
+        enabled: Boolean,
+        onSelect: (Boolean) -> Unit
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = question,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 5.dp)
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(
+                    selected = value == true,
+                    enabled = enabled,
+                    onClick = { onSelect(true) }
+                )
+                Text("Yes")
+                Spacer(Modifier.width(16.dp))
+                RadioButton(
+                    selected = value == false,
+                    enabled = enabled,
+                    onClick = { onSelect(false) }
+                )
+                Text("No")
+            }
+            f.errors[key]?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }
+    }
+
     @Composable
     private fun Field(
         label: String,
@@ -805,6 +891,56 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     }
 
     // ─────────────────────────────────────────────────────────
+    // Entity builder (pehle 5 jagah same InstalltionEntity(...) likha tha; ab ek jagah)
+    // ─────────────────────────────────────────────────────────
+    private fun buildEntity(
+        isExported: Int,
+        isExportedImage: Int,
+        existing: InstalltionEntity?,   // null = naya record (ID 0)
+        imageRoot: String
+    ): InstalltionEntity {
+        return InstalltionEntity(
+            uuid = uuid,
+            installationDate = f.installationDate,
+            vendorName = f.vendorName,
+            commissioningDate = f.commissioningDate,
+            trainingDate = f.trainingDate,
+            ghgEmission = f.ghgEmission,
+            womenCount = f.womenCount,
+            inverterName = f.inverterName,
+            inverterWarranty = f.inverterWarranty,
+            batteryName = f.batteryName,
+            batteryWarranty = f.batteryWarranty,
+            solarName = f.solarName,
+            solarWarranty = f.solarWarranty,
+            vfbMotorName = f.vfbName,
+            vfbWarranty = f.vfbWarranty,
+            maintenanceDue = f.maintenanceDue,
+            customerContact = f.customerContact,
+            handoverDate = f.handoverDate,
+            recordDate = SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
+            ).format(Date()),
+            isExported = isExported,
+            beneficiaryID = beneficiaryuuid,
+            enterpriseImagePath = adarImageName,
+            NoofWomenEntrepreneurs = f.womenEntCount,
+            NameofWomenEntrepreneurs = f.getDynamicFieldValues(),
+            isExportedImage = isExportedImage,
+            NameofLocalProvider = f.localInstaller,
+            Latitude = stringLatitude,
+            Longitude = stringLatitude,   // NOTE: purane code me bhi Longitude = stringLatitude hi tha
+            Location = f.locationText,
+            ID = existing?.ID ?: 0,
+            MonthlyAmountSaved = f.monthlySaved,
+            UpdatedBy = Prefs.getString("userId"),
+            EnterpriseImagePathRoot = imageRoot,
+            SolarPowerVInstalledkw = f.capacity,
+            IsBattery = f.isBatteryValue()
+        )
+    }
+
+    // ─────────────────────────────────────────────────────────
     // Button handlers (purane click listeners)
     // ─────────────────────────────────────────────────────────
 
@@ -824,44 +960,11 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 .setPositiveButton("Yes") { dialog, _ ->
                     dialog.dismiss() // Optional: close the dialog
 
-                    val dynamicNames = f.getDynamicFieldValues()
-                    val form = InstalltionEntity(
-                        uuid = uuid,
-                        installationDate = f.installationDate,
-                        vendorName = f.vendorName,
-                        commissioningDate = f.commissioningDate,
-                        trainingDate = f.trainingDate,
-                        ghgEmission = f.ghgEmission,
-                        womenCount = f.womenCount,
-                        inverterName = f.inverterName,
-                        inverterWarranty = f.inverterWarranty,
-                        batteryName = f.batteryName,
-                        batteryWarranty = f.batteryWarranty,
-                        solarName = f.solarName,
-                        solarWarranty = f.solarWarranty,
-                        vfbMotorName = f.vfbName,
-                        vfbWarranty = f.vfbWarranty,
-                        maintenanceDue = f.maintenanceDue,
-                        customerContact = f.customerContact,
-                        handoverDate = f.handoverDate,
-                        recordDate = SimpleDateFormat(
-                            "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
-                        ).format(Date()),
+                    val form = buildEntity(
                         isExported = 0,
-                        beneficiaryID = beneficiaryuuid,
-                        enterpriseImagePath = adarImageName,
-                        NoofWomenEntrepreneurs = f.womenEntCount,
-                        NameofWomenEntrepreneurs = dynamicNames,
                         isExportedImage = 0,
-                        NameofLocalProvider = f.localInstaller,
-                        Latitude = stringLatitude,
-                        Longitude = stringLatitude,   // NOTE: purane code me bhi Longitude = stringLatitude hi tha
-                        Location = f.locationText,
-                        ID = 0,
-                        MonthlyAmountSaved = f.monthlySaved,
-                        UpdatedBy = Prefs.getString("userId"),
-                        EnterpriseImagePathRoot = "",
-                        SolarPowerVInstalledkw = f.capacity
+                        existing = null,
+                        imageRoot = ""
                     )
 
                     lifecycleScope.launch {
@@ -1112,45 +1215,11 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             f.errors["monthlySaved"] = "Please enter monthly saved amount"      // showErrorUpdate
         } else {
             f.errors.remove("monthlySaved")
-            val dynamicNames = f.getDynamicFieldValues()
-            val form = InstalltionEntity(
-                uuid = uuid,
-                installationDate = f.installationDate,
-                vendorName = f.vendorName,
-                commissioningDate = f.commissioningDate,
-                trainingDate = f.trainingDate,
-                ghgEmission = f.ghgEmission,
-                womenCount = f.womenCount,
-                inverterName = f.inverterName,
-                inverterWarranty = f.inverterWarranty,
-                batteryName = f.batteryName,
-                batteryWarranty = f.batteryWarranty,
-                solarName = f.solarName,
-                solarWarranty = f.solarWarranty,
-                vfbMotorName = f.vfbName,
-                vfbWarranty = f.vfbWarranty,
-                maintenanceDue = f.maintenanceDue,
-                customerContact = f.customerContact,
-                handoverDate = f.handoverDate,
-                recordDate = SimpleDateFormat(
-                    "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
-                ).format(Date()),
+            val form = buildEntity(
                 isExported = 1,
-                beneficiaryID = beneficiaryuuid,
-                enterpriseImagePath = adarImageName,
-                NoofWomenEntrepreneurs = f.womenEntCount,
-                NameofWomenEntrepreneurs = dynamicNames,
                 isExportedImage = 1,
-                NameofLocalProvider = f.localInstaller,
-                Latitude = stringLatitude,
-                Longitude = stringLatitude,       // NOTE: purane code me bhi Longitude = stringLatitude hi tha
-                Location = f.locationText,
-                ID = formData!!.ID,
-                MonthlyAmountSaved = f.monthlySaved,
-                UpdatedBy = Prefs.getString("userId"),
-                EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot
-                    ?: "",   // URL mitna nahi chahiye
-                SolarPowerVInstalledkw = f.capacity
+                existing = formData,
+                imageRoot = formData?.EnterpriseImagePathRoot ?: ""   // URL mitna nahi chahiye
             )
             Coroutines.main {
                 repository.insertInstallment(form)
@@ -1402,35 +1471,88 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         }
 
     // ─────────────────────────────────────────────────────────
+    // Registration date + Installation date range
+    // ─────────────────────────────────────────────────────────
+
+    /** CreatedOn kisi bhi common format me ho sakta hai; sab try karta hai. */
+    private fun parseRegistrationDate(raw: String?): Long? {
+        if (raw.isNullOrBlank()) return null
+        // "/Date(1747333800000)/"
+        Regex("/Date\\((-?\\d+)\\)/").find(raw)?.groupValues?.get(1)?.toLongOrNull()
+            ?.let { return it }
+        val patterns = listOf(
+            "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd",
+            "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy", "dd-MMM-yyyy"
+        )
+        for (p in patterns) {
+            try {
+                val sdf = SimpleDateFormat(p, Locale.getDefault()).apply { isLenient = false }
+                sdf.parse(raw.trim())?.let { return it.time }
+            } catch (_: Exception) {
+            }
+        }
+        return null
+    }
+
+    /**
+     * Installation date ki min limit: registration date se 1 mahina pehle (din ki shuruaat).
+     * Registration date na mile to null (koi lower limit nahi).
+     */
+    private fun installationMinMillis(): Long? {
+        val reg = registrationDateMillis ?: return null
+        val min = Calendar.getInstance().apply {
+            timeInMillis = reg
+            add(Calendar.MONTH, -1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        return minOf(min, System.currentTimeMillis())   // min kabhi max (aaj) se bada na ho
+    }
+
+    /**
+     * Installation date ki max limit: registration date se 1 mahina baad (din ka end).
+     * Future date phir bhi allowed nahi, isliye aaj se aage nahi jaata.
+     */
+    private fun installationMaxMillis(): Long {
+        val now = System.currentTimeMillis()
+        val reg = registrationDateMillis ?: return now
+        val max = Calendar.getInstance().apply {
+            timeInMillis = reg
+            add(Calendar.MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+        return minOf(max, now)
+    }
+
+    // ─────────────────────────────────────────────────────────
     // Date pickers
     // ─────────────────────────────────────────────────────────
     private fun showDatePickerInstalling(
-        maxDate: Long? = null,  // ✅ Optional max date
+        minDate: Long? = null,
+        maxDate: Long? = null,
         onDateSelected: (String) -> Unit
     ) {
         val today = Calendar.getInstance()
-        val year = today.get(Calendar.YEAR)
-        val month = today.get(Calendar.MONTH)
-        val day = today.get(Calendar.DAY_OF_MONTH)
 
         val datePickerDialog = DatePickerDialog(
             this,
             { _, y, m, d ->
-                val selectedDate = Calendar.getInstance().apply {
-                    set(y, m, d)
-                }
+                val selectedDate = Calendar.getInstance().apply { set(y, m, d) }
                 val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
                 onDateSelected(sdf.format(selectedDate.time))
             },
-            year,
-            month,
-            day
+            today.get(Calendar.YEAR),
+            today.get(Calendar.MONTH),
+            today.get(Calendar.DAY_OF_MONTH)
         )
 
-        // ✅ DISABLE FUTURE DATES
-        maxDate?.let {
-            datePickerDialog.datePicker.maxDate = it  // Today only
-        }
+        maxDate?.let { datePickerDialog.datePicker.maxDate = it }   // registration + 1 month / future band
+        minDate?.let { datePickerDialog.datePicker.minDate = it }   // registration - 1 month se pehle band
 
         datePickerDialog.show()
     }
@@ -1482,6 +1604,47 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         datePickerDialog.show()
     }
 
+    /** Training date, commissioning date se pehle ki nahi ho sakti. */
+    private fun showTrainingDatePicker(onDateSelected: (String) -> Unit) {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+
+        if (f.commissioningDate.isEmpty()) {
+            Toast.makeText(this, "Please select Date of Commissioning first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val minCalendar = Calendar.getInstance()
+        try {
+            minCalendar.time = sdf.parse(f.commissioningDate)!!
+        } catch (e: Exception) {
+            Toast.makeText(this, "Invalid commissioning date format", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Picker pehle se chuni training date par khule, warna commissioning date par
+        val startCalendar = Calendar.getInstance().apply { timeInMillis = minCalendar.timeInMillis }
+        if (f.trainingDate.isNotEmpty()) {
+            try {
+                sdf.parse(f.trainingDate)?.let { startCalendar.time = it }
+            } catch (_: Exception) {
+            }
+        }
+
+        DatePickerDialog(
+            this,
+            { _, y, m, d ->
+                val selected = Calendar.getInstance().apply { set(y, m, d) }
+                onDateSelected(sdf.format(selected.time))
+            },
+            startCalendar.get(Calendar.YEAR),
+            startCalendar.get(Calendar.MONTH),
+            startCalendar.get(Calendar.DAY_OF_MONTH)
+        ).apply {
+            // Commissioning date se pehle ki dates band
+            datePicker.minDate = minCalendar.timeInMillis
+        }.show()
+    }
+
     // ─────────────────────────────────────────────────────────
     // Validation (purana active validateForm)
     // ─────────────────────────────────────────────────────────
@@ -1498,6 +1661,24 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         // 🔹 Installation Date
         if (f.installationDate.isBlank()) {
             showError("installationDate", "Please select Date of Installation")
+        } else {
+            // registration date se 1 month pehle se 1 month baad ke beech hi
+            // (saved draft me purani date ho sakti hai, isliye yahan bhi check)
+            val min = installationMinMillis()
+            if (min != null) {
+                val picked = try {
+                    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                        .parse(f.installationDate)?.time
+                } catch (_: Exception) {
+                    null
+                }
+                if (picked != null && (picked < min || picked > installationMaxMillis())) {
+                    showError(
+                        "installationDate",
+                        "Date of Installation must be within 1 month before or after the registration date"
+                    )
+                }
+            }
         }
 
         // 🔹 Vendor Name
@@ -1518,6 +1699,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         // 🔹 Training Date
         if (f.trainingDate.isBlank()) {
             showError("trainingDate", "Please select Date of Training")
+        } else if (f.commissioningDate.isNotBlank() && f.trainingDate < f.commissioningDate) {
+            // yyyy-MM-dd format hai, isliye string compare date compare jaisa hi chalta hai
+            showError("trainingDate", "Date of Training cannot be earlier than Date of Commissioning")
         }
 
         // 🔹 SHG Women Count: purane code me comment me tha
@@ -1531,6 +1715,28 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             showError("capacity", "Please enter Solar PV capacity installed (kW)")
         }
 
+        // 🔹 Battery: pehle Yes/No, Yes par name + warranty mandatory
+        when (f.batteryInstalled) {
+            null -> showError("batteryInstalled", "Please select whether battery is installed")
+            true -> {
+                if (f.batteryName.isBlank()) {
+                    showError("batteryName", "Please enter Battery Name")
+                }
+                if (f.batteryWarranty.isBlank()) {
+                    showError("batteryWarranty", "Please enter Battery Warranty (months)")
+                }
+            }
+            false -> Unit
+        }
+
+        // 🔹 Solar PV Module Name + Warranty (mandatory)
+        if (f.solarName.isBlank()) {
+            showError("solarName", "Please enter Solar PV Module Name")
+        }
+        if (f.solarWarranty.isBlank()) {
+            showError("solarWarranty", "Please enter Solar Warranty (months)")
+        }
+
         // 🔹 Maintenance Due
         if (f.maintenanceDue.isBlank()) {
             showError("maintenanceDue", "Please enter Annual Maintenance Due")
@@ -1541,10 +1747,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             showError("customerContact", "Please enter Customer Service Contact")
         }
 
-        // 🔹 Handover Form Completion Date
-        if (f.handoverDate.isBlank()) {
-            showError("handoverDate", "Please select Handover Form Completion Date")
-        }
+        // 🔹 Handover Form Completion Date: field hata diya gaya, isliye validation bhi nahi
 
         // 🔹 Photo
         if (adarImageName.isBlank()) {
@@ -1563,151 +1766,34 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     // Save draft (purana saveFormData: 3 branches)
     // ─────────────────────────────────────────────────────────
     private fun saveFormData() {
-        if (formData != null) {
-            if (formData!!.isExported == 1) {
-                val dynamicNames = f.getDynamicFieldValues()
-                val form = InstalltionEntity(
-                    uuid = uuid,
-                    installationDate = f.installationDate,
-                    vendorName = f.vendorName,
-                    commissioningDate = f.commissioningDate,
-                    trainingDate = f.trainingDate,
-                    ghgEmission = f.ghgEmission,
-                    womenCount = f.womenCount,
-                    inverterName = f.inverterName,
-                    inverterWarranty = f.inverterWarranty,
-                    batteryName = f.batteryName,
-                    batteryWarranty = f.batteryWarranty,
-                    solarName = f.solarName,
-                    solarWarranty = f.solarWarranty,
-                    vfbMotorName = f.vfbName,
-                    vfbWarranty = f.vfbWarranty,
-                    maintenanceDue = f.maintenanceDue,
-                    customerContact = f.customerContact,
-                    handoverDate = f.handoverDate,
-                    recordDate = SimpleDateFormat(
-                        "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
-                    ).format(Date()),
-                    isExported = 1,
-                    beneficiaryID = beneficiaryuuid,
-                    enterpriseImagePath = adarImageName,
-                    NoofWomenEntrepreneurs = f.womenEntCount,
-                    NameofWomenEntrepreneurs = dynamicNames,
-                    isExportedImage = 0,
-                    NameofLocalProvider = f.localInstaller,
-                    Latitude = stringLatitude,
-                    Longitude = stringLatitude,
-                    Location = f.locationText,
-                    ID = formData!!.ID,
-                    MonthlyAmountSaved = f.monthlySaved,
-                    UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = formData?.EnterpriseImagePathRoot
-                        ?: "",   // URL mitna nahi chahiye
-                    SolarPowerVInstalledkw = f.capacity
-                )
-                Coroutines.main {
-                    repository.insertInstallment(form)
-                    toast("Form saved locally")
-                    finish()
-                }
-            } else {
-                val dynamicNames = f.getDynamicFieldValues()
-                val form = InstalltionEntity(
-                    uuid = uuid,
-                    installationDate = f.installationDate,
-                    vendorName = f.vendorName,
-                    commissioningDate = f.commissioningDate,
-                    trainingDate = f.trainingDate,
-                    ghgEmission = f.ghgEmission,
-                    womenCount = f.womenCount,
-                    inverterName = f.inverterName,
-                    inverterWarranty = f.inverterWarranty,
-                    batteryName = f.batteryName,
-                    batteryWarranty = f.batteryWarranty,
-                    solarName = f.solarName,
-                    solarWarranty = f.solarWarranty,
-                    vfbMotorName = f.vfbName,
-                    vfbWarranty = f.vfbWarranty,
-                    maintenanceDue = f.maintenanceDue,
-                    customerContact = f.customerContact,
-                    handoverDate = f.handoverDate,
-                    recordDate = SimpleDateFormat(
-                        "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
-                    ).format(Date()),
-                    isExported = 0,
-                    beneficiaryID = beneficiaryuuid,
-                    enterpriseImagePath = adarImageName,
-                    NoofWomenEntrepreneurs = f.womenEntCount,
-                    NameofWomenEntrepreneurs = dynamicNames,
-                    isExportedImage = 0,
-                    NameofLocalProvider = f.localInstaller,
-                    Latitude = stringLatitude,
-                    Longitude = stringLatitude,
-                    Location = f.locationText,
-                    ID = 0,
-                    MonthlyAmountSaved = f.monthlySaved,
-                    UpdatedBy = Prefs.getString("userId"),
-                    EnterpriseImagePathRoot = "",
-                    SolarPowerVInstalledkw = f.capacity
-                )
-                Coroutines.main {
-                    repository.insertInstallment(form)
-                    toast("Form saved locally")
-                    finish()
-                }
-            }
-        } else {
-            val dynamicNames = f.getDynamicFieldValues()
-            val form = InstalltionEntity(
-                uuid = uuid,
-                installationDate = f.installationDate,
-                vendorName = f.vendorName,
-                commissioningDate = f.commissioningDate,
-                trainingDate = f.trainingDate,
-                ghgEmission = f.ghgEmission,
-                womenCount = f.womenCount,
-                inverterName = f.inverterName,
-                inverterWarranty = f.inverterWarranty,
-                batteryName = f.batteryName,
-                batteryWarranty = f.batteryWarranty,
-                solarName = f.solarName,
-                solarWarranty = f.solarWarranty,
-                vfbMotorName = f.vfbName,
-                vfbWarranty = f.vfbWarranty,
-                maintenanceDue = f.maintenanceDue,
-                customerContact = f.customerContact,
-                handoverDate = f.handoverDate,
-                recordDate = SimpleDateFormat(
-                    "yyyy-MM-dd HH:mm:ss", Locale.getDefault()
-                ).format(Date()),
-                isExported = 0,
-                beneficiaryID = beneficiaryuuid,
-                enterpriseImagePath = adarImageName,
-                NoofWomenEntrepreneurs = f.womenEntCount,
-                NameofWomenEntrepreneurs = dynamicNames,
+        val existing = formData
+        val form = if (existing != null && existing.isExported == 1) {
+            // data upload ho chuka hai, image baaki
+            buildEntity(
+                isExported = 1,
                 isExportedImage = 0,
-                NameofLocalProvider = f.localInstaller,
-                Latitude = stringLatitude,
-                Longitude = stringLatitude,
-                Location = f.locationText,
-                ID = 0,
-                MonthlyAmountSaved = f.monthlySaved,
-                UpdatedBy = Prefs.getString("userId"),
-                EnterpriseImagePathRoot = "",
-                SolarPowerVInstalledkw = f.capacity
+                existing = existing,
+                imageRoot = existing.EnterpriseImagePathRoot ?: ""   // URL mitna nahi chahiye
             )
-            Coroutines.main {
-                repository.insertInstallment(form)
-                toast("Form saved locally")
-                finish()
-            }
+        } else {
+            buildEntity(
+                isExported = 0,
+                isExportedImage = 0,
+                existing = null,
+                imageRoot = ""
+            )
+        }
+        Coroutines.main {
+            repository.insertInstallment(form)
+            toast("Form saved locally")
+            finish()
         }
     }
 
     // ─────────────────────────────────────────────────────────
     // JSON
     // ─────────────────────────────────────────────────────────
-    private suspend fun createInstallationJsonOrNull(form: InstalltionEntity): JSONObject? {
+    private  fun createInstallationJsonOrNull(form: InstalltionEntity): JSONObject? {
         val isFormEmpty =
             form.vendorName.isNullOrBlank() && form.installationDate.isBlank() && form.commissioningDate!!.isBlank() && form.trainingDate!!.isBlank() && form.ghgEmission!!.isBlank() && form.womenCount!!.isBlank() && form.inverterName.isNullOrBlank() && form.inverterWarranty.isNullOrBlank() && // also used for WarrantyPeriodInstallation
                     form.batteryName.isNullOrBlank() && form.batteryWarranty.isNullOrBlank() && form.solarName.isNullOrBlank() && form.solarWarranty.isNullOrBlank() && form.vfbMotorName.isNullOrBlank() && form.vfbWarranty.isNullOrBlank() && form.maintenanceDue!!.isBlank() && form.customerContact!!.isBlank() && form.handoverDate!!.isBlank()
@@ -1739,6 +1825,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             put("InverterName", form.inverterName ?: JSONObject.NULL)
             put("BatteryName", form.batteryName ?: JSONObject.NULL)
             put("BatteryWarranty", form.batteryWarranty ?: JSONObject.NULL)
+            put("IsBattery", form.IsBattery ?: JSONObject.NULL)
             put("SolarName", form.solarName ?: JSONObject.NULL)
             put("SolarWarranty", form.solarWarranty ?: JSONObject.NULL)
             put("VfbMotorName", form.vfbMotorName ?: JSONObject.NULL)
@@ -2079,6 +2166,8 @@ private fun InstallationCommissionResponse.toEntity(
         MonthlyAmountSaved = MonthlyAmountSaved,
         UpdatedBy = UpdatedBy,
         EnterpriseImagePathRoot = imageUrl ?: EnterpriseImagePathRoot,
-        SolarPowerVInstalledkw = capacity
+        SolarPowerVInstalledkw = capacity,
+        // Server response me IsBattery field ho to wahi use karo; abhi naam/warranty se nikala hai
+        IsBattery = if (!BatteryName.isNullOrBlank() || !BatteryWarranty.isNullOrBlank()) 1 else 0
     )
 }

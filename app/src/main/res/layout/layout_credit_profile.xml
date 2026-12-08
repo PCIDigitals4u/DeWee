@@ -114,7 +114,7 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
-                    android:id="@+id/hidunhide"
+                    android:id="@+id/hidunhideTop"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
@@ -177,6 +177,7 @@
                             android:text="No" />
                     </RadioGroup>
 
+                    <!-- Unpaid amount: max ₹10,00,000 (7 digit). Limit code me InputFilter se bhi lagti hai -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/amountInputLayout"
                         android:layout_width="match_parent"
@@ -188,156 +189,164 @@
                             android:id="@+id/editUnpaidAmount"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:maxLength="10"
-                            android:hint="If Yes, enter unpaid amount"
+                            android:maxLength="7"
+                            android:digits="0123456789"
+                            android:hint="If Yes, enter unpaid amount (max ₹10,00,000)"
                             android:inputType="number" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- D. Attend SHG meetings -->
-                    <TextView
+                    <!-- SHG-only questions: sirf tab dikhte hain jab loan source = SHG -->
+                    <LinearLayout
+                        android:id="@+id/shgOnlyQuestions"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:text="Do you attend your SHG meetings at present?" />
-
-                    <RadioGroup
-                        android:id="@+id/radioAttendMeetings"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:orientation="horizontal">
-
-                        <RadioButton
-                            android:id="@+id/attendYes"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Yes" />
-
-                        <RadioButton
-                            android:id="@+id/attendNo"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="No" />
-                    </RadioGroup>
-
-                    <!-- E. SHG Loan Previously -->
-
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:text="Have you taken a loan from SHG previously?" />
-
-                    <RadioGroup
-                        android:id="@+id/radioPreviousLoan"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:orientation="horizontal">
-
-                        <RadioButton
-                            android:id="@+id/prevLoanYes"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Yes" />
-
-                        <RadioButton
-                            android:id="@+id/prevLoanNo"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="No" />
-                    </RadioGroup>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layoutLoanPurpose"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
+                        android:orientation="vertical"
                         android:visibility="gone">
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editLoanPurpose"
+                        <!-- D. Attend SHG meetings -->
+                        <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="If Yes, mention loan purpose" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                    <!-- F. Active SHG Loan -->
-                    <!-- F. Active SHG Loan -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:text="Has your SHG taken any loan, which is active?" />
+                            android:layout_margin="5dp"
+                            android:text="Do you attend your SHG meetings at present?" />
 
-                    <RadioGroup
-                        android:id="@+id/radioSHGActiveLoan"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:orientation="horizontal">
-
-                        <RadioButton
-                            android:id="@+id/shgLoanYes"
-                            android:layout_width="wrap_content"
+                        <RadioGroup
+                            android:id="@+id/radioAttendMeetings"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Yes" />
+                            android:layout_margin="5dp"
+                            android:orientation="horizontal">
 
-                        <RadioButton
-                            android:id="@+id/shgLoanNo"
-                            android:layout_width="wrap_content"
+                            <RadioButton
+                                android:id="@+id/attendYes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Yes" />
+
+                            <RadioButton
+                                android:id="@+id/attendNo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="No" />
+                        </RadioGroup>
+
+                        <!-- E. SHG Loan Previously -->
+                        <TextView
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="No" />
+                            android:layout_margin="5dp"
+                            android:text="Have you taken a loan from SHG previously?" />
 
-                        <RadioButton
-                            android:id="@+id/shgLoanCantSay"
-                            android:layout_width="wrap_content"
+                        <RadioGroup
+                            android:id="@+id/radioPreviousLoan"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Can't Say" />
-                    </RadioGroup>
+                            android:layout_margin="5dp"
+                            android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/textLoanSource"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:text="Select loan source"
-                        android:visibility="gone" />
+                            <RadioButton
+                                android:id="@+id/prevLoanYes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Yes" />
 
-                    <Spinner
-                        android:id="@+id/spinnerSHGLoanSource"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_margin="5dp"
-                        android:background="@drawable/spinner_bg"
-                        android:visibility="gone" />
+                            <RadioButton
+                                android:id="@+id/prevLoanNo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="No" />
+                        </RadioGroup>
 
-                    <!-- G. Need Loan Support -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:text="Do you need support in the loan application process within SHG-fold?" />
-
-                    <RadioGroup
-                        android:id="@+id/radioNeedSupport"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:orientation="horizontal">
-
-                        <RadioButton
-                            android:id="@+id/needSupportYes"
-                            android:layout_width="wrap_content"
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutLoanPurpose"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Yes" />
+                            android:layout_margin="5dp"
+                            android:visibility="gone">
 
-                        <RadioButton
-                            android:id="@+id/needSupportNo"
-                            android:layout_width="wrap_content"
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editLoanPurpose"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="If Yes, mention loan purpose" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- F. Active SHG Loan -->
+                        <TextView
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="No" />
-                    </RadioGroup>
+                            android:layout_margin="5dp"
+                            android:text="Has your SHG taken any loan, which is active?" />
+
+                        <RadioGroup
+                            android:id="@+id/radioSHGActiveLoan"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp"
+                            android:orientation="horizontal">
+
+                            <RadioButton
+                                android:id="@+id/shgLoanYes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Yes" />
+
+                            <RadioButton
+                                android:id="@+id/shgLoanNo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="No" />
+
+                            <RadioButton
+                                android:id="@+id/shgLoanCantSay"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Can't Say" />
+                        </RadioGroup>
+
+                        <TextView
+                            android:id="@+id/textLoanSource"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp"
+                            android:text="Select loan source"
+                            android:visibility="gone" />
+
+                        <Spinner
+                            android:id="@+id/spinnerSHGLoanSource"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:layout_margin="5dp"
+                            android:background="@drawable/spinner_bg"
+                            android:visibility="gone" />
+
+                        <!-- G. Need Loan Support -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp"
+                            android:text="Do you need support in the loan application process within SHG-fold?" />
+
+                        <RadioGroup
+                            android:id="@+id/radioNeedSupport"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp"
+                            android:orientation="horizontal">
+
+                            <RadioButton
+                                android:id="@+id/needSupportYes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Yes" />
+
+                            <RadioButton
+                                android:id="@+id/needSupportNo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="No" />
+                        </RadioGroup>
+                    </LinearLayout>
 
                     <!-- H. Checklist -->
                     <TextView
@@ -384,7 +393,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
 
-                    <!-- J. Loan Process Initiation Date -->
+                    <!-- J. Loan Process Initiation Date (max 2 saal peeche tak) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -398,6 +407,89 @@
                             android:focusable="false"
                             android:hint="Loan Process Initiation Date (refer meeting minutes)" />
                     </com.google.android.material.textfield.TextInputLayout>
+
+                </LinearLayout>
+
+                <!-- Credit Profile: Cash, Get a loan, Exchange, Other - sab me dikhta hai (code se visibility) -->
+                <LinearLayout
+                    android:id="@+id/creditProfileSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp"
+                        android:text="Credit Profile"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editEstimatedIncome"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789"
+                            android:hint="Estimated Monthly Income (₹)"
+                            android:inputType="number"
+                            android:maxLength="7" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editSanctionAmount"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789"
+                            android:hint="Loan Sanction Amount (₹)"
+                            android:inputType="number"
+                            android:maxLength="10" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editSanctionDate"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="false"
+                            android:hint="Loan Sanction Date" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editRateOfInterest"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789."
+                            android:hint="Rate of Interest (% per annum)"
+                            android:inputType="numberDecimal"
+                            android:maxLength="6" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/hidunhideBottom"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
                     <!-- RadioGroup to choose Approved or Rejected -->
                     <RadioGroup
@@ -420,7 +512,7 @@
                             android:text="Rejected" />
                     </RadioGroup>
 
-                    <!-- K. Disbursement Date -->
+                    <!-- K. Disbursement Date (Sanction Date se pehle ki date allowed nahi) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/layoutDisbursementDate"
                         android:layout_width="match_parent"
@@ -469,21 +561,30 @@
                     </LinearLayout>
 
 
-                    <!-- L. EMI Duration -->
+                    <!-- L. EMI Duration (in months) — numeric, max 3 digit -->
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="5dp"
-                        android:text="EMI Duration:"
+                        android:text="EMI Duration (in months):"
                         android:textColor="@color/black"
                         android:textSize="18sp" />
 
-                    <Spinner
-                        android:id="@+id/dropEmiDuration"
+                    <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_margin="5dp"
-                        android:background="@drawable/spinner_bg" />
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editEmiDurationMonths"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789"
+                            android:hint="No. of months"
+                            android:inputType="number"
+                            android:maxLength="3" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
                     <!-- M. EMI Amount -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
@@ -498,7 +599,6 @@
                             android:inputType="number" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
-
 
             </LinearLayout>
             <LinearLayout

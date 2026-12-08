@@ -1,6 +1,8 @@
 package com.pci.dewee.ui.login
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.content.ContentValues
 import android.net.Uri
 import android.os.Build
@@ -16,6 +18,7 @@ import com.google.gson.reflect.TypeToken
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.NetworkUtils
+import com.pci.dewee.utill.maskMobileNumber
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -25,6 +28,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -107,6 +112,165 @@ class TblBeneficiaryViewModel(
         is Boolean -> this
         is String -> trim() == "1" || trim().equals("true", ignoreCase = true)
         else -> false
+    }
+
+    // ── View Details: server se lead view ────────────────────
+
+    /** GetEnterpiresLeadView API call karke popup ke liye rows banata hai. */
+    suspend fun fetchLeadView(uuid: String?): DetailState {
+        if (uuid.isNullOrEmpty()) return DetailState.Error("Invalid record")
+        if (!NetworkUtils.isNetworkAvailable(app))
+            return DetailState.Error("You don't have internet connection")
+
+        return try {
+            val response = withContext(Dispatchers.IO) {
+                RetrofitClient.instance.getEnterpriseLeadView(AUTH_TOKEN, uuid).execute()
+            }
+            if (!response.isSuccessful)
+                return DetailState.Error("Failed to load details (HTTP ${response.code()})")
+
+            val body = response.body()
+            val data = body?.data
+            val beneficiary = data?.beneficiary
+            if (body == null || !body.success || data == null || beneficiary == null)
+                return DetailState.Error(body?.message ?: "No data found")
+
+            DetailState.Success(
+                rows = leadBeneficiaryRows(beneficiary),
+                photoUrl = beneficiary.EnterprisePhotoURL?.trim()?.takeIf { it.isNotEmpty() }
+            )
+        } catch (e: Exception) {
+            Log.e("LEAD_VIEW", "failed", e)
+            DetailState.Error("Error: ${e.message}")
+        }
+    }
+
+    fun leadBeneficiaryRows(b: LeadBeneficiary): List<Pair<String, String>> {
+        fun Any?.s() = this?.toString()?.trim()?.takeIf { it.isNotBlank() } ?: "-"
+        fun yesNo(v: Boolean?) = when (v) {
+            true -> "Yes"
+            false -> "No"
+            null -> "-"
+        }
+        // API kabhi "[7317746696](tel:...)" format me deti hai to number nikaal lo
+        fun phone(v: String?): String {
+            val digits = Regex("\\d{10}").find(v.orEmpty())?.value
+            return if (digits == null) "-" else maskMobileNumber(digits)
+        }
+        // "/Date(1747333800000)/" -> 16-May-2025
+        fun date(v: String?): String {
+            val ms = Regex("-?\\d+").find(v.orEmpty())?.value?.toLongOrNull() ?: return "-"
+            return SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(Date(ms))
+        }
+        fun withOther(main: String?, other: String?): String {
+            val m = main.s()
+            return if (!other.isNullOrBlank()) "$m (${other.trim()})" else m
+        }
+
+        return listOf(
+            // Owner / enterprise
+            "Register Date" to date(b.RegisterDate),
+            "Name of Enterprise" to b.NameofEnterprise.s(),
+            "Owner Name" to b.NameofEnterpriseOwner.s(),
+            "Owner Gender" to b.EnterpriseOwner_Gender.s(),
+            "Date of Birth" to date(b.DOB),
+            "Age" to b.Age.s(),
+            "Guardian Name" to b.NameofGuardian.s(),
+            "Guardian Gender" to b.Guardian_Gender.s(),
+
+            // Contact
+            "Primary Mobile" to phone(b.PrimaryMobileNo),
+            "Alternate Mobile" to phone(b.AlternateMobileNo),
+            "WhatsApp Mobile" to phone(b.WhatsAppMobileNo),
+            "Primary Mobile Same As Owner's" to yesNo(b.IsSamePrimayMobileNo),
+
+            // SHG
+            "SHG Member" to yesNo(b.SHGMember),
+            "SHG Name" to b.NameofSHG.s(),
+            "SHG Member Name" to b.NameofSHGMember.s(),
+            "CLF" to b.CLF.s(),
+            "VO" to b.VO.s(),
+            "Year of SHG" to b.YearOfSHG.s(),
+            "SHG Received RF Fund" to b.SHGReceivedRFFund.s(),
+            "Repayment Happening" to b.RepaymentHappening.s(),
+            "Bank Linkage Done" to b.BankLinkageDone.s(),
+
+            // Address / location
+            "State" to b.StateName.s(),
+            "District" to b.DistrictName.s(),
+            "Block" to b.BlockName.s(),
+            "GP" to b.GPName.s(),
+            "GP Other" to b.GPOther.s(),
+            "Village" to b.Village.s(),
+            "Pincode" to b.Pincode.s(),
+            "Site Address 1" to b.SiteAddress1st.s(),
+            "Location" to b.Location.s(),
+           /* "Latitude" to b.Latitude.s(),
+            "Longitude" to b.Longitude.s(),*/
+            "Accuracy" to b.Accuracy.s(),
+
+            // Enterprise / site
+            "Enterprise Category" to withOther(b.EnterpriseCategoryName, b.EnterpriseCategoryOther),
+            "Type of Enterprise" to b.TypeofEnterpriseName.s(),
+            "Other Business Type" to b.EnterpriseBusinId_other.s(),
+            "Category of Business Installation" to b.CategoryBusinessInstallationName.s(),
+            "Space Available" to b.SpaceAvailableName.s(),
+            "Space Area" to b.SpaceAvailable_Area.s(),
+            "Nature of Space" to withOther(b.NatureofSpaceName, b.NatureofSpace_other),
+
+            // Energy
+            "Grid Connection" to b.YNGridconnection.s(),
+            "Diesel Generator" to b.YNDieselGenerator.s(),
+            "DG Average Daily Hours" to b.DGYesAverageDailyHours.s(),
+            "DG Capacity" to b.DGCapacity.s(),
+            "DG Average Expense" to b.DGAverageExpense.s(),
+            "Motor Appliances" to b.YNMotorAppliances.s(),
+            "Type of Motor" to b.IfYesTypeofMotor.s(),
+            "Other Energy Source Machine" to b.OtherSourceEnergyMachineName.s(),
+            "Govt. Scheme / Subsidy" to b.YNGovtSchemessubsidy.s(),
+            "Name of Scheme" to b.YesNameofscheme.s(),
+            "Solar Installation Plan" to b.SolarInstallationName.s(),
+            "Financial Support" to b.YNFinancialSupport.s(),
+            "Enterprise PwD" to b.YesNoEnterprisePwD.s(),
+            "Technical Load Assessment(kW)" to b.LoadEnterprisekW.s(),
+
+            // Business
+            "Monthly Business Revenue" to b.MonthlyBusinessRevenue.s(),
+            "Business Operating Since (Year)" to b.BusinessOperatingHistoryYear.s(),
+            "Business Operating History (Years)" to b.BusinessOperatingHistoryTotalYear.s(),
+            "Daily Operating Days" to b.DailyOperatingDays.s(),
+            "Operating Hours on a normal day of operation" to b.DailyOperatingHours.s(),
+            "Employees (Regular)" to b.NoofEmployeesRegular.s(),
+            "Employees (Paid)" to b.NoofPaidEmployees.s(),
+            "Women Employees" to b.NoofWomenEmployees.s(),
+            "Educational Attainment" to withOther(b.EducationalAttainmentName, b.OtherEducationalAttainment),
+
+            // Other
+            "Remarks" to b.Remarks.s(),
+                      "Active" to yesNo(b.IsActive),
+            "Added Through Referral" to if ((b.ReferralId ?: 0) != 0) "Yes" else "No",
+            "Photo File Type" to b.FilePathExtension.s(),
+            "Solar Image Status" to b.SolarImageStatus.s()
+        )
+    }
+
+    /** Enterprise photo URL se bitmap download karo (chhota karke, memory bachane ke liye). */
+    suspend fun loadPhoto(url: String): Bitmap? = withContext(Dispatchers.IO) {
+        try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 15000
+            conn.readTimeout = 15000
+            val bytes = conn.inputStream.use { it.readBytes() }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 1080) sample *= 2
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        } catch (e: Throwable) {
+            Log.e("LEAD_VIEW", "photo load failed", e)
+            null
+        }
     }
 
     fun uploadData(b: TblBeneficiary) {

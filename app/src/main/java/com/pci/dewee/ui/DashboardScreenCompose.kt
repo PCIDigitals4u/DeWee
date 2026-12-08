@@ -36,11 +36,13 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -359,19 +361,19 @@ class DashboardScreenCompose : AppCompatActivity() {
 
     private fun buildItems(user: DashUser?): List<DashItem> {
         val list = mutableListOf(
-            DashItem("Beneficiary", "Add & manage", Icons.Default.Person, Paddy) {
-                open(TblBeneficiaryActivityCompose::class.java)
-            },
             DashItem("Referral", "Refer a household", Icons.Default.Share, Sky) {
                 open(ReffralListActivityCompose::class.java)
             },
-            DashItem("Solar", "Solar installations", Icons.Default.Star, Sun) {
+            DashItem("Beneficiary", "Add & manage", Icons.Default.Person, Paddy) {
+                open(TblBeneficiaryActivityCompose::class.java)
+            },
+            DashItem("Solar", "Solar installations", Icons.Default.WbSunny, Sun) {
                 open(SolarListActivityCompose::class.java)
             },
             DashItem("CLF", "Cluster federations", Icons.Default.Place, Teal) {
                 open(ClfListActivity::class.java)
             },
-            DashItem("Surya Sakhi", "Sakhi network", Icons.Default.Favorite, Clay) {
+            DashItem("Surya Sakhi", "Sakhi network", Icons.Default.Female, Clay) {
                 open(SuryaSakhiListActivity::class.java)
             },
             DashItem("Reports", "Progress & numbers", Icons.AutoMirrored.Filled.List, Plum) {
