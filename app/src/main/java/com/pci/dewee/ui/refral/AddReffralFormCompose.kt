@@ -510,10 +510,10 @@ class AddReffralFormCompose : AppCompatActivity() {
 
                 // Address (etVillage) - letters and space only
                 PurpleTextField(
-                    label = " Address / पता *",
+                    label = "Address / पता *",
                     value = address,
                     error = addressError,
-                    allowedChars = LettersSpace,
+                    allowedChars = null,
                     onValueChange = {
                         address = it
                         addressError = null

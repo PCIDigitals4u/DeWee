@@ -20,6 +20,8 @@ import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.BeneficiaryFieldEntity
 import com.pci.dewee.ui.login.BeneficiaryModelResponse
 import com.pci.dewee.ui.login.Block
+import com.pci.dewee.ui.login.ConsentDao
+import com.pci.dewee.ui.login.ConsentEntity
 import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
@@ -542,6 +544,7 @@ class Repository(
     suspend fun getPendingEnergyCount(): Int {
         return db.getDao().getPendingEnergyCount()
     }
+
 
 
 }

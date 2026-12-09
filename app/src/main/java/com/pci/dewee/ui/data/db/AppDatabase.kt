@@ -15,6 +15,8 @@ import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.BeneficiaryFieldEntity
 import com.pci.dewee.ui.login.Block
+import com.pci.dewee.ui.login.ConsentDao
+import com.pci.dewee.ui.login.ConsentEntity
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.EnterpriseCategoryEntity
@@ -34,7 +36,7 @@ import com.pci.dewee.utill.Converter
         AddRefferalSaveModel::class,AddSolarDataSaveRoom::class,CLFInfo::class,CreditProfileEntity::class,
         EnergyRequirnmentRoom::class,InstalltionEntity::class, SuryaSakhiRoomEntity::class,LoanSourceRoomCredit::class,
         MeetingSessionHeldEntity::class, AddGpRoomTable::class, EducationalAttainmentEntity::class,
-        EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class,
+        EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class, ConsentEntity::class,
         ],
     version = 3,
     exportSchema = false,
@@ -44,7 +46,7 @@ import com.pci.dewee.utill.Converter
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun getDao(): AppDao
-
+    abstract fun consentDao(): ConsentDao
     companion object {
 
         @Volatile

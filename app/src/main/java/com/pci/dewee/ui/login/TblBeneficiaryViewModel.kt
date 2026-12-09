@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.pci.dewee.ui.data.network.RetrofitClient
+import com.pci.dewee.ui.data.repositry.ConsentRepository
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.maskMobileNumber
@@ -69,7 +70,8 @@ data class CardExtras(
 
 class TblBeneficiaryViewModel(
     private val app: Application,
-    private val repository: Repository
+    private val repository: Repository,
+    private val consentRepository: ConsentRepository
 ) : AndroidViewModel(app) {
 
     private val _events = Channel<BeneficiaryEvent>(Channel.BUFFERED)
@@ -205,8 +207,8 @@ class TblBeneficiaryViewModel(
             "Pincode" to b.Pincode.s(),
             "Site Address 1" to b.SiteAddress1st.s(),
             "Location" to b.Location.s(),
-           /* "Latitude" to b.Latitude.s(),
-            "Longitude" to b.Longitude.s(),*/
+            /* "Latitude" to b.Latitude.s(),
+             "Longitude" to b.Longitude.s(),*/
             "Accuracy" to b.Accuracy.s(),
 
             // Enterprise / site
@@ -247,7 +249,7 @@ class TblBeneficiaryViewModel(
 
             // Other
             "Remarks" to b.Remarks.s(),
-                      "Active" to yesNo(b.IsActive),
+            "Active" to yesNo(b.IsActive),
             "Added Through Referral" to if ((b.ReferralId ?: 0) != 0) "Yes" else "No",
             "Photo File Type" to b.FilePathExtension.s(),
             "Solar Image Status" to b.SolarImageStatus.s()
@@ -273,6 +275,35 @@ class TblBeneficiaryViewModel(
         }
     }
 
+    // ── Consent pehle, beneficiary baad me ───────────────────
+
+    /**
+     * Beneficiary upload se pehle consent upload karta hai.
+     * Return: ConsentFormId_pk (success). null = rukna hai (toast dikha diya gaya).
+     */
+    private suspend fun uploadConsentFirst(b: TblBeneficiary): Int? {
+        val uuid = b.uuid ?: return null
+
+        val consent = withContext(Dispatchers.IO) { consentRepository.getALL() }
+        if (consent == null) {
+            // Purane records (jinka consent liya hi nahi gaya) bina consent upload karne hon
+            // to yahan toast hatakar "return 0" kar dein.
+            toast("Consent record nahi mila. Pehle consent lena zaroori hai.")
+            return null
+        }
+
+        // Pehle upload ho chuka aur id save hai -> dobara upload nahi
+        val savedId = consent.consentFormId ?: 0
+        if (consent.isSynced == 1 && savedId > 0) return savedId
+        _progress.value = "Uploading consent, please wait..."
+        val formId = consentRepository.uploadConsent(consent)     // Int? (withContext andar hi hai)
+        if (formId == null) {
+            toast("Consent upload failed. Beneficiary data upload nahi hoga.")
+            return null
+        }
+        return formId
+    }
+
     fun uploadData(b: TblBeneficiary) {
         if (b.isExported == 1) {
             toast("Data already uploaded!")
@@ -285,7 +316,20 @@ class TblBeneficiaryViewModel(
         viewModelScope.launch {
             _progress.value = "Uploading data, please wait..."
             try {
-                val jsonData = Gson().toJson(UploadResponse(tbl_Beneficiary = arrayListOf(b)))
+                // ---- STEP 1: pehle consent upload, ConsentFormId_pk lo ----
+                val consentFormId = uploadConsentFirst(b) ?: return@launch
+
+                // ---- STEP 2: beneficiary me consent id jodkar upload ----
+                _progress.value = "Uploading data, please wait..."
+                // pehle (hatayein):
+// val bWithConsent = b.copy(ConsentFormId_fk = consentFormId)
+
+// ab:
+                b.ConsentFormId_fk = consentFormId
+
+                val jsonData = Gson().toJson(
+                    UploadResponse(tbl_Beneficiary = arrayListOf(b))
+                )
                 saveTextLocally(jsonData, "beneficiary_data_${b.PrimaryMobileNo}.json")
 
                 val response = withContext(Dispatchers.IO) {
@@ -575,9 +619,10 @@ class TblBeneficiaryViewModel(
 
 class TblBeneficiaryViewModelFactory(
     private val app: Application,
-    private val repository: Repository
+    private val repository: Repository,
+    private val consentRepository: ConsentRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
-        TblBeneficiaryViewModel(app, repository) as T
+        TblBeneficiaryViewModel(app, repository, consentRepository) as T
 }

@@ -1,6 +1,7 @@
 package com.pci.dewee.ui.login
 
 import androidx.room.Entity
+import androidx.room.Ignore
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.google.gson.annotations.SerializedName
@@ -179,9 +180,13 @@ data class TblBeneficiary(
     var Remarks: String? = null,
     var EnterpriseImgPath: String? = null,
     var BeneficiaryId_pk: String? = null,
+    val ConsentUuid: String? = null
+
 
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0
+    @Ignore
+    var ConsentFormId_fk: Int? = null
 }
 

@@ -1,5 +1,6 @@
 package com.pci.dewee.ui.data.network
 
+import com.pci.dewee.ui.login.ConsentEntity
 import com.pci.dewee.utill.ApiException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -91,4 +92,5 @@ abstract class SafeApiRequest {
             }
         }
     }
+
 }

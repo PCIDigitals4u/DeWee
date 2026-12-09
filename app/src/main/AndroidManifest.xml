@@ -28,6 +28,12 @@
     <uses-feature
         android:name="android.hardware.camera.autofocus"
         android:required="false" />
+   <!-- <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />-->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- <application> ke andar -->
+
 
     <application
         android:allowBackup="true"
@@ -101,6 +107,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+       <!-- <service
+            android:name="com.pci.dewee.ui.login.ScreenRecordService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />-->
     </application>
 
 </manifest>

@@ -18,7 +18,7 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 55
-        versionName = "11.6"
+        versionName = "11.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -51,6 +51,7 @@ dependencies {
     implementation(libs.androidx.foundation.layout)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.identity.jvm)
     implementation(libs.material)
     implementation(libs.androidx.activity)
@@ -85,4 +86,5 @@ dependencies {
     debugImplementation ("androidx.compose.ui:ui-tooling:1.6.0")
     implementation(libs.androidx.compose.material.icons.extended)
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 }

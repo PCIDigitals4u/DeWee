@@ -57,6 +57,7 @@ import com.pci.dewee.ui.beneficiaryMoreInfo.DashboardActivityBeneficiary
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
+import com.pci.dewee.ui.data.repositry.ConsentRepository
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.utill.SearchableSpinner
 import kotlinx.coroutines.Dispatchers
@@ -82,13 +83,17 @@ class TblBeneficiaryActivityCompose : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()          // status bar / insets ab Scaffold sambhalta hai
         super.onCreate(savedInstanceState)
+        val db = AppDatabase(this)
 
         repository = Repository(
             MyApi(NetworkConnectionInterceptor(this)),
             AppDatabase(this)
         )
+        val consentRepository = ConsentRepository(db.consentDao())
+
         viewModel = ViewModelProvider(
-            this, TblBeneficiaryViewModelFactory(application, repository)
+            this,
+            TblBeneficiaryViewModelFactory(application, repository, consentRepository)
         )[TblBeneficiaryViewModel::class.java]
 
         setContent {

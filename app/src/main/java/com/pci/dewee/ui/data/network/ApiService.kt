@@ -4,6 +4,8 @@ import com.google.gson.JsonObject
 import com.pci.dewee.ui.login.AddCallRequest
 import com.pci.dewee.ui.login.AddCallResponse
 import com.pci.dewee.ui.login.ApiResponse
+import com.pci.dewee.ui.login.ConsentUploadModel
+import com.pci.dewee.ui.login.ConsentUploadResponse
 import com.pci.dewee.ui.login.ImageUploadModel
 import com.pci.dewee.ui.login.ImageUploadModelInstall
 import com.pci.dewee.ui.login.ImageUploadResponse
@@ -13,6 +15,7 @@ import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.refral.AddReffralResponseObject
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.ui.solar.SolarResponseObject
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.Field
@@ -82,4 +85,9 @@ interface ApiService {
         @Header("Authorization") auth: String,
         @Query("uuid") uuid: String
     ): Call<JsonObject>
+    @POST("APIServiceToken/PostJsonConsent")
+    fun postJsonConsent(
+        @Header("Authorization") token: String,
+        @Body body: ConsentUploadModel
+    ): Call<ConsentUploadResponse>
 }
