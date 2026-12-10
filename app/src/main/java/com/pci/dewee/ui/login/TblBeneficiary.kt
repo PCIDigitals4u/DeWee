@@ -184,6 +184,8 @@ data class TblBeneficiary(
 
 
 ) : Serializable {
+
+
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0
     @Ignore

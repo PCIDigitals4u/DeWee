@@ -15,6 +15,7 @@ import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.login.benifisheryFormSamrifhi.LeadFormScreen
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 
 
@@ -65,11 +66,16 @@ class FormComposeActivity : ComponentActivity() {
         setContent {
             // Replace with your app's actual Compose theme wrapper.
             MaterialThemeWrapper {
-                FormScreen(
+                /*FormScreen(
                     repository = repository,
                     rawResources = rawResources,
                     addReferral = addReferral,
                     editData = editData,
+                    onBack = { finish() },
+                    onFinished = { finish() }
+                )*/
+                LeadFormScreen(
+                    repository = repository,
                     onBack = { finish() },
                     onFinished = { finish() }
                 )

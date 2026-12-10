@@ -22,6 +22,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // ---------- Flavors ----------
+    flavorDimensions += "brand"
+
+    productFlavors {
+        create("dewee") {
+            dimension = "brand"
+            // applicationId same rahegi: com.pci.dewee
+        }
+        create("samriddhi") {
+            dimension = "brand"
+            applicationId = "com.pci.samriddhi"
+            versionNameSuffix = "-samriddhi"
+        }
+    }
+    // -----------------------------
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -46,6 +62,12 @@ android {
 
 dependencies {
 
+    // Compose BOM (versions yahin se control honge)
+    implementation(platform("androidx.compose:compose-bom:2025.10.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.foundation.layout)
@@ -63,28 +85,27 @@ dependencies {
     implementation(libs.converter.gson)
     implementation(libs.logging.interceptor)
 
-    //kotlin coroutines
+    // kotlin coroutines
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.core)
-    //android room
+
+    // android room
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)
+
     implementation(libs.easyprefs)
     implementation(libs.library)
-    implementation (libs.androidx.lifecycle.viewmodel.ktx)
-    implementation (libs.play.services.location)
-    implementation (libs.compressor)
-    implementation (libs.app.update)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.play.services.location)
+    implementation(libs.compressor)
+    implementation(libs.app.update)
     implementation(libs.imagepicker)
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material.icons.core)
-    implementation ("androidx.activity:activity-compose:1.13.0") // ya latest version
-    implementation ("androidx.compose.ui:ui:1.6.0")
-    implementation ("androidx.compose.ui:ui-tooling-preview:1.6.0")
-    debugImplementation ("androidx.compose.ui:ui-tooling:1.6.0")
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 }
