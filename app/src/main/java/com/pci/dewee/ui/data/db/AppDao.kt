@@ -21,6 +21,7 @@ import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.ui.login.TypeOfInstallationEntity
 import com.pci.dewee.ui.login.UserMasterResponse
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
@@ -389,6 +390,12 @@ SELECT
 
     @Query("SELECT COUNT(*) FROM energyrequirnmentroom WHERE isExported = 0")
     suspend fun getPendingEnergyCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAlInstalltionl(list: List<TypeOfInstallationEntity>)
+
+    @Query("SELECT * FROM mstTypeOfInstallation")
+    suspend fun getAll(): List<TypeOfInstallationEntity>
 
 
 }

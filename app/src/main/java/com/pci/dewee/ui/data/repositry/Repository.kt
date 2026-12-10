@@ -10,8 +10,6 @@ import com.pci.dewee.ui.clf.CLFWithLocation
 import com.pci.dewee.ui.clf.MeetingSessionHeldEntity
 import com.pci.dewee.ui.data.TypeOfEnterPrise
 import com.pci.dewee.ui.data.db.AppDatabase
-import com.pci.dewee.ui.data.db.CustomerProfileEntity
-import com.pci.dewee.ui.data.db.SolarServiceEntity
 import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.Resource
@@ -20,8 +18,6 @@ import com.pci.dewee.ui.gp.AddGpRoomTable
 import com.pci.dewee.ui.login.BeneficiaryFieldEntity
 import com.pci.dewee.ui.login.BeneficiaryModelResponse
 import com.pci.dewee.ui.login.Block
-import com.pci.dewee.ui.login.ConsentDao
-import com.pci.dewee.ui.login.ConsentEntity
 import com.pci.dewee.ui.login.CountsModel
 import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
@@ -31,6 +27,7 @@ import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.ui.login.TypeOfInstallationEntity
 import com.pci.dewee.ui.login.UserMasterResponse
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
@@ -38,7 +35,6 @@ import com.pci.dewee.ui.solar.SolarResponseObject
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiRoomEntity
 import com.pci.dewee.ui.suryaSakhi.SuryaSakhiWithLocation
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -545,6 +541,12 @@ class Repository(
         return db.getDao().getPendingEnergyCount()
     }
 
+    suspend fun insertAlltypeOfInstallton(list: List<TypeOfInstallationEntity>) {
+        db.getDao().insertAlInstalltionl(list)
+    }
 
+    suspend fun getAlltypeOfInstallton(): List<TypeOfInstallationEntity> {
+        return db.getDao().getAll()
+    }
 
 }

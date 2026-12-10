@@ -40,4 +40,7 @@ data class InstallationCommissionResponse(
     val MonthlyAmountSaved: String?,
     val EnterpriseImagePathRoot: String?,
     val SolarPowerVInstalledkw: String?,
+    val IsInstSptSchemeSubsidy: Boolean? = null,
+    val IfYesSchemeSubsidy: String? = null,
+    val TypeOfInstallationId: Int? = null
 )

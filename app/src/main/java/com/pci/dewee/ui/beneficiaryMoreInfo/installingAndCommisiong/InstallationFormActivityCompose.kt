@@ -170,6 +170,17 @@ private class FormState {
     var photoBitmap by mutableStateOf<Bitmap?>(null)       // imvGeoTagDisplay
     var remoteImageUrl by mutableStateOf("")               // EnterpriseImagePathRoot (Glide)
     val errors = mutableStateMapOf<String, String>()
+    // Scheme / Subsidy
+    var schemeSupported by mutableStateOf<Boolean?>(null)
+
+    var schemeName by mutableStateOf("")
+
+    // Type Of Installation
+// 1 = On Grid
+// 2 = Off Grid
+// 3 = Hybrid
+// 4 = VFD
+    var installationTypeId by mutableStateOf<Int?>(null)
 
     /** Purana populateForm() */
     fun populate(data: InstalltionEntity) {
@@ -209,6 +220,10 @@ private class FormState {
         showVendor = !data.vendorName.isNullOrEmpty()
         showInverterW = !data.inverterWarranty.isNullOrEmpty()
         showVfbW = !data.vfbWarranty.isNullOrEmpty()
+
+        schemeSupported = data.IsInstSptSchemeSubsidy
+        schemeName = data.IfYesSchemeSubsidy.orEmpty()
+        installationTypeId = data.TypeOfInstallationId
     }
 
     /** "null" / empty naam ignore karta hai, taaki UI me "null" wala field na bane. */
@@ -263,7 +278,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     private var stringLatitude = ""
     private var stringLongituide = ""
 
-    /** Beneficiary ki registration (entry) date, millis me. Installation date ki range isi se banti hai. */
+    /** Beneficiary ki registration (entry) date, millis me. Installation date ki lower limit isi se banti hai. */
     private var registrationDateMillis: Long? = null
 
     private val f = FormState()
@@ -323,6 +338,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         beneficiaryuuid = intent.getStringExtra("beneficiaryId") as String
         uuid = UUID.randomUUID().toString()
 
+
         // Activity recreate ho (rotation / low memory) to camera ka path wapas laao
         savedInstanceState?.let {
             mCurrentPhotoPath = it.getString("photoPath")
@@ -334,16 +350,6 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         }
 
         lifecycleScope.launch {
-            // Registration date (installation date ki range ke liye). Fail ho to koi lower limit nahi lagegi.
-            registrationDateMillis = try {
-                parseRegistrationDate(
-                    withContext(Dispatchers.IO) { repository.getBeneficiaryById(beneficiaryuuid) } as String?
-                )
-            } catch (e: Exception) {
-                Log.e("INSTALL_DATE", "registration date load failed", e)
-                null
-            }
-
             formData = repository.getAllInstallnmentData(beneficiaryuuid)
             formData?.let { data ->
                 f.populate(data)
@@ -370,6 +376,19 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                             ?: restoreImageFromGallery(data.enterpriseImagePath)
                     }
                 }
+            }
+
+            // Registration date (installation date ki lower limit)
+            registrationDateMillis = try {
+                val beneficiary = withContext(Dispatchers.IO) {
+                    repository.getBeneficiaryById(beneficiaryuuid)
+                }
+
+                parseRegistrationDate(beneficiary?.RegisterDate)
+
+            } catch (e: Exception) {
+                Log.e("INSTALL_DATE", "registration date load failed", e)
+                null
             }
         }
 
@@ -462,7 +481,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 // A. Date of Installation
-                //    Range: registration date se 1 mahina pehle se 1 mahina baad (future date nahi)
+                //    Range: beneficiary registration date ya uske baad, aaj tak (future date nahi)
                 DateField(
                     "Date of Installation",
                     "installationDate",
@@ -475,7 +494,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     ) { date ->
                         f.installationDate = date
                         f.showVendor = true
+                        // Commissioning aur Training installation par depend karti hain, dobara chunni padegi
                         f.commissioningDate = ""
+                        f.trainingDate = ""
                         f.errors.remove("installationDate")
 
                         // Calculate maintenance due date (1 year later)
@@ -506,7 +527,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     { f.localInstaller = it }, mode.editable, allow = LettersSpace
                 )
 
-                // B. Date of Commissioning
+                // B. Date of Commissioning (installation date ya uske baad, future nahi)
                 DateField(
                     "Date of Commissioning",
                     "commissioningDate",
@@ -523,7 +544,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     }
                 }
 
-                // C. Date of Training
+                // C. Date of Training (commissioning date ya uske baad, future nahi)
                 DateField(
                     "Date of Training (Entrepreneur)",
                     "trainingDate",
@@ -534,6 +555,52 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                         f.trainingDate = date
                         f.errors.remove("trainingDate")
                     }
+                }
+
+                // ======================================================
+// Question 1
+// ======================================================
+                YesNoQuestion(
+                    question = "Is the installation supported under any scheme/subsidy? *",
+                    key = "schemeSupported",
+                    value = f.schemeSupported,
+                    enabled = mode.editable
+                ) { selected ->
+
+                    f.schemeSupported = selected
+                    f.errors.remove("schemeSupported")
+
+                    if (!selected) {
+                        f.schemeName = ""
+                        f.errors.remove("schemeName")
+                    }
+                }
+
+// ======================================================
+// Question 2
+// ======================================================
+                if (f.schemeSupported == true) {
+                    Field(
+                        label = "Specify Scheme/Subsidy *",
+                        key = "schemeName",
+                        value = f.schemeName,
+                        set = {
+                            f.schemeName = it
+                            f.errors.remove("schemeName")
+                        },
+                        enabled = mode.editable
+                    )
+                }
+
+// ======================================================
+// Question 3
+// ======================================================
+                InstallationTypeQuestion(
+                    selectedId = f.installationTypeId,
+                    enabled = mode.editable
+                ) {
+                    f.installationTypeId = it
+                    f.errors.remove("installationType")
                 }
 
                 // D / E (GHG, SHG women count): XML me visibility=gone, isliye UI me nahi
@@ -572,7 +639,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     Field(
                         "Inverter Warranty (months)", "inverterWarranty", f.inverterWarranty,
                         { f.inverterWarranty = it }, mode.editable,
-                        keyboardType = KeyboardType.Number, allow = { DigitsRegex.matches(it) }
+                        keyboardType = KeyboardType.Number,
+                        maxLength = 3,                                  // warranty: max 3 digit
+                        allow = { DigitsRegex.matches(it) }
                     )
                 }
 
@@ -790,7 +859,58 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             Text(text, color = Color.White, fontSize = 13.sp, maxLines = 1)
         }
     }
+    @Composable
+    private fun InstallationTypeQuestion(
+        selectedId: Int?,
+        enabled: Boolean,
+        onSelected: (Int) -> Unit
+    ) {
 
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+
+            Text(
+                text = "What type of installation is this? *",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
+
+            val installationTypes = listOf(
+                1 to "On Grid",
+                2 to "Off Grid",
+                3 to "Hybrid",
+                4 to "VFD"
+            )
+
+            installationTypes.forEach { (id, title) ->
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    RadioButton(
+                        selected = selectedId == id,
+                        enabled = enabled,
+                        onClick = {
+                            onSelected(id)
+                        }
+                    )
+
+                    Text(title)
+                }
+            }
+
+            f.errors["installationType"]?.let {
+
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
     /** Yes / No sawal, error ke saath. */
     @Composable
     private fun YesNoQuestion(
@@ -936,7 +1056,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             UpdatedBy = Prefs.getString("userId"),
             EnterpriseImagePathRoot = imageRoot,
             SolarPowerVInstalledkw = f.capacity,
-            IsBattery = f.isBatteryValue()
+            IsBattery = f.isBatteryValue(),
+            IsInstSptSchemeSubsidy = f.schemeSupported,
+
+            IfYesSchemeSubsidy = f.schemeName,
+
+            TypeOfInstallationId = f.installationTypeId,
         )
     }
 
@@ -1472,6 +1597,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
     // ─────────────────────────────────────────────────────────
     // Registration date + Installation date range
+    // Order: Beneficiary Registration <= Installation <= Commissioning <= Training <= aaj
     // ─────────────────────────────────────────────────────────
 
     /** CreatedOn kisi bhi common format me ho sakta hai; sab try karta hai. */
@@ -1494,40 +1620,31 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         return null
     }
 
-    /**
-     * Installation date ki min limit: registration date se 1 mahina pehle (din ki shuruaat).
-     * Registration date na mile to null (koi lower limit nahi).
-     */
-    private fun installationMinMillis(): Long? {
-        val reg = registrationDateMillis ?: return null
-        val min = Calendar.getInstance().apply {
-            timeInMillis = reg
-            add(Calendar.MONTH, -1)
+    /** Millis ko us din ke 00:00:00.000 par le jata hai. */
+    private fun startOfDay(millis: Long): Long =
+        Calendar.getInstance().apply {
+            timeInMillis = millis
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
-        return minOf(min, System.currentTimeMillis())   // min kabhi max (aaj) se bada na ho
-    }
 
     /**
-     * Installation date ki max limit: registration date se 1 mahina baad (din ka end).
-     * Future date phir bhi allowed nahi, isliye aaj se aage nahi jaata.
+     * Installation date ki min limit: beneficiary registration date (din ki shuruaat).
+     * Registration date na mile to null (koi lower limit nahi).
      */
-    private fun installationMaxMillis(): Long {
-        val now = System.currentTimeMillis()
-        val reg = registrationDateMillis ?: return now
-        val max = Calendar.getInstance().apply {
-            timeInMillis = reg
-            add(Calendar.MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }.timeInMillis
-        return minOf(max, now)
+    private fun installationMinMillis(): Long? {
+        val reg = registrationDateMillis ?: return null
+        return minOf(startOfDay(reg), installationMaxMillis())
     }
+
+    /** Installation date ki max limit: abhi tak. Future date allowed nahi. */
+    private fun installationMaxMillis(): Long = System.currentTimeMillis()
+
+    /** Warranty: 1 se 999 months, max 3 digit. */
+    private fun isValidWarranty(text: String): Boolean =
+        text.length in 1..3 && text.all { it.isDigit() } && text.toInt() >= 1
 
     // ─────────────────────────────────────────────────────────
     // Date pickers
@@ -1551,8 +1668,8 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             today.get(Calendar.DAY_OF_MONTH)
         )
 
-        maxDate?.let { datePickerDialog.datePicker.maxDate = it }   // registration + 1 month / future band
-        minDate?.let { datePickerDialog.datePicker.minDate = it }   // registration - 1 month se pehle band
+        maxDate?.let { datePickerDialog.datePicker.maxDate = it }   // future date band
+        minDate?.let { datePickerDialog.datePicker.minDate = it }   // registration date se pehle band
 
         datePickerDialog.show()
     }
@@ -1598,13 +1715,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             onDateSelected(sdf.format(selectedCalendar.time))
         }, year, month, day)
 
-        // ✅ Commissioning date installation date se pehle nahi ho sakti
+        // ✅ Commissioning date installation date se pehle nahi ho sakti, aur future nahi
         datePickerDialog.datePicker.minDate = installationCalendar.timeInMillis
+        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
 
         datePickerDialog.show()
     }
 
-    /** Training date, commissioning date se pehle ki nahi ho sakti. */
+    /** Training date, commissioning date se pehle ki nahi ho sakti, aur future nahi. */
     private fun showTrainingDatePicker(onDateSelected: (String) -> Unit) {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 
@@ -1640,8 +1758,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             startCalendar.get(Calendar.MONTH),
             startCalendar.get(Calendar.DAY_OF_MONTH)
         ).apply {
-            // Commissioning date se pehle ki dates band
+            // Commissioning date se pehle ki dates band, future dates band
             datePicker.minDate = minCalendar.timeInMillis
+            datePicker.maxDate = System.currentTimeMillis()
         }.show()
     }
 
@@ -1658,26 +1777,28 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             isValid = false
         }
 
-        // 🔹 Installation Date
+        // yyyy-MM-dd format hai, isliye string compare date compare jaisa hi chalta hai
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+
+        // 🔹 Installation Date: beneficiary registration date ya uske baad, future nahi
+        // (saved draft me purani date ho sakti hai, isliye yahan bhi check)
         if (f.installationDate.isBlank()) {
             showError("installationDate", "Please select Date of Installation")
         } else {
-            // registration date se 1 month pehle se 1 month baad ke beech hi
-            // (saved draft me purani date ho sakti hai, isliye yahan bhi check)
+            val picked = try {
+                SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                    .parse(f.installationDate)?.time
+            } catch (_: Exception) {
+                null
+            }
             val min = installationMinMillis()
-            if (min != null) {
-                val picked = try {
-                    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                        .parse(f.installationDate)?.time
-                } catch (_: Exception) {
-                    null
-                }
-                if (picked != null && (picked < min || picked > installationMaxMillis())) {
-                    showError(
-                        "installationDate",
-                        "Date of Installation must be within 1 month before or after the registration date"
-                    )
-                }
+            if (f.installationDate > today) {
+                showError("installationDate", "Date of Installation cannot be in the future")
+            } else if (picked != null && min != null && picked < min) {
+                showError(
+                    "installationDate",
+                    "Date of Installation cannot be before the beneficiary registration date"
+                )
             }
         }
 
@@ -1691,19 +1812,62 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             showError("localInstaller", "Please enter Local Installer Name")
         }
 
-        // 🔹 Commissioning Date
+        // 🔹 Commissioning Date: installation date ya uske baad, future nahi
         if (f.commissioningDate.isBlank()) {
             showError("commissioningDate", "Please select Date of Commissioning")
+        } else if (f.installationDate.isNotBlank() && f.commissioningDate < f.installationDate) {
+            showError(
+                "commissioningDate",
+                "Date of Commissioning cannot be earlier than Date of Installation"
+            )
+        } else if (f.commissioningDate > today) {
+            showError("commissioningDate", "Date of Commissioning cannot be in the future")
         }
 
-        // 🔹 Training Date
+        // 🔹 Training Date: commissioning date ya uske baad, future nahi
         if (f.trainingDate.isBlank()) {
             showError("trainingDate", "Please select Date of Training")
         } else if (f.commissioningDate.isNotBlank() && f.trainingDate < f.commissioningDate) {
-            // yyyy-MM-dd format hai, isliye string compare date compare jaisa hi chalta hai
             showError("trainingDate", "Date of Training cannot be earlier than Date of Commissioning")
+        } else if (f.trainingDate > today) {
+            showError("trainingDate", "Date of Training cannot be in the future")
+        }
+        // =============================================
+// Scheme Subsidy
+// =============================================
+        when (f.schemeSupported) {
+
+            null -> {
+                showError(
+                    "schemeSupported",
+                    "Please select scheme/subsidy option"
+                )
+            }
+
+            true -> {
+
+                if (f.schemeName.isBlank()) {
+
+                    showError(
+                        "schemeName",
+                        "Please specify scheme/subsidy"
+                    )
+                }
+            }
+
+            false -> Unit
         }
 
+// =============================================
+// Type Of Installation
+// =============================================
+        if (f.installationTypeId == null) {
+
+            showError(
+                "installationType",
+                "Please select type of installation"
+            )
+        }
         // 🔹 SHG Women Count: purane code me comment me tha
 
         // 🔹 Monthly Saved Amount
@@ -1715,7 +1879,15 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             showError("capacity", "Please enter Solar PV capacity installed (kW)")
         }
 
-        // 🔹 Battery: pehle Yes/No, Yes par name + warranty mandatory
+        // 🔹 Inverter / VFD warranty: optional, par bhare to max 3 digit
+        if (f.inverterWarranty.isNotBlank() && !isValidWarranty(f.inverterWarranty)) {
+            showError("inverterWarranty", "Inverter Warranty must be 1 to 3 digits (1 - 999 months)")
+        }
+        if (f.vfbWarranty.isNotBlank() && !isValidWarranty(f.vfbWarranty)) {
+            showError("vfbWarranty", "VFD Motor Warranty must be 1 to 3 digits (1 - 999 months)")
+        }
+
+        // 🔹 Battery: pehle Yes/No, Yes par name + warranty mandatory (warranty 3 digit)
         when (f.batteryInstalled) {
             null -> showError("batteryInstalled", "Please select whether battery is installed")
             true -> {
@@ -1724,17 +1896,21 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
                 if (f.batteryWarranty.isBlank()) {
                     showError("batteryWarranty", "Please enter Battery Warranty (months)")
+                } else if (!isValidWarranty(f.batteryWarranty)) {
+                    showError("batteryWarranty", "Battery Warranty must be 1 to 3 digits (1 - 999 months)")
                 }
             }
             false -> Unit
         }
 
-        // 🔹 Solar PV Module Name + Warranty (mandatory)
+        // 🔹 Solar PV Module Name + Warranty (mandatory, warranty 3 digit)
         if (f.solarName.isBlank()) {
             showError("solarName", "Please enter Solar PV Module Name")
         }
         if (f.solarWarranty.isBlank()) {
             showError("solarWarranty", "Please enter Solar Warranty (months)")
+        } else if (!isValidWarranty(f.solarWarranty)) {
+            showError("solarWarranty", "Solar Warranty must be 1 to 3 digits (1 - 999 months)")
         }
 
         // 🔹 Maintenance Due
@@ -1841,6 +2017,20 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             put("UpdatedBy", form.UpdatedBy)
             put("ID", form.ID)
             put("SolarPowerVInstalledkw", form.SolarPowerVInstalledkw)
+            put(
+                "IsInstSptSchemeSubsidy",
+                form.IsInstSptSchemeSubsidy ?: JSONObject.NULL
+            )
+
+            put(
+                "IfYesSchemeSubsidy",
+                form.IfYesSchemeSubsidy ?: JSONObject.NULL
+            )
+
+            put(
+                "TypeOfInstallationId",
+                form.TypeOfInstallationId ?: JSONObject.NULL
+            )
         }
     }
 
@@ -2148,17 +2338,21 @@ private fun InstallationCommissionResponse.toEntity(
         customerContact = ServiceContact,
         handoverDate = CompletionDate,
         recordDate = SynDate ?: dateString,
-        isExported = 1, // Marked as synced
+        isExported = 1,
         beneficiaryID = BeneficiaryId,
         enterpriseImagePath = imageName,
-        // ".toString()" null par "null" string bana deta tha, isliye ab empty string
+
         NoofWomenEntrepreneurs = NoofWomenEntrepreneurs?.toString()
             ?.takeIf { !it.equals("null", true) } ?: "",
+
         NameofWomenEntrepreneurs = NameofWomenEntrepreneurs?.toString()
             ?.takeIf { !it.equals("null", true) } ?: "",
+
         isExportedImage = if (imageUploaded) 1 else 0,
+
         NameofLocalProvider = NameofLocalProvider?.toString()
             ?.takeIf { !it.equals("null", true) } ?: "",
+
         Latitude = Latitude,
         Longitude = Longitude,
         Location = Location,
@@ -2167,7 +2361,21 @@ private fun InstallationCommissionResponse.toEntity(
         UpdatedBy = UpdatedBy,
         EnterpriseImagePathRoot = imageUrl ?: EnterpriseImagePathRoot,
         SolarPowerVInstalledkw = capacity,
-        // Server response me IsBattery field ho to wahi use karo; abhi naam/warranty se nikala hai
-        IsBattery = if (!BatteryName.isNullOrBlank() || !BatteryWarranty.isNullOrBlank()) 1 else 0
+
+        IsBattery = if (
+            !BatteryName.isNullOrBlank() ||
+            !BatteryWarranty.isNullOrBlank()
+        ) 1 else 0,
+
+        // ==========================
+        // NEW FIELDS
+        // ==========================
+        IsInstSptSchemeSubsidy = IsInstSptSchemeSubsidy,
+
+        IfYesSchemeSubsidy = IfYesSchemeSubsidy
+            ?.takeIf { !it.equals("null", true) }
+            ?: "",
+
+        TypeOfInstallationId = TypeOfInstallationId
     )
 }

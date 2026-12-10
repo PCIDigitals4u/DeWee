@@ -23,6 +23,7 @@ import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.ui.login.TypeOfInstallationEntity
 import com.pci.dewee.ui.login.UserMasterResponse
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
@@ -36,7 +37,8 @@ import com.pci.dewee.utill.Converter
         AddRefferalSaveModel::class,AddSolarDataSaveRoom::class,CLFInfo::class,CreditProfileEntity::class,
         EnergyRequirnmentRoom::class,InstalltionEntity::class, SuryaSakhiRoomEntity::class,LoanSourceRoomCredit::class,
         MeetingSessionHeldEntity::class, AddGpRoomTable::class, EducationalAttainmentEntity::class,
-        EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class, ConsentEntity::class,
+        EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class,
+        ConsentEntity::class, TypeOfInstallationEntity::class
         ],
     version = 3,
     exportSchema = false,

@@ -97,6 +97,7 @@
                     android:layout_margin="5dp"
                     android:background="@drawable/spinner_bg" />
 
+                <!-- Sirf "Other" me dikhta hai -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/otherPurchaseInputLayoutt"
                     android:layout_width="match_parent"
@@ -113,6 +114,39 @@
                         android:inputType="text" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!-- Credit Profile: SIRF Estimated Monthly Income.
+                     Har mode (Cash, Get a loan, Exchange, Other) me dikhta hai (code se visibility) -->
+                <LinearLayout
+                    android:id="@+id/creditProfileSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp"
+                        android:text="Credit Profile"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editEstimatedIncome"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789"
+                            android:hint="Estimated Monthly Income (₹)"
+                            android:inputType="number"
+                            android:maxLength="7" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <!-- Sirf "Get a loan" me dikhta hai -->
                 <LinearLayout
                     android:id="@+id/hidunhideTop"
                     android:layout_width="match_parent"
@@ -387,13 +421,13 @@
                             android:id="@+id/editLoanAmount"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Loan amount required"
+                            android:hint="Loan Amount Required"
                             android:maxLength="10"
                             android:inputType="number" />
                     </com.google.android.material.textfield.TextInputLayout>
 
 
-                    <!-- J. Loan Process Initiation Date (max 2 saal peeche tak) -->
+                    <!-- J. Loan Process Initiation Date (future nahi, max 2 saal peeche tak) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -408,90 +442,7 @@
                             android:hint="Loan Process Initiation Date (refer meeting minutes)" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                </LinearLayout>
-
-                <!-- Credit Profile: Cash, Get a loan, Exchange, Other - sab me dikhta hai (code se visibility) -->
-                <LinearLayout
-                    android:id="@+id/creditProfileSection"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:text="Credit Profile"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editEstimatedIncome"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:digits="0123456789"
-                            android:hint="Estimated Monthly Income (₹)"
-                            android:inputType="number"
-                            android:maxLength="7" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editSanctionAmount"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:digits="0123456789"
-                            android:hint="Loan Sanction Amount (₹)"
-                            android:inputType="number"
-                            android:maxLength="10" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editSanctionDate"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:clickable="true"
-                            android:focusable="false"
-                            android:hint="Loan Sanction Date" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editRateOfInterest"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:digits="0123456789."
-                            android:hint="Rate of Interest (% per annum)"
-                            android:inputType="numberDecimal"
-                            android:maxLength="6" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/hidunhideBottom"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <!-- RadioGroup to choose Approved or Rejected -->
+                    <!-- K. Loan Outcome: Approved / Rejected -->
                     <RadioGroup
                         android:id="@+id/radioLoanOutcome"
                         android:layout_width="match_parent"
@@ -512,24 +463,7 @@
                             android:text="Rejected" />
                     </RadioGroup>
 
-                    <!-- K. Disbursement Date (Sanction Date se pehle ki date allowed nahi) -->
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layoutDisbursementDate"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:visibility="gone">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editDisbursementDate"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:clickable="true"
-                            android:focusable="false"
-                            android:hint="Loan Disbursement Date (amount transferred)" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- K1. Application Rejected Reason -->
+                    <!-- K1. Application Rejected Reason (sirf Rejected me) -->
                     <LinearLayout
                         android:id="@+id/layoutRejectedReason"
                         android:layout_width="match_parent"
@@ -560,47 +494,149 @@
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
-
-                    <!-- L. EMI Duration (in months) — numeric, max 3 digit -->
-                    <TextView
+                    <!-- ═══ If Approved: sirf Approved chunne par dikhta hai. Reject par hide + clear ═══
+                         Order: Sanction Date, Sanction Amount, Disbursement Date,
+                                Amount Disbursed, EMI Monthly Duration, Rate of Interest, EMI Amount -->
+                    <LinearLayout
+                        android:id="@+id/approvedSection"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_margin="5dp"
-                        android:text="EMI Duration (in months):"
-                        android:textColor="@color/black"
-                        android:textSize="18sp" />
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="5dp">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editEmiDurationMonths"
+                        <!-- 1. Loan Sanction Date (<= Initiation Date, future nahi) -->
+                        <com.google.android.material.textfield.TextInputLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:digits="0123456789"
-                            android:hint="No. of months"
-                            android:inputType="number"
-                            android:maxLength="3" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:layout_margin="5dp">
 
-                    <!-- M. EMI Amount -->
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editSanctionDate"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="false"
+                                android:hint="Loan Sanction Date" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/editEmiAmount"
+                        <!-- 2. Loan Sanction Amount -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editSanctionAmount"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:digits="0123456789"
+                                android:hint="Loan Sanction Amount (₹)"
+                                android:inputType="number"
+                                android:maxLength="10" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 3. Loan Disbursement Date (<= Sanction Date, future nahi) -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutDisbursementDate"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editDisbursementDate"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="false"
+                                android:hint="Loan Disbursement Date (amount transferred)" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 4. Loan Amount Disbursed (code se visibility: sirf Get a loan) -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/loanAmountDisbursedInputLayout"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_margin="5dp"
-                            android:hint="EMI Amount"
-                            android:inputType="number" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:hint="Loan Amount Disbursed">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editLoanAmountDisbursed"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:digits="0123456789. "
+                                android:inputType="numberDecimal"
+                                android:maxLength="10" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 5. EMI Monthly Duration — numeric, max 3 digit -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp"
+                            android:text="EMI Monthly Duration (in months):"
+                            android:textColor="@color/black"
+                            android:textSize="18sp" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editEmiDurationMonths"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:digits="0123456789"
+                                android:hint="No. of months"
+                                android:inputType="number"
+                                android:maxLength="3" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 6. Rate of Interest — max 5 characters, decimal allowed (0.3, 12.56) -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editRateOfInterest"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:digits="0123456789."
+                                android:hint="Rate of Interest (% per annum)"
+                                android:inputType="numberDecimal"
+                                android:maxLength="5" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 7. EMI Amount (label ke saath) -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp"
+                            android:text="EMI Amount (₹):"
+                            android:textColor="@color/black"
+                            android:textSize="18sp" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_margin="5dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editEmiAmount"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:digits="0123456789"
+                                android:hint="EMI Amount"
+                                android:inputType="number"
+                                android:maxLength="10" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
                 </LinearLayout>
 
             </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/layoutLoanSection"
                 android:orientation="vertical"
@@ -649,22 +685,7 @@
                     android:background="@drawable/spinner_bg"
                     android:visibility="gone" />
             </LinearLayout>
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/loanAmountDisbursedInputLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="5dp"
-                android:hint="Loan amount disbursed"
-                android:visibility="gone">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/editLoanAmountDisbursed"
-                    android:layout_width="match_parent"
-                    android:digits="0123456789. "
-                    android:maxLength="10"
-                    android:layout_height="wrap_content"
-                    android:inputType="numberDecimal" />
-            </com.google.android.material.textfield.TextInputLayout>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -40,7 +40,11 @@ data class InstalltionEntity(
     val UpdatedBy: String?,
     val EnterpriseImagePathRoot: String?,
     val SolarPowerVInstalledkw: String?,
-    val IsBattery: Int? = null
+    val IsBattery: Int? = null,
+
+    val IsInstSptSchemeSubsidy: Boolean? = null,
+    val IfYesSchemeSubsidy: String? = null,
+    val TypeOfInstallationId: Int? = null
 
 
 )

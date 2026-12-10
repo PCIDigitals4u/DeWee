@@ -28,7 +28,6 @@ import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.pci.dewee.R
 import com.pci.dewee.databinding.ActivityMainBinding
-import com.pci.dewee.ui.DashboardActivity
 import com.pci.dewee.ui.DashboardScreenCompose
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileEntity
 import com.pci.dewee.ui.beneficiaryMoreInfo.creditProfile.CreditProfileResponse
@@ -382,7 +381,11 @@ class LoginActivity : AppCompatActivity() {
                                 )
                             }
                         }
-
+                        authResponse.mstTypeOfInstallation?.let { list ->
+                            repository.insertAlltypeOfInstallton(
+                                list
+                            )
+                        }
                         // ==========================================
                         // SOLAR SHOP
                         // ==========================================
@@ -872,13 +875,27 @@ class LoginActivity : AppCompatActivity() {
             customerContact = ServiceContact,
             handoverDate = CompletionDate,
             recordDate = SynDate ?: dateString,
-            isExported = 1, // Marked as synced
+            isExported = 1,
             beneficiaryID = BeneficiaryId,
             enterpriseImagePath = "",
-            NoofWomenEntrepreneurs = NoofWomenEntrepreneurs.toString(),
-            NameofWomenEntrepreneurs = NameofWomenEntrepreneurs.toString(),
+
+            NoofWomenEntrepreneurs =
+                NoofWomenEntrepreneurs?.toString()
+                    ?.takeIf { !it.equals("null", true) }
+                    ?: "",
+
+            NameofWomenEntrepreneurs =
+                NameofWomenEntrepreneurs?.toString()
+                    ?.takeIf { !it.equals("null", true) }
+                    ?: "",
+
             isExportedImage = 1,
-            NameofLocalProvider = NameofLocalProvider.toString(),
+
+            NameofLocalProvider =
+                NameofLocalProvider?.toString()
+                    ?.takeIf { !it.equals("null", true) }
+                    ?: "",
+
             Latitude = Latitude,
             Longitude = Longitude,
             Location = Location,
@@ -886,8 +903,25 @@ class LoginActivity : AppCompatActivity() {
             MonthlyAmountSaved = MonthlyAmountSaved,
             UpdatedBy = UpdatedBy,
             EnterpriseImagePathRoot = EnterpriseImagePathRoot,
-            SolarPowerVInstalledkw = SolarPowerVInstalledkw
+            SolarPowerVInstalledkw = SolarPowerVInstalledkw,
 
+            // Existing
+            IsBattery = if (
+                !BatteryName.isNullOrBlank() ||
+                !BatteryWarranty.isNullOrBlank()
+            ) 1 else 0,
+
+            // =========================
+            // New Fields
+            // =========================
+            IsInstSptSchemeSubsidy = IsInstSptSchemeSubsidy,
+
+            IfYesSchemeSubsidy =
+                IfYesSchemeSubsidy
+                    ?.takeIf { !it.equals("null", true) }
+                    ?: "",
+
+            TypeOfInstallationId = TypeOfInstallationId
         )
     }
 

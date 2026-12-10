@@ -30,5 +30,6 @@ data class LoginResponseModel(
     val EducationalAttainment: List<EducationalAttainmentEntity>?=null,
     val mstEnterpriseCategory: List<EnterpriseCategoryEntity>?=null,
     val mstTypeofSolarServices: List<SolarServiceEntity>?=null,
+    val mstTypeOfInstallation: List<TypeOfInstallationEntity>?=null,
     val Message: String? = null,
 )

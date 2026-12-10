@@ -32,7 +32,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import androidx.core.view.isVisible
-import com.google.android.material.textfield.TextInputLayout
 
 import com.pci.dewee.utill.ApiException
 import com.pci.dewee.utill.Coroutines
@@ -95,8 +94,6 @@ class CreditProfileAddActivity : AppCompatActivity() {
     var isupdate = false
     var beneficiaryuuid = ""
     var shgId = ""
-    val loanSourceOptions =
-        listOf("Select", "Bank", "Microfinance", "Family", "Friend", "Local lender", "Other")
 
     var uuid = ""
     var shgLoanShoucenoShg = ""
@@ -107,6 +104,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         const val CASH_MODE = "Pay full cash / online transfer"
         const val LOAN_MODE = "Get a loan"
         const val EXCHANGE_MODE = "Exchange"
+        const val OTHER_MODE = "Other"
         const val SHG_SOURCE = "SHG"
         const val DATE_FORMAT = "yyyy-MM-dd"
     }
@@ -149,24 +147,23 @@ class CreditProfileAddActivity : AppCompatActivity() {
             InputFilter.LengthFilter(7),
             maxValueFilter(MAX_UNPAID_AMOUNT, "Unpaid amount cannot exceed ₹10,00,000")
         )
-        // Rate of interest: 0-100, max 2 decimal
+        // EMI Monthly Duration: sirf 3 digit
+        binding.editEmiDurationMonths.filters = arrayOf(InputFilter.LengthFilter(3))
+        // Rate of interest: max 5 characters (0.3, 12.56, 100), 0-100, max 2 decimal
         binding.editRateOfInterest.filters = arrayOf(
-            InputFilter.LengthFilter(6),
+            InputFilter.LengthFilter(5),
             rateOfInterestFilter()
         )
 
         if (shgId == "1") {
             binding.textIsMember.text = "Member of SHG : Yes"
             binding.textIsMember.setTextColor(ContextCompat.getColor(this, R.color.green))
-            binding.mainLayoutFull.visibility = View.VISIBLE
-            binding.layoutLoanSection.visibility = View.GONE
         } else {
             binding.textIsMember.text = "Member of SHG : No"
             binding.textIsMember.setTextColor(ContextCompat.getColor(this, R.color.red_logout))
-            binding.mainLayoutFull.visibility = View.VISIBLE
-            binding.layoutLoanSection.visibility = View.GONE
         }
-
+        binding.mainLayoutFull.visibility = View.VISIBLE
+        binding.layoutLoanSection.visibility = View.GONE
 
         binding.radioLoanTaken.setOnCheckedChangeListener { _, checkedId ->
             if (checkedId == R.id.radioLoanYes) {
@@ -198,21 +195,12 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
                     val label = parent.getItemAtPosition(position).toString()
 
-                    // Get a loan <-> Other ke beech switch par form reset nahi hoga
-                    val loanLike = setOf(LOAN_MODE, "Other")
-                    val switchingBetweenLoanModes = previousLabel in loanLike && label in loanLike
-
-                    // Credit profile ke 4 fields har mode me hain: mode badalne par bane rahenge
-                    val keepCredit = previousLabel.isNotEmpty() &&
+                    // Sirf Estimated Monthly Income mode badalne par bani rahegi
+                    val keepIncome = previousLabel.isNotEmpty() &&
                             previousLabel != "--select--" && label != "--select--"
                     val savedIncome = binding.editEstimatedIncome.text.toString()
-                    val savedSanctionAmount = binding.editSanctionAmount.text.toString()
-                    val savedSanctionDate = binding.editSanctionDate.text.toString()
-                    val savedRate = binding.editRateOfInterest.text.toString()
 
-                    if (switchingBetweenLoanModes) {
-                        previousPosition = position
-                    } else if (isupdate) {
+                    if (isupdate) {
                         if (previousPosition != -1 && previousPosition != position) {
                             // Second time selection changed during update → reset the form
                             resetFormExceptFirstSpinner()
@@ -224,36 +212,11 @@ class CreditProfileAddActivity : AppCompatActivity() {
                         resetFormExceptFirstSpinner()
                     }
                     previousLabel = label
-                    if (keepCredit) {
+                    if (keepIncome) {
                         binding.editEstimatedIncome.setText(savedIncome)
-                        binding.editSanctionAmount.setText(savedSanctionAmount)
-                        binding.editSanctionDate.setText(savedSanctionDate)
-                        binding.editRateOfInterest.setText(savedRate)
                     }
-                    // Credit profile: Cash, Get a loan, Exchange, Other — sab me dikhega
-                    binding.creditProfileSection.visibility =
-                        if (label == "--select--") View.GONE else View.VISIBLE
-                    updateLoanAmountDisbursedVisibility()
 
-                    // Position nahi, label se decide hota hai (option hatne se positions badal gayi hain)
-                    when (parent.getItemAtPosition(position).toString()) {
-                        LOAN_MODE -> {
-                            showLoanRelatedQuestions()
-                            binding.otherPurchaseInputLayoutt.visibility = View.GONE
-                            binding.editOtherPurchaseModee.setText("")
-                        }
-
-                        "Other" -> {
-                            binding.otherPurchaseInputLayoutt.visibility = View.VISIBLE
-                            showLoanRelatedQuestions()
-                        }
-
-                        else -> {   // --select--, Pay full cash, Exchange
-                            hideLoanRelatedQuestions()
-                            binding.otherPurchaseInputLayoutt.visibility = View.GONE
-                            binding.editOtherPurchaseModee.setText("")
-                        }
-                    }
+                    applyPurchaseModeVisibility(label)
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
@@ -287,7 +250,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
-        binding.radioActiveLoan.setOnCheckedChangeListener { group, checkedId ->
+        binding.radioActiveLoan.setOnCheckedChangeListener { _, checkedId ->
             when (checkedId) {
                 R.id.activeLoanYes -> {
                     binding.amountInputLayout.visibility = View.VISIBLE
@@ -321,16 +284,23 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 binding.spinnerSHGLoanSource.setSelection(0)
             }
         }
-        binding.radioLoanOutcome.setOnCheckedChangeListener { _, checkedId ->
-            if (checkedId == R.id.loanApproved) {
-                binding.layoutDisbursementDate.visibility = View.VISIBLE
-                binding.layoutRejectedReason.visibility = View.GONE
-                binding.spinnerRejectedReason.setSelection(0)
-            } else if (checkedId == R.id.loanRejected) {
-                binding.layoutDisbursementDate.visibility = View.GONE
-                binding.layoutRejectedReason.visibility = View.VISIBLE
 
-                binding.editDisbursementDate.setText("")
+        // Loan outcome: Approved -> loan/EMI fields dikhao; Rejected -> sab hide + clear
+        binding.radioLoanOutcome.setOnCheckedChangeListener { _, checkedId ->
+            when (checkedId) {
+                R.id.loanApproved -> {
+                    binding.approvedSection.visibility = View.VISIBLE
+                    binding.layoutRejectedReason.visibility = View.GONE
+                    binding.spinnerRejectedReason.setSelection(0)
+                }
+
+                R.id.loanRejected -> {
+                    binding.approvedSection.visibility = View.GONE
+                    clearApprovedFields()
+                    binding.layoutRejectedReason.visibility = View.VISIBLE
+                }
+
+                else -> binding.approvedSection.visibility = View.GONE
             }
         }
         uuid = UUID.randomUUID().toString()
@@ -395,24 +365,39 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: AdapterView<*>) {}
             }
 
-        // Loan Process Initiation Date: aaj se max 2 saal peeche tak
-        binding.editLoanInitiationDate.setOnClickListener {
-            showDatePicker(binding.editLoanInitiationDate, minMillis = initiationMinMillis())
-        }
+        // Date rule: Initiation >= Sanction >= Disbursement, future date hamesha disable
 
-        // Loan Sanction Date: future nahi. Naya sanction date disbursement se bada ho to disbursement clear
-        binding.editSanctionDate.setOnClickListener {
-            showDatePicker(binding.editSanctionDate) {
+        // Loan Process Initiation Date: future nahi, aaj se max 2 saal peeche tak
+        binding.editLoanInitiationDate.setOnClickListener {
+            showDatePicker(binding.editLoanInitiationDate, minMillis = initiationMinMillis()) {
+                val init = parseDate(binding.editLoanInitiationDate.text.toString())
                 val sanction = parseDate(binding.editSanctionDate.text.toString())
-                val disb = parseDate(binding.editDisbursementDate.text.toString())
-                if (sanction != null && disb != null && disb.before(sanction)) {
+                if (init != null && sanction != null && sanction.before(init)) {
+                    binding.editSanctionDate.setText("")
                     binding.editDisbursementDate.setText("")
-                    showToast("Disbursement date cleared. It cannot be earlier than the sanction date.")
+                    showToast("Sanction and disbursement dates cleared. Sanction date cannot be before initiation date.")
                 }
             }
         }
 
-        // Loan Disbursement Date: Sanction Date se pehle ki date allowed nahi
+        // Loan Sanction Date: Initiation Date se aage nahi (aur future nahi)
+        binding.editSanctionDate.setOnClickListener {
+            val init = parseDate(binding.editLoanInitiationDate.text.toString())
+            if (init == null) {
+                showToast("Please select Loan Process Initiation Date first.")
+            } else {
+                showDatePicker(binding.editSanctionDate, minMillis = init.time) {
+                    val sanction = parseDate(binding.editSanctionDate.text.toString())
+                    val disb = parseDate(binding.editDisbursementDate.text.toString())
+                    if (sanction != null && disb != null && disb.before(sanction)) {
+                        binding.editDisbursementDate.setText("")
+                        showToast("Disbursement date cleared. It cannot be before the sanction date.")
+                    }
+                }
+            }
+        }
+
+        // Loan Disbursement Date: Sanction Date se aage nahi (aur future nahi)
         binding.editDisbursementDate.setOnClickListener {
             val sanction = parseDate(binding.editSanctionDate.text.toString())
             if (sanction == null) {
@@ -451,7 +436,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 val loanAmount = binding.editLoanAmount.text.toString().toIntOrNull() ?: 0
 
                 if (emiAmount > loanAmount) {
-                    showToast("EMI can't be more than total loan amount")
+                    showToast("EMI Amount can't be more than Loan Amount Required")
                 }
             }
 
@@ -488,8 +473,13 @@ class CreditProfileAddActivity : AppCompatActivity() {
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
 
-    /** max date hamesha aaj; min date optional */
-    private fun showDatePicker(target: EditText, minMillis: Long? = null, onPicked: (() -> Unit)? = null) {
+    /** Future date hamesha disable; maxMillis se aur tight limit lag sakti hai; min optional */
+    private fun showDatePicker(
+        target: EditText,
+        minMillis: Long? = null,
+        maxMillis: Long = System.currentTimeMillis(),
+        onPicked: (() -> Unit)? = null
+    ) {
         val calendar = Calendar.getInstance()
         val datePicker = DatePickerDialog(this, { _, y, m, d ->
             val selectedCal = Calendar.getInstance().apply {
@@ -500,7 +490,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             target.setText(SimpleDateFormat(DATE_FORMAT, Locale.getDefault()).format(selectedCal.time))
             onPicked?.invoke()
         }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH))
-        datePicker.datePicker.maxDate = System.currentTimeMillis()
+        datePicker.datePicker.maxDate = minOf(maxMillis, System.currentTimeMillis())
         if (minMillis != null) datePicker.datePicker.minDate = minMillis
         datePicker.show()
     }
@@ -520,21 +510,13 @@ class CreditProfileAddActivity : AppCompatActivity() {
             }
         }
 
-    /** Rate of interest: 0 se 100, decimal ke baad max 2 digit */
+    /** Rate of interest: point se pehle max 2 digit, point ke baad max 2 digit (ex: 0.3, 12.56) */
     private fun rateOfInterestFilter() =
         InputFilter { source, start, end, dest, dstart, dend ->
             val newText = dest.toString().substring(0, dstart) +
                     source.subSequence(start, end) +
                     dest.toString().substring(dend)
-            when {
-                newText.isEmpty() -> null
-                !Regex("^\\d{1,3}(\\.\\d{0,2})?$").matches(newText) -> ""
-                (newText.toDoubleOrNull() ?: 0.0) > 100.0 -> {
-                    showToast("Rate of interest cannot exceed 100%")
-                    ""
-                }
-                else -> null
-            }
+            if (newText.isEmpty() || Regex("^\\d{1,2}(\\.\\d{0,2})?$").matches(newText)) null else ""
         }
 
     /** SHG source se hatne par 4 SHG sawalon ke jawab saaf karo (skip ho jaate hain) */
@@ -550,19 +532,50 @@ class CreditProfileAddActivity : AppCompatActivity() {
         binding.radioNeedSupport.clearCheck()
     }
 
-    // Common function to decide visibility
-    fun updateLoanAmountDisbursedVisibility() {
-        val shouldShow = if (shgId != "1") {
-            // SHG == 0 case
-//            binding.radioLoanTaken.checkedRadioButtonId == binding.radioLoanYes.id
-            purchaseModeLabel() == LOAN_MODE
+    /**
+     * Purchase mode ke hisaab se kya dikhega:
+     *  - Get a loan : saare loan fields (+ Approved hone par sanction..EMI section)
+     *  - Other      : "specify" field + Estimated Monthly Income, baaki sab hide
+     *  - Cash / Exchange : sirf Estimated Monthly Income
+     */
+    private fun applyPurchaseModeVisibility(label: String) {
+        val hasMode = label.isNotEmpty() && label != "--select--"
+
+        // creditProfileSection me ab sirf Estimated Monthly Income hai
+        binding.creditProfileSection.visibility = if (hasMode) View.VISIBLE else View.GONE
+
+        if (label == OTHER_MODE) {
+            binding.otherPurchaseInputLayoutt.visibility = View.VISIBLE
         } else {
-            // SHG == 1 case
-            purchaseModeLabel() == LOAN_MODE
+            binding.otherPurchaseInputLayoutt.visibility = View.GONE
+            binding.editOtherPurchaseModee.setText("")
         }
 
+        if (label == LOAN_MODE) {
+            showLoanRelatedQuestions()
+        } else {
+            hideLoanRelatedQuestions()
+            binding.approvedSection.visibility = View.GONE
+            clearApprovedFields()
+        }
+        updateLoanAmountDisbursedVisibility()
+    }
+
+    /** Approved section ke saare fields saaf karo (Reject / mode change par) */
+    private fun clearApprovedFields() {
+        binding.editSanctionDate.setText("")
+        binding.editSanctionAmount.setText("")
+        binding.editDisbursementDate.setText("")
+        binding.editLoanAmountDisbursed.setText("")
+        binding.editEmiDurationMonths.setText("")
+        binding.editRateOfInterest.setText("")
+        binding.editEmiAmount.setText("")
+    }
+
+    // Common function to decide visibility
+    fun updateLoanAmountDisbursedVisibility() {
         binding.loanAmountDisbursedInputLayout.visibility =
-            if (shouldShow) View.VISIBLE else View.GONE
+            if (purchaseModeLabel() == LOAN_MODE) View.VISIBLE else View.GONE
     }
 
     private fun getVersion() {
@@ -589,12 +602,18 @@ class CreditProfileAddActivity : AppCompatActivity() {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // Validation (SHG aur non-SHG dono me saare sawal mandatory)
+    // Validation (field ka naam message me, screen ke order me)
     // ─────────────────────────────────────────────────────────────
 
-    private fun validateForm(): Boolean =
-//        if (shgId == "1") validateShgMemberForm() else validateNonMemberForm()
-        if (shgId == "1") validateShgMemberForm() else validateShgMemberForm()
+    /** Field par error + focus + toast; hamesha false return karta hai */
+    private fun fieldError(edit: EditText, message: String): Boolean {
+        edit.error = message
+        edit.requestFocus()
+        showToast(message)
+        return false
+    }
+
+    private fun validateForm(): Boolean = validateShgMemberForm()
 
     private fun validateShgMemberForm(): Boolean {
         val purchaseMode = purchaseModeLabel()
@@ -602,15 +621,23 @@ class CreditProfileAddActivity : AppCompatActivity() {
             showToast("Please select how you plan to buy the solar solution.")
             return false
         }
-        if (purchaseMode == "Other" && binding.editOtherPurchaseModee.text.toString().trim().isEmpty()) {
-            showToast("Please specify how you plan to buy the solar solution.")
-            return false
+        if (purchaseMode == OTHER_MODE &&
+            binding.editOtherPurchaseModee.text.toString().trim().isEmpty()
+        ) {
+            return fieldError(
+                binding.editOtherPurchaseModee,
+                "Please specify how you plan to buy the solar solution."
+            )
         }
 
-        // Cash / Exchange: loan sawal nahi hote, lekin credit profile ke 4 fields mandatory
-        if (purchaseMode == CASH_MODE || purchaseMode == EXCHANGE_MODE) {
-            return validateCreditProfileFields()
+        // Estimated Monthly Income: har mode me mandatory
+        val income = binding.editEstimatedIncome.text.toString().trim().toLongOrNull()
+        if (income == null || income <= 0) {
+            return fieldError(binding.editEstimatedIncome, "Please enter estimated monthly income.")
         }
+
+        // Cash / Exchange / Other: yahin khatam
+        if (purchaseMode != LOAN_MODE) return true
 
         // B: Loan source
         val loanSource = binding.spinnerLoanSource.selectedItem?.toString()?.trim()
@@ -620,8 +647,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         }
         if (loanSource.equals("Other", ignoreCase = true)) {
             if (binding.editLoanSourceOther.text.toString().trim().isEmpty()) {
-                showToast("Please specify the other loan source.")
-                return false
+                return fieldError(binding.editLoanSourceOther, "Please specify the other loan source.")
             }
         }
 
@@ -633,13 +659,11 @@ class CreditProfileAddActivity : AppCompatActivity() {
         if (binding.activeLoanYes.isChecked) {
             val unpaid = binding.editUnpaidAmount.text.toString().trim()
             if (unpaid.isEmpty()) {
-                showToast("Please enter the unpaid loan amount.")
-                return false
+                return fieldError(binding.editUnpaidAmount, "Please enter the unpaid loan amount.")
             }
             val unpaidValue = unpaid.toLongOrNull()
             if (unpaidValue == null || unpaidValue > MAX_UNPAID_AMOUNT) {
-                showToast("Unpaid amount cannot exceed ₹10,00,000.")
-                return false
+                return fieldError(binding.editUnpaidAmount, "Unpaid amount cannot exceed ₹10,00,000.")
             }
         }
 
@@ -656,8 +680,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             if (binding.prevLoanYes.isChecked &&
                 binding.editLoanPurpose.text.toString().trim().isEmpty()
             ) {
-                showToast("Please enter the purpose of the previous loan.")
-                return false
+                return fieldError(binding.editLoanPurpose, "Please enter the purpose of the previous loan.")
             }
             if (binding.radioSHGActiveLoan.checkedRadioButtonId == -1) {
                 showToast("Please specify if your SHG has any active loan.")
@@ -685,36 +708,31 @@ class CreditProfileAddActivity : AppCompatActivity() {
             return false
         }
 
-        // I: Loan amount
+        // I: Loan Amount Required
         val loanAmountText = binding.editLoanAmount.text.toString().trim()
         if (loanAmountText.isEmpty()) {
-            showToast("Please enter loan amount required.")
-            return false
+            return fieldError(binding.editLoanAmount, "Please enter Loan Amount Required.")
         } else if (loanAmountText.length < 4) {
-            showToast("Loan amount must be at least 4 digits.")
-            return false
+            return fieldError(binding.editLoanAmount, "Loan Amount Required must be at least 4 digits.")
         }
 
         // J: Initiation Date (max 2 saal peeche, future nahi)
         val initiationText = binding.editLoanInitiationDate.text.toString().trim()
         if (initiationText.isEmpty()) {
-            showToast("Please enter loan initiation date.")
-            return false
+            return fieldError(binding.editLoanInitiationDate, "Please enter Loan Process Initiation Date.")
         }
         val initiation = parseDate(initiationText)
         if (initiation == null ||
             initiation.time < initiationMinMillis() ||
             initiation.time > System.currentTimeMillis()
         ) {
-            showToast("Loan initiation date can be at most 2 years back from today.")
-            return false
+            return fieldError(
+                binding.editLoanInitiationDate,
+                "Loan Process Initiation Date can be at most 2 years back and cannot be in the future."
+            )
         }
 
-        // Credit Profile: Income, Sanction amount, Sanction date, Rate of interest
-        if (!validateCreditProfileFields()) return false
-        val sanctionDate = parseDate(binding.editSanctionDate.text.toString()) ?: return false
-
-        // K / K1: Loan outcome (mandatory)
+        // K: Loan outcome (mandatory)
         val outcomeId = binding.radioLoanOutcome.checkedRadioButtonId
         val approved = outcomeId == R.id.loanApproved
         val rejected = outcomeId == R.id.loanRejected
@@ -722,17 +740,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             showToast("Please select loan outcome (Approved / Rejected).")
             return false
         }
-        if (approved) {
-            val disbursement = parseDate(binding.editDisbursementDate.text.toString())
-            if (disbursement == null) {
-                showToast("Please enter loan disbursement date.")
-                return false
-            }
-            if (disbursement.before(sanctionDate)) {
-                showToast("Loan disbursement date cannot be earlier than loan sanction date.")
-                return false
-            }
-        }
+
         if (rejected) {
             val reason = binding.spinnerRejectedReason.selectedItem?.toString()?.trim()
             if (reason.isNullOrEmpty() || reason == "--select--") {
@@ -742,65 +750,86 @@ class CreditProfileAddActivity : AppCompatActivity() {
             if (reason.contains("Other", true) &&
                 binding.editOtherRejectedReason.text.toString().trim().isEmpty()
             ) {
-                showToast("Please specify the rejection reason.")
-                return false
+                return fieldError(binding.editOtherRejectedReason, "Please specify the rejection reason.")
             }
+            return true   // Reject: loan / EMI fields screen par hain hi nahi
         }
 
-        // L: EMI duration (months, 1-999)
-        val monthsText = binding.editEmiDurationMonths.text.toString().trim()
-        if (monthsText.isEmpty()) {
-            showToast("Please enter EMI duration (in months).")
-            return false
+        // ── Approved: screen ke order me ──
+
+        // 1. Loan Sanction Date (<= Initiation Date)
+        val sanction = parseDate(binding.editSanctionDate.text.toString())
+            ?: return fieldError(binding.editSanctionDate, "Please select Loan Sanction Date.")
+        if (sanction.before(initiation)) {
+            return fieldError(
+                binding.editSanctionDate,
+                "Loan Sanction Date cannot be before Loan Process Initiation Date."
+            )
         }
-        val months = monthsText.toIntOrNull() ?: 0
-        if (months < 1 || monthsText.length > 3) {
-            showToast("EMI duration must be between 1 and 999 months.")
-            return false
+        if (sanction.time > System.currentTimeMillis()) {
+            return fieldError(binding.editSanctionDate, "Loan Sanction Date cannot be in the future.")
         }
 
-        // M: EMI Amount
-        if (binding.editEmiAmount.text.toString().trim().isEmpty()) {
-            showToast("Please enter EMI amount.")
-            return false
-        }
-        val emiAmount = binding.editEmiAmount.text.toString().toIntOrNull() ?: 0
-        val loanAmount = loanAmountText.toIntOrNull() ?: 0
-        if (emiAmount > loanAmount) {
-            showToast("EMI can't be more than total loan amount")
-            return false
+        // 2. Loan Sanction Amount
+        val sanctionAmountText = binding.editSanctionAmount.text.toString().trim()
+        if (sanctionAmountText.isEmpty()) {
+            return fieldError(binding.editSanctionAmount, "Please enter Loan Sanction Amount.")
+        } else if (sanctionAmountText.length < 4) {
+            return fieldError(binding.editSanctionAmount, "Loan Sanction Amount must be at least 4 digits.")
         }
 
-        // N: Loan amount disbursed (sirf jab ye field screen par dikh rahi ho)
+        // 3. Loan Disbursement Date (<= Sanction Date)
+        val disbursement = parseDate(binding.editDisbursementDate.text.toString())
+            ?: return fieldError(binding.editDisbursementDate, "Please select Loan Disbursement Date.")
+        if (disbursement.before(sanction)) {
+            return fieldError(
+                binding.editDisbursementDate,
+                "Loan Disbursement Date cannot be before Loan Sanction Date."
+            )
+        }
+        if (disbursement.time > System.currentTimeMillis()) {
+            return fieldError(binding.editDisbursementDate, "Loan Disbursement Date cannot be in the future.")
+        }
+
+        // 4. Loan Amount Disbursed
         if (binding.loanAmountDisbursedInputLayout.isVisible) {
             if (!validateDisbursedAmount()) return false
         }
-        return true
-    }
 
-    /** Credit profile (sab purchase modes me mandatory): income, sanction amount, sanction date, rate */
-    private fun validateCreditProfileFields(): Boolean {
-        val income = binding.editEstimatedIncome.text.toString().trim().toLongOrNull()
-        if (income == null || income <= 0) {
-            showToast("Please enter estimated monthly income.")
-            return false
+        // 5. EMI Monthly Duration (months, 1-999)
+        val monthsText = binding.editEmiDurationMonths.text.toString().trim()
+        if (monthsText.isEmpty()) {
+            return fieldError(binding.editEmiDurationMonths, "Please enter EMI Monthly Duration (in months).")
         }
-        val sanctionAmountText = binding.editSanctionAmount.text.toString().trim()
-        if (sanctionAmountText.isEmpty()) {
-            showToast("Please enter loan sanction amount.")
-            return false
-        } else if (sanctionAmountText.length < 4) {
-            showToast("Loan sanction amount must be at least 4 digits.")
-            return false
+        val months = monthsText.toIntOrNull() ?: 0
+        if (months < 1 || monthsText.length > 3) {
+            return fieldError(
+                binding.editEmiDurationMonths,
+                "EMI Monthly Duration must be between 1 and 999 months."
+            )
         }
-        if (parseDate(binding.editSanctionDate.text.toString()) == null) {
-            showToast("Please select loan sanction date.")
-            return false
-        }
+
+        // 6. Rate of Interest
         val rate = binding.editRateOfInterest.text.toString().trim().toDoubleOrNull()
-        if (rate == null || rate <= 0.0 || rate > 100.0) {
-            showToast("Please enter a valid rate of interest (0 - 100).")
-            return false
+        if (rate == null || rate <= 0.0 || rate >= 100.0) {
+            return fieldError(
+                binding.editRateOfInterest,
+                "Please enter a valid Rate of Interest (up to 2 digits before and 2 after the point, e.g. 12.56)."
+            )
+        }
+
+        // 7. EMI Amount
+        val emiText = binding.editEmiAmount.text.toString().trim()
+        if (emiText.isEmpty()) {
+            return fieldError(binding.editEmiAmount, "Please enter EMI Amount.")
+        }
+        val emiAmount = emiText.toIntOrNull() ?: 0
+        val loanAmount = loanAmountText.toIntOrNull() ?: 0
+        if (emiAmount > loanAmount) {
+            return fieldError(
+                binding.editEmiAmount,
+                "EMI Amount can't be more than Loan Amount Required."
+            )
         }
         return true
     }
@@ -824,20 +853,12 @@ class CreditProfileAddActivity : AppCompatActivity() {
     }
 
     private fun validateDisbursedAmount(): Boolean {
-        val text = binding.editLoanAmountDisbursed.text.toString().trim()
+        val edit = binding.editLoanAmountDisbursed
+        val text = edit.text.toString().trim()
         return when {
-            text.isEmpty() -> {
-                showToast("Please enter the loan amount disbursed")
-                false
-            }
-            text.length < 4 -> {
-                showToast("Loan amount must be at least 4 digits")
-                false
-            }
-            text.length > 10 -> {
-                showToast("Loan amount cannot exceed 10 digits")
-                false
-            }
+            text.isEmpty() -> fieldError(edit, "Please enter Loan Amount Disbursed.")
+            text.length < 4 -> fieldError(edit, "Loan Amount Disbursed must be at least 4 digits.")
+            text.length > 10 -> fieldError(edit, "Loan Amount Disbursed cannot exceed 10 digits.")
             else -> true
         }
     }
@@ -846,15 +867,13 @@ class CreditProfileAddActivity : AppCompatActivity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
-    // Loan wale sawal 2 hisso me hain (beech me Credit Profile section hai jo hamesha dikhta hai)
+    // Loan wale sawal (Get a loan). Approved section alag se radioLoanOutcome se control hota hai
     private fun showLoanRelatedQuestions() {
         binding.hidunhideTop.visibility = View.VISIBLE
-        binding.hidunhideBottom.visibility = View.VISIBLE
     }
 
     private fun hideLoanRelatedQuestions() {
         binding.hidunhideTop.visibility = View.GONE
-        binding.hidunhideBottom.visibility = View.GONE
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -865,55 +884,16 @@ class CreditProfileAddActivity : AppCompatActivity() {
         val beneficiaryId = beneficiaryuuid
         val recordDateTime =
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
-        val disbursedAmount = binding.editLoanAmountDisbursed.text.toString().trim()
-
-        // ── SHG member nahi ──
-     /*   if (shgId != "1") {
-            return CreditProfileEntity(
-                uuid = uuid,
-                purchaseMode = "",
-                purchaseModeOther = null,
-                loanSource = null,
-                loanSourceOther = null,
-                activeLoan = "",
-                unpaidAmount = "",
-                attendMeetings = "",
-                previousSHGLoan = "",
-                loanPurpose = "",
-                shgActiveLoan = "",
-                shgLoanSource = "",
-                needSupport = "",
-                document = "",
-                loanAmount = "",
-                initiationDate = "",
-                disbursementDate = "",
-                loanOutcome = "",
-                applicationRejectedReason = "",
-                rejectionReasonOther = "",
-                emiDuration = "",
-                emiAmount = "",
-                beneficiaryId = beneficiaryId,
-                isExported = 0,
-                recordDateTime = recordDateTime,
-                AreYouAMemberofSHG = "No",
-                DidYouTakeAnyLoanForSolarInstallation = if (binding.radioLoanTaken.checkedRadioButtonId == R.id.radioLoanYes) "Yes" else "No",
-                FromWhereDidYouTakeTheLoan = shgLoanShoucenoShg,
-                LoanAmountDisbursed = disbursedAmount,
-                estimatedMonthlyIncome = "",
-                loanSanctionAmount = "",
-                loanSanctionDate = "",
-                rateOfInterest = ""
-            )
-        }*/
 
         val mode = purchaseModeLabel()
 
-        // ── SHG member, Cash ya Exchange: loan ke sawal nahi ──
-        if (mode == CASH_MODE || mode == EXCHANGE_MODE) {
+        // ── Cash / Exchange / Other: loan ke sawal nahi, sirf Estimated Monthly Income ──
+        if (mode == CASH_MODE || mode == EXCHANGE_MODE || mode == OTHER_MODE) {
             return CreditProfileEntity(
                 uuid = uuid,
                 purchaseMode = mode,
-                purchaseModeOther = null,
+                purchaseModeOther = if (mode == OTHER_MODE)
+                    binding.editOtherPurchaseModee.text.toString().trim() else null,
                 loanSource = null,
                 loanSourceOther = null,
                 activeLoan = "",
@@ -939,15 +919,15 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 AreYouAMemberofSHG = shgId,
                 DidYouTakeAnyLoanForSolarInstallation = "",
                 FromWhereDidYouTakeTheLoan = "",
-                LoanAmountDisbursed = disbursedAmount,
+                LoanAmountDisbursed = "",
                 estimatedMonthlyIncome = binding.editEstimatedIncome.text.toString().trim(),
-                loanSanctionAmount = binding.editSanctionAmount.text.toString().trim(),
-                loanSanctionDate = binding.editSanctionDate.text.toString().trim(),
-                rateOfInterest = binding.editRateOfInterest.text.toString().trim()
+                loanSanctionAmount = "",
+                loanSanctionDate = "",
+                rateOfInterest = ""
             )
         }
 
-        // ── SHG member, Get a loan / Other ──
+        // ── Get a loan ──
         val docs = mutableListOf<String>()
         if (binding.checkboxPan.isChecked) docs.add("PAN Card")
         if (binding.checkboxAadhaar.isChecked) docs.add("Aadhaar Card")
@@ -972,11 +952,13 @@ class CreditProfileAddActivity : AppCompatActivity() {
             R.id.loanRejected -> "Rejected"
             else -> ""
         }
+        // Sanction..EMI fields sirf Approved me jaate hain
+        val isApproved = loanOutcomeText == "Approved"
 
         return CreditProfileEntity(
             uuid = uuid,
             purchaseMode = mode,
-            purchaseModeOther = binding.editOtherPurchaseModee.text.toString(),
+            purchaseModeOther = null,
             loanSource = binding.spinnerLoanSource.selectedItem?.toString(),
             loanSourceOther = binding.editLoanSourceOther.text.toString(),
             activeLoan = if (binding.radioActiveLoan.checkedRadioButtonId == R.id.activeLoanYes) "Yes" else "No",
@@ -990,23 +972,23 @@ class CreditProfileAddActivity : AppCompatActivity() {
             document = docs.joinToString(separator = ","),
             loanAmount = binding.editLoanAmount.text.toString(),
             initiationDate = binding.editLoanInitiationDate.text.toString(),
-            disbursementDate = binding.editDisbursementDate.text.toString(),
+            disbursementDate = if (isApproved) binding.editDisbursementDate.text.toString() else "",
             loanOutcome = loanOutcomeText,
             applicationRejectedReason = rejectedReason,
             rejectionReasonOther = binding.editOtherRejectedReason.text.toString(),
-            emiDuration = binding.editEmiDurationMonths.text.toString().trim(),   // number of months
-            emiAmount = binding.editEmiAmount.text.toString(),
+            emiDuration = if (isApproved) binding.editEmiDurationMonths.text.toString().trim() else "",   // number of months
+            emiAmount = if (isApproved) binding.editEmiAmount.text.toString() else "",
             beneficiaryId = beneficiaryId,
             isExported = 0,
             recordDateTime = recordDateTime,
             AreYouAMemberofSHG = shgId,
             DidYouTakeAnyLoanForSolarInstallation = "",
             FromWhereDidYouTakeTheLoan = "",
-            LoanAmountDisbursed = disbursedAmount,
+            LoanAmountDisbursed = if (isApproved) binding.editLoanAmountDisbursed.text.toString().trim() else "",
             estimatedMonthlyIncome = binding.editEstimatedIncome.text.toString().trim(),
-            loanSanctionAmount = binding.editSanctionAmount.text.toString().trim(),
-            loanSanctionDate = binding.editSanctionDate.text.toString().trim(),
-            rateOfInterest = binding.editRateOfInterest.text.toString().trim()
+            loanSanctionAmount = if (isApproved) binding.editSanctionAmount.text.toString().trim() else "",
+            loanSanctionDate = if (isApproved) binding.editSanctionDate.text.toString().trim() else "",
+            rateOfInterest = if (isApproved) binding.editRateOfInterest.text.toString().trim() else ""
         )
     }
 
@@ -1095,150 +1077,80 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
     private fun populateFormFields(form: CreditProfileEntity) {
         uuid = form.uuid
-        if (shgId == "1") {
-            // Purane draft me hata hua option ("...or Get a loan") ho to spinner "--select--" par rahega
-            setSpinnerSelection(binding.spinnerPurchaseMode, form.purchaseMode)
 
-            // Credit profile ke 4 fields har mode me populate hote hain
-            binding.editEstimatedIncome.setText(form.estimatedMonthlyIncome)
-            binding.editSanctionAmount.setText(form.loanSanctionAmount)
-            binding.editSanctionDate.setText(form.loanSanctionDate)
-            binding.editRateOfInterest.setText(form.rateOfInterest)
+        // Purane draft me hata hua option ("...or Get a loan") ho to spinner "--select--" par rahega
+        setSpinnerSelection(binding.spinnerPurchaseMode, form.purchaseMode)
 
-            if (form.purchaseMode != CASH_MODE && form.purchaseMode != EXCHANGE_MODE) {
-                // Loan source set karne par listener SHG sawalon ko dikha/chhupa deta hai
-                setSpinnerSelection(binding.spinnerLoanSource, form.loanSource)
-                setSpinnerSelection(binding.spinnerRejectedReason, form.applicationRejectedReason)
+        // Estimated Monthly Income har mode me populate hoti hai
+        binding.editEstimatedIncome.setText(form.estimatedMonthlyIncome)
 
-                // EMI duration ab sirf number (months). Purane records me "Months"/"Weeks" text tha -> ignore
-                binding.editEmiDurationMonths.setText(form.emiDuration?.filter { it.isDigit() }.orEmpty())
-
-                binding.editLoanSourceOther.setText(form.loanSourceOther.toString())
-                binding.editOtherPurchaseModee.setText(form.purchaseModeOther)
-                binding.editUnpaidAmount.setText(form.unpaidAmount)
-                binding.editLoanPurpose.setText(form.loanPurpose)
-                binding.editLoanAmount.setText(form.loanAmount)
-                binding.editLoanInitiationDate.setText(form.initiationDate)
-                binding.editDisbursementDate.setText(form.disbursementDate)
-                binding.editOtherRejectedReason.setText(form.rejectionReasonOther)
-                binding.editEmiAmount.setText(form.emiAmount)
-                binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
-                binding.radioActiveLoan.check(
-                    if (form.activeLoan == "Yes") R.id.activeLoanYes else R.id.activeLoanNo
-                )
-
-                // SHG-only sawal: khaali ho (non-SHG source) to unchecked rakho
-                when (form.attendMeetings) {
-                    "Yes" -> binding.radioAttendMeetings.check(R.id.attendYes)
-                    "No" -> binding.radioAttendMeetings.check(R.id.attendNo)
-                    else -> binding.radioAttendMeetings.clearCheck()
-                }
-                when (form.previousSHGLoan) {
-                    "Yes" -> binding.radioPreviousLoan.check(R.id.prevLoanYes)
-                    "No" -> binding.radioPreviousLoan.check(R.id.prevLoanNo)
-                    else -> binding.radioPreviousLoan.clearCheck()
-                }
-                when (form.needSupport) {
-                    "Yes" -> binding.radioNeedSupport.check(R.id.needSupportYes)
-                    "No" -> binding.radioNeedSupport.check(R.id.needSupportNo)
-                    else -> binding.radioNeedSupport.clearCheck()
-                }
-                when (form.shgActiveLoan) {
-                    "Yes" -> binding.radioSHGActiveLoan.check(R.id.shgLoanYes)
-                    "No" -> binding.radioSHGActiveLoan.check(R.id.shgLoanNo)
-                    "Can't Say" -> binding.radioSHGActiveLoan.check(R.id.shgLoanCantSay)
-                    else -> binding.radioSHGActiveLoan.clearCheck()
-                }
-                setSpinnerSelection(binding.spinnerSHGLoanSource, form.shgLoanSource)
-
-                when (form.loanOutcome) {
-                    "Approved" -> binding.radioLoanOutcome.check(R.id.loanApproved)
-                    "Rejected" -> binding.radioLoanOutcome.check(R.id.loanRejected)
-                    else -> binding.radioLoanOutcome.clearCheck()
-                }
-
-                val documentsList = form.document.split(",").map { it.trim() }
-                binding.checkboxPan.isChecked = documentsList.contains("PAN Card")
-                binding.checkboxAadhaar.isChecked = documentsList.contains("Aadhaar Card")
-                binding.checkboxBankAccount.isChecked = documentsList.contains("Bank Account")
-            }
-        } else {
-            /*binding.radioLoanTaken.check(
-                if (form.DidYouTakeAnyLoanForSolarInstallation == "Yes") R.id.radioLoanYes else R.id.radioLoanNo
-            )
-            binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
-            if (form.FromWhereDidYouTakeTheLoan != null && form.FromWhereDidYouTakeTheLoan != "")
-                setSpinnerSelectionById(
-                    binding.spinnerLoanSourceNoShg,
-                    form.FromWhereDidYouTakeTheLoan.toInt()
-                )*/
-
-            setSpinnerSelection(binding.spinnerPurchaseMode, form.purchaseMode)
-
-            // Credit profile ke 4 fields har mode me populate hote hain
-            binding.editEstimatedIncome.setText(form.estimatedMonthlyIncome)
-            binding.editSanctionAmount.setText(form.loanSanctionAmount)
-            binding.editSanctionDate.setText(form.loanSanctionDate)
-            binding.editRateOfInterest.setText(form.rateOfInterest)
-
-            if (form.purchaseMode != CASH_MODE && form.purchaseMode != EXCHANGE_MODE) {
-                // Loan source set karne par listener SHG sawalon ko dikha/chhupa deta hai
-                setSpinnerSelection(binding.spinnerLoanSource, form.loanSource)
-                setSpinnerSelection(binding.spinnerRejectedReason, form.applicationRejectedReason)
-
-                // EMI duration ab sirf number (months). Purane records me "Months"/"Weeks" text tha -> ignore
-                binding.editEmiDurationMonths.setText(form.emiDuration?.filter { it.isDigit() }.orEmpty())
-
-                binding.editLoanSourceOther.setText(form.loanSourceOther.toString())
-                binding.editOtherPurchaseModee.setText(form.purchaseModeOther)
-                binding.editUnpaidAmount.setText(form.unpaidAmount)
-                binding.editLoanPurpose.setText(form.loanPurpose)
-                binding.editLoanAmount.setText(form.loanAmount)
-                binding.editLoanInitiationDate.setText(form.initiationDate)
-                binding.editDisbursementDate.setText(form.disbursementDate)
-                binding.editOtherRejectedReason.setText(form.rejectionReasonOther)
-                binding.editEmiAmount.setText(form.emiAmount)
-                binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
-                binding.radioActiveLoan.check(
-                    if (form.activeLoan == "Yes") R.id.activeLoanYes else R.id.activeLoanNo
-                )
-
-                // SHG-only sawal: khaali ho (non-SHG source) to unchecked rakho
-                when (form.attendMeetings) {
-                    "Yes" -> binding.radioAttendMeetings.check(R.id.attendYes)
-                    "No" -> binding.radioAttendMeetings.check(R.id.attendNo)
-                    else -> binding.radioAttendMeetings.clearCheck()
-                }
-                when (form.previousSHGLoan) {
-                    "Yes" -> binding.radioPreviousLoan.check(R.id.prevLoanYes)
-                    "No" -> binding.radioPreviousLoan.check(R.id.prevLoanNo)
-                    else -> binding.radioPreviousLoan.clearCheck()
-                }
-                when (form.needSupport) {
-                    "Yes" -> binding.radioNeedSupport.check(R.id.needSupportYes)
-                    "No" -> binding.radioNeedSupport.check(R.id.needSupportNo)
-                    else -> binding.radioNeedSupport.clearCheck()
-                }
-                when (form.shgActiveLoan) {
-                    "Yes" -> binding.radioSHGActiveLoan.check(R.id.shgLoanYes)
-                    "No" -> binding.radioSHGActiveLoan.check(R.id.shgLoanNo)
-                    "Can't Say" -> binding.radioSHGActiveLoan.check(R.id.shgLoanCantSay)
-                    else -> binding.radioSHGActiveLoan.clearCheck()
-                }
-                setSpinnerSelection(binding.spinnerSHGLoanSource, form.shgLoanSource)
-
-                when (form.loanOutcome) {
-                    "Approved" -> binding.radioLoanOutcome.check(R.id.loanApproved)
-                    "Rejected" -> binding.radioLoanOutcome.check(R.id.loanRejected)
-                    else -> binding.radioLoanOutcome.clearCheck()
-                }
-
-                val documentsList = form.document.split(",").map { it.trim() }
-                binding.checkboxPan.isChecked = documentsList.contains("PAN Card")
-                binding.checkboxAadhaar.isChecked = documentsList.contains("Aadhaar Card")
-                binding.checkboxBankAccount.isChecked = documentsList.contains("Bank Account")
-            }
+        // Other: "specify" text
+        if (form.purchaseMode == OTHER_MODE) {
+            binding.editOtherPurchaseModee.setText(form.purchaseModeOther)
         }
+
+        // Baaki sab fields sirf Get a loan me hote hain
+        if (form.purchaseMode == LOAN_MODE) {
+            // Loan source set karne par listener SHG sawalon ko dikha/chhupa deta hai
+            setSpinnerSelection(binding.spinnerLoanSource, form.loanSource)
+            setSpinnerSelection(binding.spinnerRejectedReason, form.applicationRejectedReason)
+
+            // EMI duration ab sirf number (months). Purane records me "Months"/"Weeks" text tha -> ignore
+            binding.editEmiDurationMonths.setText(form.emiDuration?.filter { it.isDigit() }.orEmpty())
+
+            binding.editLoanSourceOther.setText(form.loanSourceOther.toString())
+            binding.editUnpaidAmount.setText(form.unpaidAmount)
+            binding.editLoanPurpose.setText(form.loanPurpose)
+            binding.editLoanAmount.setText(form.loanAmount)
+            binding.editLoanInitiationDate.setText(form.initiationDate)
+            binding.editSanctionAmount.setText(form.loanSanctionAmount)
+            binding.editSanctionDate.setText(form.loanSanctionDate)
+            binding.editRateOfInterest.setText(form.rateOfInterest)
+            binding.editDisbursementDate.setText(form.disbursementDate)
+            binding.editOtherRejectedReason.setText(form.rejectionReasonOther)
+            binding.editEmiAmount.setText(form.emiAmount)
+            binding.editLoanAmountDisbursed.setText(form.LoanAmountDisbursed)
+            binding.radioActiveLoan.check(
+                if (form.activeLoan == "Yes") R.id.activeLoanYes else R.id.activeLoanNo
+            )
+
+            // SHG-only sawal: khaali ho (non-SHG source) to unchecked rakho
+            when (form.attendMeetings) {
+                "Yes" -> binding.radioAttendMeetings.check(R.id.attendYes)
+                "No" -> binding.radioAttendMeetings.check(R.id.attendNo)
+                else -> binding.radioAttendMeetings.clearCheck()
+            }
+            when (form.previousSHGLoan) {
+                "Yes" -> binding.radioPreviousLoan.check(R.id.prevLoanYes)
+                "No" -> binding.radioPreviousLoan.check(R.id.prevLoanNo)
+                else -> binding.radioPreviousLoan.clearCheck()
+            }
+            when (form.needSupport) {
+                "Yes" -> binding.radioNeedSupport.check(R.id.needSupportYes)
+                "No" -> binding.radioNeedSupport.check(R.id.needSupportNo)
+                else -> binding.radioNeedSupport.clearCheck()
+            }
+            when (form.shgActiveLoan) {
+                "Yes" -> binding.radioSHGActiveLoan.check(R.id.shgLoanYes)
+                "No" -> binding.radioSHGActiveLoan.check(R.id.shgLoanNo)
+                "Can't Say" -> binding.radioSHGActiveLoan.check(R.id.shgLoanCantSay)
+                else -> binding.radioSHGActiveLoan.clearCheck()
+            }
+            setSpinnerSelection(binding.spinnerSHGLoanSource, form.shgLoanSource)
+
+            // Outcome check hone par listener approvedSection dikha/chhupa deta hai
+            when (form.loanOutcome) {
+                "Approved" -> binding.radioLoanOutcome.check(R.id.loanApproved)
+                "Rejected" -> binding.radioLoanOutcome.check(R.id.loanRejected)
+                else -> binding.radioLoanOutcome.clearCheck()
+            }
+
+            val documentsList = form.document.split(",").map { it.trim() }
+            binding.checkboxPan.isChecked = documentsList.contains("PAN Card")
+            binding.checkboxAadhaar.isChecked = documentsList.contains("Aadhaar Card")
+            binding.checkboxBankAccount.isChecked = documentsList.contains("Bank Account")
+        }
+
         if (form.isExported == 1) {
             binding.saveButton.isEnabled = false
             binding.saveandsyncButton.isEnabled = false
@@ -1351,18 +1263,18 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
         json.put("SolarSolution", if (solarSolutionId > 0) solarSolutionId else JSONObject.NULL)
 
-        // Cash (1) ya Exchange (4): loan fields null, credit profile ke 4 fields jaate hain
-        if (solarSolutionId == 1 || solarSolutionId == 4) {
+        // Cash (1) / Exchange (4) / Other (5): loan fields null, sirf Estimated Monthly Income jaati hai
+        if (solarSolutionId == 1 || solarSolutionId == 4 || solarSolutionId == 5) {
             putAllLoanFieldsNull(json)
+            if (solarSolutionId == 5) {
+                json.put("SolarSolutionOther", form.purchaseModeOther)
+            }
             json.put("CreditP_EstimatedMonthlyIncome", form.estimatedMonthlyIncome)
-            json.put("LoanSanctionAmount", form.loanSanctionAmount)
-            json.put("LoanSanctionDate", form.loanSanctionDate)
-            json.put("RateofInterest", form.rateOfInterest)
             return json
         }
 
-        // ✅ Continue with normal data: Get a loan (2) ya Other (5)
-        json.put("SolarSolutionOther", form.purchaseModeOther)
+        // ✅ Continue with normal data: Get a loan (2)
+        json.put("SolarSolutionOther", JSONObject.NULL)
         json.put("Getloan", if (loanSourceId > 0) loanSourceId else JSONObject.NULL)
         json.put("Getloan_Other", if (loanSourceId == 6) form.loanSourceOther else "")
         json.put("ActiveLoan", if (form.activeLoan == "Yes") 1 else 2)
@@ -1377,7 +1289,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         json.put("IdentificationId", documentIdsCsv)
         json.put("LoanAmount", form.loanAmount)
         json.put("LoanProcessDate", form.initiationDate)
-        // Credit profile (Get a loan + Other dono me jaate hain)
+        // Credit profile
         json.put("CreditP_EstimatedMonthlyIncome", form.estimatedMonthlyIncome)
         json.put("LoanSanctionAmount", form.loanSanctionAmount)
         json.put("LoanSanctionDate", form.loanSanctionDate)
@@ -1423,19 +1335,21 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
     private fun disableAllFieldsIfExported() {
         // Disable EditTexts
+        binding.editEstimatedIncome.isEnabled = false
+        binding.editOtherPurchaseModee.isEnabled = false
         binding.editLoanSourceOther.isEnabled = false
         binding.editUnpaidAmount.isEnabled = false
         binding.editLoanPurpose.isEnabled = false
         binding.editLoanAmount.isEnabled = false
         binding.editLoanInitiationDate.isEnabled = false
-        binding.editEstimatedIncome.isEnabled = false
-        binding.editSanctionAmount.isEnabled = false
         binding.editSanctionDate.isEnabled = false
-        binding.editRateOfInterest.isEnabled = false
+        binding.editSanctionAmount.isEnabled = false
         binding.editDisbursementDate.isEnabled = false
-        binding.editOtherRejectedReason.isEnabled = false
+        binding.editLoanAmountDisbursed.isEnabled = false
         binding.editEmiDurationMonths.isEnabled = false
+        binding.editRateOfInterest.isEnabled = false
         binding.editEmiAmount.isEnabled = false
+        binding.editOtherRejectedReason.isEnabled = false
 
         // Disable Spinners
         binding.spinnerPurchaseMode.isEnabled = false
@@ -1496,46 +1410,42 @@ class CreditProfileAddActivity : AppCompatActivity() {
         binding.editOtherPurchaseModee.setText("")
         binding.editLoanSourceOther.setText("")
         binding.editUnpaidAmount.setText("")
-        findViewById<EditText>(R.id.editLoanPurpose).setText("")
-        findViewById<EditText>(R.id.editLoanAmount).setText("")
-        findViewById<EditText>(R.id.editLoanInitiationDate).setText("")
+        binding.editLoanPurpose.setText("")
+        binding.editLoanAmount.setText("")
+        binding.editLoanInitiationDate.setText("")
         binding.editEstimatedIncome.setText("")
-        binding.editSanctionAmount.setText("")
-        binding.editSanctionDate.setText("")
-        binding.editRateOfInterest.setText("")
-        findViewById<EditText>(R.id.editDisbursementDate).setText("")
-        findViewById<EditText>(R.id.editOtherRejectedReason).setText("")
-        binding.editEmiDurationMonths.setText("")
-        findViewById<EditText>(R.id.editEmiAmount).setText("")
+        binding.editOtherRejectedReason.setText("")
+        // Sanction date/amount, disbursement date, disbursed amount, EMI months, rate, EMI amount
+        clearApprovedFields()
 
         // Reset Spinners (skip spinnerPurchaseMode)
         binding.spinnerLoanSource.setSelection(0)
-        findViewById<Spinner>(R.id.spinnerSHGLoanSource).setSelection(0)
-        findViewById<Spinner>(R.id.spinnerRejectedReason).setSelection(0)
+        binding.spinnerSHGLoanSource.setSelection(0)
+        binding.spinnerRejectedReason.setSelection(0)
 
         // Reset RadioGroups
         binding.radioActiveLoan.clearCheck()
         binding.radioAttendMeetings.clearCheck()
-        findViewById<RadioGroup>(R.id.radioPreviousLoan).clearCheck()
-        findViewById<RadioGroup>(R.id.radioSHGActiveLoan).clearCheck()
-        findViewById<RadioGroup>(R.id.radioNeedSupport).clearCheck()
-        findViewById<RadioGroup>(R.id.radioLoanOutcome).clearCheck()
+        binding.radioPreviousLoan.clearCheck()
+        binding.radioSHGActiveLoan.clearCheck()
+        binding.radioNeedSupport.clearCheck()
+        binding.radioLoanOutcome.clearCheck()
 
         // Reset Checkboxes
         binding.checkboxPan.isChecked = false
         binding.checkboxAadhaar.isChecked = false
         binding.checkboxBankAccount.isChecked = false
 
-        // Reset TextInputLayouts visibility
+        // Reset visibility
         binding.otherPurchaseInputLayoutt.visibility = View.GONE
         binding.loanSourceOtherInputLayout.visibility = View.GONE
         binding.shgOnlyQuestions.visibility = View.GONE
-        findViewById<TextInputLayout>(R.id.layoutLoanPurpose).visibility = View.GONE
-        findViewById<TextView>(R.id.textLoanSource).visibility = View.GONE
-        findViewById<Spinner>(R.id.spinnerSHGLoanSource).visibility = View.GONE
-        findViewById<TextInputLayout>(R.id.layoutDisbursementDate).visibility = View.GONE
-        findViewById<LinearLayout>(R.id.layoutRejectedReason).visibility = View.GONE
-        findViewById<TextInputLayout>(R.id.layoutOtherReason).visibility = View.GONE
+        binding.layoutLoanPurpose.visibility = View.GONE
+        binding.textLoanSource.visibility = View.GONE
+        binding.spinnerSHGLoanSource.visibility = View.GONE
+        binding.approvedSection.visibility = View.GONE
+        binding.layoutRejectedReason.visibility = View.GONE
+        binding.layoutOtherReason.visibility = View.GONE
     }
 
 }

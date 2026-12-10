@@ -27,7 +27,7 @@ import retrofit2.http.Query
 
 interface ApiService {
     @FormUrlEncoded
-    @POST("APIService/BeneficiaryJsonPostData") // Replace with your actual endpoint
+    @POST("APIServiceToken/BeneficiaryJsonPostData") // Replace with your actual endpoint
     fun uploadBeneficiaryData(
         @Field("UserName") userName: String,
         @Field("Password") password: String,
@@ -36,7 +36,7 @@ interface ApiService {
     ): Call<ApiResponse>
 
     @FormUrlEncoded
-    @POST("APIService/BeneficiaryJsonPostDataNew") // Replace with your actual endpoint
+    @POST("APIServiceToken/BeneficiaryJsonPostDataNew") // Replace with your actual endpoint
     fun uploadBeneficiaryDataNew(
         @Header("Authorization") authorization:
         String,
@@ -46,14 +46,14 @@ interface ApiService {
         @Field("JsonData") jsonData: String
     ): Call<ApiResponse>
 
-    @POST("APIService/JsonPostEnterpiseImage")
+    @POST("APIServiceToken/JsonPostEnterpiseImage")
 
     fun uploadEnterpriseImage(
         @Header("Authorization") authorization:
         String, @Body request: ImageUploadModel
     ): Call<ImageUploadResponse>
 
-    @POST("APIService/AddNewReferral") // Replace with your actual endpoint
+    @POST("APIServiceToken/AddNewReferral") // Replace with your actual endpoint
     fun uploadReffralData(
         @Header("Authorization") authorization:
         String,
@@ -63,7 +63,7 @@ interface ApiService {
     @POST("AddSolarShop") // Replace with your actual endpoint
     fun uploadSolarData(@Body addRefferalSaveModel: AddSolarDataSaveRoom): Call<SolarResponseObject>
 
-    @POST("APIService/JsonPostInstallationImage")
+    @POST("APIServiceToken/JsonPostInstallationImage")
     fun JsonPostInstallationImage(
         @Header("Authorization") authorization:
         String, @Body request: ImageUploadModelInstall

@@ -251,8 +251,7 @@ class TblBeneficiaryViewModel(
             "Remarks" to b.Remarks.s(),
             "Active" to yesNo(b.IsActive),
             "Added Through Referral" to if ((b.ReferralId ?: 0) != 0) "Yes" else "No",
-            "Photo File Type" to b.FilePathExtension.s(),
-            "Solar Image Status" to b.SolarImageStatus.s()
+
         )
     }
 
