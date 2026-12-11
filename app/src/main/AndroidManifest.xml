@@ -96,11 +96,12 @@
         <activity android:name="com.pci.dewee.ui.DashboardScreenCompose" />
         <activity android:name="com.pci.dewee.ui.refral.ReffralListActivityCompose" />
         <activity android:name="com.pci.dewee.ui.solar.SolarListActivityCompose" />
+        <activity android:name="com.pci.dewee.ui.login.benifisheryFormSamrifhi.LeadFormActivity" />
 
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.pci.dewee.fileprovider"
+            android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

@@ -15,6 +15,7 @@ import com.pci.dewee.ui.refral.AddRefferalSaveModel
 import com.pci.dewee.ui.refral.AddReffralResponseObject
 import com.pci.dewee.ui.solar.AddSolarDataSaveRoom
 import com.pci.dewee.ui.solar.SolarResponseObject
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.Body
@@ -90,4 +91,9 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Body body: ConsentUploadModel
     ): Call<ConsentUploadResponse>
+    @POST("APIServiceToken/SMDLeadPostJsonData")
+    fun postSmdLead(
+        @Header("Authorization") token: String,
+        @Body body: RequestBody
+    ): Call<ResponseBody>
 }

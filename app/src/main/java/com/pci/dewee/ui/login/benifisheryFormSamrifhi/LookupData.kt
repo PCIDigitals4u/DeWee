@@ -1,15 +1,13 @@
 package com.pci.dewee.ui.login.benifisheryFormSamrifhi
 
 /**
- * Master data for dropdowns / auto-fill.
- * Dropdown values in the form are NAMES (strings); ids are resolved at submit time via idsFor().
+ * NOTE: I did not receive your original LookupData.kt. The members below are rebuilt from the
+ * `override`s in RepositoryLookupData. If your file has extra members, keep them and only ADD
+ * the 4 "master" functions at the bottom.
  */
 interface LookupData {
-    /** Districts, enterprise types, categories, education, states. Call once before showing the form. */
     suspend fun preload()
-    /** Same pattern as FormViewModel.selectDistrict() – blocks load after district is picked. */
     suspend fun loadBlocks(districtName: String)
-    /** Same as FormViewModel.onBlockSelected() – GPs load after block is picked. */
     suspend fun loadGps(districtName: String, blockName: String)
 
     fun districts(): List<String>
@@ -17,11 +15,32 @@ interface LookupData {
     fun gramPanchayats(district: String?, block: String?): List<String>
     fun isAspirational(district: String?): Boolean
     fun enterpriseTypes(): List<String>
-    /** Qn 27: category derived from Type of Enterprise (typeCategoryMap logic). */
-    fun categoryOf(enterpriseType: String?): String?
     fun educationLevels(): List<String>
     fun defaultStateName(): String
+    fun categoryOf(enterpriseType: String?): String?
+    fun educationLabelById(id: Int): String?
+    fun enterpriseTypeLabelById(id: Int): String?
+    fun labelForId(qn: String, id: Int): String?
+    fun labelsForIds(qn: String, ids: List<Int>): List<String>
 
-    /** DB ids for submission, keyed by question id: "2" state, "3" district, "5" block, "6" GP, "15" education, "26" type, "27" category. */
+    /** Single-select ids (state, district, block, GP, education, type, category + master questions). */
     fun idsFor(a: Answers): Map<String, Int>
+
+    // ───────────── NEW: dynamic masters ─────────────
+
+    /** Load every master used by the questions (+ aspirational districts). Call once after preload(). */
+    suspend fun preloadMasters(questionMasters: Map<String, String>)
+
+    /** Option labels of a master table. Empty if the master is not downloaded. */
+    fun masterOptions(masterKey: String): List<String>
+
+    /** Id of the selected label (single-select). */
+    fun masterIdOf(masterKey: String, label: String?): Int?
+
+    /** Ids of the selected labels (multi-select). */
+    fun masterIdsOf(masterKey: String, labels: List<String>): List<Int>
+
+    /** qid -> ids for all MULTI master questions in [a]. Use this when building the payload. */
+    fun multiIdsFor(a: Answers): Map<String, List<Int>>
+
 }

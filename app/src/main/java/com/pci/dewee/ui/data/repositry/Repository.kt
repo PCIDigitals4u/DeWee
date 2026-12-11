@@ -25,6 +25,8 @@ import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
+import com.pci.dewee.ui.login.SmdOption
+import com.pci.dewee.ui.login.SmdOptionEntity
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.TypeOfInstallationEntity
@@ -40,7 +42,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
-
 
 class Repository(
     private val api: MyApi,
@@ -547,6 +548,66 @@ class Repository(
 
     suspend fun getAlltypeOfInstallton(): List<TypeOfInstallationEntity> {
         return db.getDao().getAll()
+    }
+
+    suspend fun saveSmdMasters(r: LoginResponseModel) {
+        val all: Map<String, List<SmdOption>?> = mapOf(
+            "mstSMDAspirationalDistrict" to r.mstSMDAspirationalDistrict,
+            "mstSMDAcceptableInterestRate" to r.mstSMDAcceptableInterestRate,
+            "mstSMDAwarenessAnswer" to r.mstSMDAwarenessAnswer,
+            "mstSMDBusinessExpansion" to r.mstSMDBusinessExpansion,
+            "mstSMDCashShortfall" to r.mstSMDCashShortfall,
+            "mstSMDCashShortfallAction" to r.mstSMDCashShortfallAction,
+            "mstSMDCommunity" to r.mstSMDCommunity,
+            "mstSMDCreditSupport" to r.mstSMDCreditSupport,
+            "mstSMDCurrentLoanSource" to r.mstSMDCurrentLoanSource,
+            "mstSMDCustomerAcquisition" to r.mstSMDCustomerAcquisition,
+            "mstSMDEducation" to r.mstSMDEducation,
+            "mstSMDEmiFrequency" to r.mstSMDEmiFrequency,
+            "mstSMDEmiPaymentStatus" to r.mstSMDEmiPaymentStatus,
+            "mstSMDExpansionBarrier" to r.mstSMDExpansionBarrier,
+            "mstSMDFinanceSource" to r.mstSMDFinanceSource,
+            "mstSMDFinancialProduct" to r.mstSMDFinancialProduct,
+            "mstSMDGovtScheme" to r.mstSMDGovtScheme,
+            "mstSMDIncomeDecision" to r.mstSMDIncomeDecision,
+            "mstSMDInterestRateKnown" to r.mstSMDInterestRateKnown,
+            "mstSMDLoanDecisionFactor" to r.mstSMDLoanDecisionFactor,
+            "mstSMDLoanPurpose" to r.mstSMDLoanPurpose,
+            "mstSMDLoanSecurity" to r.mstSMDLoanSecurity,
+            "mstSMDMoratoriumPeriod" to r.mstSMDMoratoriumPeriod,
+            "mstBothIdentification" to r.mstBothIdentification,
+            "mstSMDPanAadhaarStatus" to r.mstSMDPanAadhaarStatus,
+            "mstSMDPlannedExpense" to r.mstSMDPlannedExpense,
+            "mstSMDPreferredLoanSource" to r.mstSMDPreferredLoanSource,
+            "mstSMDPreferredLoanTenure" to r.mstSMDPreferredLoanTenure,
+            "mstSMDRejectionReason" to r.mstSMDRejectionReason,
+            "mstSMDSeen" to r.mstSMDSeen,
+            "mstSMDTaxReturnStatus" to r.mstSMDTaxReturnStatus,
+            "mstSMDTransactionMode" to r.mstSMDTransactionMode,
+            "mstSMDTypeOfInstallation" to r.mstSMDTypeOfInstallation,
+            "mstSMDUdyamBarrier" to r.mstSMDUdyamBarrier,
+            "mstSMDUdyamIntent" to r.mstSMDUdyamIntent,
+            "mstSMDYesNotWare" to r.mstSMDYesNotWare,
+        )
+
+             // <-- aur yahan
+
+// saveSmdMasters ke andar
+        val rows = all.flatMap { (key, list) ->
+            list.orEmpty().mapIndexedNotNull { i, o ->
+                val id = o.id?.toString()?.toIntOrNull()
+                val name = o.value?.toString()?.trim()
+                if (id == null || name.isNullOrEmpty()) null
+                else SmdOptionEntity(key, id, name, i)
+            }
+        }
+
+        android.util.Log.d("Masters", "saving ${rows.size} rows, ${rows.map { it.masterKey }.distinct().size} masters")
+
+        if (rows.isNotEmpty()) {              // server ne kuch nahi bheja to purana data na mitao
+            db.getDao().clearSmdOptions()
+            db.getDao().insertSmdOptions(rows)
+        }
     }
 
 }

@@ -35,6 +35,7 @@ import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirement
 import com.pci.dewee.ui.beneficiaryMoreInfo.energyRequirenment.EnergyRequirnmentRoom
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationCommissionResponse
 import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstalltionEntity
+import com.pci.dewee.ui.data.db.AppDao
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
@@ -446,6 +447,8 @@ class LoginActivity : AppCompatActivity() {
                                     list.map { it.toEntity() }
                                 )
                             }
+
+                        repository.saveSmdMasters(authResponse)
 
                         // ==========================================
                         // SAVE LOGIN USER

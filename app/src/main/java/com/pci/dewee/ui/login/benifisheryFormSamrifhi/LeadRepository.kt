@@ -3,6 +3,7 @@ package com.pci.dewee.ui.login.benifisheryFormSamrifhi
 import android.app.Application
 import android.net.Uri
 import android.os.Environment
+import android.util.Log
 import com.google.gson.Gson
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
@@ -20,21 +21,16 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
+private const val TAG = "LeadRepo"
 private const val AUTH_TOKEN =
     "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
 
-/**
- * Flow:
- *  - while filling: saveDraft() -> LOCAL FILE only (nothing in Room, nothing on server)
- *  - Final Submit : saveFinal() -> row in Room (isExported = 0)  then  sync() -> server
- *  If sync() fails the row is still in Room; user can upload it later from the list screen.
- */
 interface LeadRepository {
-    suspend fun saveDraft(answers: Answers)
+    suspend fun saveDraft(answers: Answers): Any
     suspend fun loadDraft(): Answers?
     suspend fun clearDraft()
-
-    suspend fun saveFinal(answers: Answers, ids: Map<String, Int>): Result<TblBeneficiary>
+    suspend fun saveFinal(answers: Answers, ids: Map<String, Int>, smdJson: String?): Result<TblBeneficiary>
+    suspend fun loadFinal(uuid: String): Answers?
     suspend fun sync(b: TblBeneficiary): Result<Unit>
 }
 
@@ -44,50 +40,105 @@ class RoomLeadRepository(
 ) : LeadRepository {
 
     private val draftFile = File(app.filesDir, "lead_baseline_draft.json")
+    private fun finalFile(uuid: String) = File(app.filesDir, "lead_final_${uuid.trim()}.json")
 
-    // ── draft (local file) ──
+    // ---------- file helpers ----------
+    private fun writeAnswers(file: File, answers: Answers) {
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(JSONObject(answers as Map<*, *>).toString())
+        if (file.exists()) file.delete()
+        if (!tmp.renameTo(file)) {            // rename fail ho to direct likho
+            file.writeText(tmp.readText()); tmp.delete()
+        }
+    }
+
+    private fun readAnswers(file: File): Answers? = try {
+        val o = JSONObject(file.readText())
+        val m = LinkedHashMap<String, String>()
+        o.keys().forEach { k -> m[k] = o.optString(k) }
+        m
+    } catch (e: Exception) {
+        Log.e(TAG, "readAnswers failed for ${file.name}", e)
+        null
+    }
+
+    // ---------- draft ----------
     override suspend fun saveDraft(answers: Answers) = withContext(Dispatchers.IO) {
-        draftFile.writeText(JSONObject(answers as Map<*, *>).toString())
+        try { writeAnswers(draftFile, answers) } catch (e: Exception) { Log.e(TAG, "saveDraft failed", e) }
     }
 
     override suspend fun loadDraft(): Answers? = withContext(Dispatchers.IO) {
-        if (!draftFile.exists()) return@withContext null
-        runCatching {
-            val o = JSONObject(draftFile.readText())
-            o.keys().asSequence().associateWith { o.getString(it) }
-        }.getOrNull()
+        if (!draftFile.exists()) null else readAnswers(draftFile)
     }
 
     override suspend fun clearDraft() = withContext(Dispatchers.IO) { draftFile.delete(); Unit }
 
-    // ── final submit step 1: save in Room ──
-    override suspend fun saveFinal(answers: Answers, ids: Map<String, Int>): Result<TblBeneficiary> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val uuid = answers["1"] ?: error("Participant ID missing")
-                val photo = importPhoto(uuid, answers["106"])
-                    ?: error("Couldn't save the photo. Please retake it (Qn 106).")
-                val b = LeadMapper.toBeneficiary(answers, ids, photo)
-                repository.saveBeneficery(b)
-                b
-            }
+    // ---------- edit: saved answers wapas ----------
+    override suspend fun loadFinal(uuid: String): Answers? = withContext(Dispatchers.IO) {
+        val id = uuid.trim()
+        val f = finalFile(id)
+        Log.d(TAG, "LOAD uuid=$id exists=${f.exists()} len=${f.length()}")
+
+        // 1) answers file (labels already sahi hain)
+        if (f.exists() && f.length() > 0) {
+            val a = readAnswers(f)
+            Log.d(TAG, "LOAD parsed answers=${a?.size}")
+            if (!a.isNullOrEmpty()) return@withContext a
         }
 
-    /** Copies the camera photo to the app Pictures folder as <uuid>.jpg (same place the list screen's image upload reads from). */
+        // 2) Room row se rebuild (ids ViewModel me labels banenge). File NAHI likhni.
+        val b = repository.getBeneficiaryById(id)
+        Log.d(TAG, "fallback Room row found=${b != null}")
+        if (b == null) return@withContext null
+
+        val rebuilt = LeadMapper.toAnswers(b, app)
+        Log.d(TAG, "fallback rebuilt answers=${rebuilt.size}")
+        rebuilt.takeIf { it.size > 2 }
+    }
+    // ---------- final submit ----------
+    override suspend fun saveFinal(
+        answers: Answers, ids: Map<String, Int>, smdJson: String?
+    ): Result<TblBeneficiary> = withContext(Dispatchers.IO) {
+        runCatching {
+            val uuid = (answers["1"] ?: error("Participant ID missing")).trim()
+            val photo = importPhoto(uuid, answers["106"])
+                ?: error("Couldn't save the photo. Please retake it (Qn 106).")
+
+            // 1) PEHLE answers file (edit isi se khulta hai)
+            val photoFile = File(app.getExternalFilesDir(Environment.DIRECTORY_PICTURES), photo)
+            val toSave = answers + ("1" to uuid) + ("106" to Uri.fromFile(photoFile).toString())
+            writeAnswers(finalFile(uuid), toSave)
+            Log.d(TAG, "SAVE uuid=$uuid answers=${toSave.size} file=${finalFile(uuid).absolutePath} len=${finalFile(uuid).length()}")
+
+            // 2) Phir Room row
+            val b = LeadMapper.toBeneficiary(answers, ids, photo)
+            repository.saveBeneficery(b)
+            Log.d(TAG, "SAVE room row uuid=${b.uuid}")
+
+            smdJson?.let { File(app.filesDir, SmdLeadMapper.fileName(uuid)).writeText(it) }
+            b
+        }.onFailure { Log.e(TAG, "saveFinal failed", it) }
+    }
+
     private fun importPhoto(uuid: String, uriString: String?): String? {
         if (uriString.isNullOrBlank()) return null
         val dir = app.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: return null
         val name = "$uuid.jpg"
         val target = File(dir, name)
+        val uri = Uri.parse(uriString)
+
+        if (uri.scheme == "file" && uri.path == target.absolutePath && target.length() > 0) return name
+        if (uriString == target.absolutePath && target.length() > 0) return name
+
         return runCatching {
-            app.contentResolver.openInputStream(Uri.parse(uriString))!!.use { input ->
+            app.contentResolver.openInputStream(uri)!!.use { input ->
                 target.outputStream().use { out -> input.copyTo(out) }
             }
             if (target.length() > 0) name else null
         }.getOrNull()
     }
 
-    // ── final submit step 2: upload (same calls as TblBeneficiaryViewModel.uploadData / uploadImage) ──
+    // ---------- upload ----------
     override suspend fun sync(b: TblBeneficiary): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             if (!NetworkUtils.isNetworkAvailable(app)) error("No internet connection.")
@@ -105,7 +156,8 @@ class RoomLeadRepository(
 
             val photo = b.EnterprisePhotoPath
             if (!photo.isNullOrEmpty()) {
-                val file = PersistentImageStore.getFile(app, photo) ?: error("Data uploaded, but the photo file was not found.")
+                val file = PersistentImageStore.getFile(app, photo)
+                    ?: error("Data uploaded, but the photo file was not found.")
                 val base64 = ImageUtils.fileToBase64(file.absolutePath)
                 val ir = RetrofitClient.instance.uploadEnterpriseImage(
                     AUTH_TOKEN, ImageUploadModel(versionName(), base64, b.uuid!!, "png")

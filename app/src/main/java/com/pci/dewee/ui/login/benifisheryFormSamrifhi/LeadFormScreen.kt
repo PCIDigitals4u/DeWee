@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pci.dewee.ui.data.db.AppDao
 import com.pci.dewee.ui.data.repositry.Repository
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -29,7 +30,9 @@ import java.util.Locale
  * LeadFormScreen(
  *     repository = repository,
  *     onBack = { finish() },
- *     onFinished = { finish() }
+ *     onFinished = { finish() },
+ *     smdDao = <your AppDao>,          // REQUIRED for dynamic masters (mstSMD*). null -> hardcoded options
+ *     editUuid = intent.getStringExtra("EditUuid")   // null = new lead, value = edit that lead
  * )
  */
 @Composable
@@ -37,11 +40,18 @@ fun LeadFormScreen(
     repository: Repository,
     onBack: () -> Unit,
     onFinished: () -> Unit,
+    smdDao: AppDao? = null,                                         // login masters DAO
     leadRepository: LeadRepository? = null,                         // default = RoomLeadRepository (draft file + Room + sync)
+    editUuid: String? = null,                                       // edit mode: saved lead ka uuid
 ) {
     val app = LocalContext.current.applicationContext as Application
     val leadRepo = leadRepository ?: remember { RoomLeadRepository(app, repository) }
-    val vm: LeadFormViewModel = viewModel(factory = LeadFormViewModel.Factory(repository, leadRepo))
+    val vm: LeadFormViewModel = viewModel(
+        key = "lead_form_${editUuid ?: "new"}",
+        factory = LeadFormViewModel.Factory(repository, leadRepo, smdDao, editUuid)
+    )
+
+
     LeadFormContent(vm = vm, onBack = onBack, onFinished = onFinished)
 }
 
@@ -50,14 +60,15 @@ fun LeadFormScreen(
 fun LeadFormContent(
     vm: LeadFormViewModel,
     onBack: () -> Unit,
-    onFinished: () -> Unit,                      // called after successful final sync
+    onFinished: () -> Unit,                      // called after the record is saved on device
 ) {
     val answers by vm.answers.collectAsState()
     val errors by vm.errors.collectAsState()
     val submitState by vm.submitState.collectAsState()
     val loading by vm.isLoading.collectAsState()
     val locationState by vm.locationState.collectAsState()
-    val tick by vm.lookupTick.collectAsState()   // re-read dropdown options when blocks/GPs finish loading
+    val tick by vm.lookupTick.collectAsState()   // re-read dropdown options when blocks/GPs/masters finish loading
+    val editLoadFailed by vm.editLoadFailed.collectAsState()
 
     var step by rememberSaveable { mutableIntStateOf(0) }
     var showConfirm by rememberSaveable { mutableStateOf(false) }
@@ -71,7 +82,7 @@ fun LeadFormContent(
     val scope = rememberCoroutineScope()
 
     // System back / toolbar arrow: previous section first, leave screen from Section A.
-    // Draft is already saved locally, so leaving never loses data (and never syncs).
+    // New lead: draft is saved locally. Edit mode: saved record is untouched until Final Submit.
     val goBack: () -> Unit = {
         if (step > 0) { step--; scope.launch { listState.scrollToItem(0) } } else onBack()
     }
@@ -99,9 +110,9 @@ fun LeadFormContent(
         else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
-    // fetch automatically when the form opens (after draft is restored), unless the draft already has a location
+    // fetch automatically when the form opens (after draft/record is restored), unless it already has a location
     LaunchedEffect(loading) {
-        if (!loading && vm.answers.value[LAT_KEY] == null) requestLocation()
+        if (!loading && !vm.isEdit && vm.answers.value[LAT_KEY] == null) requestLocation()
     }
 
     fun scrollToFirstError() = scope.launch {
@@ -118,7 +129,7 @@ fun LeadFormContent(
                 TopAppBar(
                     title = {
                         Column {
-                            Text("Lead (baseline)")
+                            Text(if (vm.isEdit) "Edit Lead" else "Lead (baseline)")
                             Text("Participant ID: ${vm.participantId.take(8)}",
                                 style = MaterialTheme.typography.labelSmall)
                         }
@@ -139,7 +150,7 @@ fun LeadFormContent(
             Surface(tonalElevation = 3.dp) {
                 Column(Modifier.navigationBarsPadding().padding(12.dp)) {
                     Text(
-                        if (isLast) "Final Submit saves the record on this device, then uploads it"
+                        if (isLast) "Final Submit saves the record on this device"
                         else "Saved on this device only – not synced yet",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -165,7 +176,7 @@ fun LeadFormContent(
                                 } else scrollToFirstError()
                             }) { Text("Next") }
                         } else {
-                            // Section C: the only place with Final Submit.
+                            // Section C: the only place with Final Submit (local save only).
                             Button(
                                 enabled = !submitting,
                                 onClick = {
@@ -182,7 +193,8 @@ fun LeadFormContent(
                 }
             }
         }
-    ) { padding ->
+    )
+    { padding ->
         if (loading) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -210,11 +222,21 @@ fun LeadFormContent(
         }
     }
 
+    // Edit me saved data nahi mila: form khali dikhta, isliye user ko batao
+    if (editLoadFailed) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Saved data not found") },
+            text = { Text("Is record ka saved form data is phone par nahi mila, isliye form khali hai.") },
+            confirmButton = { TextButton(onClick = onBack) { Text("OK") } }
+        )
+    }
+
     if (showConfirm) {
         AlertDialog(
             onDismissRequest = { showConfirm = false },
             title = { Text("Final Submit?") },
-            text = { Text("The record will be saved and uploaded now. You can't edit it after submitting.") },
+            text = { Text("The record will be saved on this device. You can upload it later from the list.") },
             confirmButton = { TextButton(onClick = { showConfirm = false; vm.finalSubmit() }) { Text("Submit") } },
             dismissButton = { TextButton(onClick = { showConfirm = false }) { Text("Cancel") } }
         )
@@ -223,7 +245,7 @@ fun LeadFormContent(
     (submitState as? SubmitState.Success)?.let { done ->
         AlertDialog(
             onDismissRequest = { /* must press OK */ },
-            title = { Text(if (done.synced) "Submitted" else "Saved on this device") },
+            title = { Text("Saved on this device") },
             text = { Text(done.message) },
             confirmButton = { TextButton(onClick = onFinished) { Text("OK") } }
         )
@@ -232,8 +254,8 @@ fun LeadFormContent(
     (submitState as? SubmitState.Failed)?.let { failed ->
         AlertDialog(
             onDismissRequest = vm::dismissSubmitError,
-            title = { Text("Sync failed") },
-            text = { Text("${failed.message}\n\nYour answers are saved on this device. Please retry.") },
+            title = { Text("Save failed") },
+            text = { Text("${failed.message}\n\nYour answers are still saved as a draft. Please retry.") },
             confirmButton = { TextButton(onClick = vm::dismissSubmitError) { Text("OK") } }
         )
     }

@@ -59,7 +59,9 @@ import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.ConsentRepository
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.login.benifisheryFormSamrifhi.LeadFormActivity
 import com.pci.dewee.utill.SearchableSpinner
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -142,6 +144,7 @@ class TblBeneficiaryActivityCompose : ComponentActivity() {
         var endCal by remember { mutableStateOf<Calendar?>(null) }
         val dateFormat = remember { SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()) }
         val isoFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+        val typeOfApplication = Prefs.getString("TypeOfApplication")
         // District (pehla) ke blocks load karo
         LaunchedEffect(Unit) {
             val districts = repository.getDistrictsByState()
@@ -401,11 +404,16 @@ class TblBeneficiaryActivityCompose : ComponentActivity() {
                     beneficiaries = shown,
                     viewModel = viewModel,
                     onReload = { loadBeneficiaries() },
-                    onEdit = {
-                        startActivity(
-                            Intent(this@TblBeneficiaryActivityCompose, FormComposeActivity::class.java)
-                                .putExtra("EditData", it)
-                        )
+                    onEdit = { b ->
+                        if (Prefs.getString("TypeOfApplication", "").equals("SMD", ignoreCase = true)) {
+                            startActivity(
+                                Intent(this@TblBeneficiaryActivityCompose, LeadFormActivity::class.java).putExtra("EditUuid", b.uuid)
+                            )
+                        } else {
+                            startActivity(
+                                Intent(this@TblBeneficiaryActivityCompose, FormComposeActivity::class.java).putExtra("EditData", b)
+                            )
+                        }
                     },
                     onMoreInfo = {
                         startActivity(

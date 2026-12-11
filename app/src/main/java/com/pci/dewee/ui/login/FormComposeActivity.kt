@@ -17,30 +17,14 @@ import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.login.benifisheryFormSamrifhi.LeadFormScreen
 import com.pci.dewee.ui.refral.AddRefferalSaveModel
+import com.pixplicity.easyprefs.library.Prefs
 
-
-// TODO: add the real import for AddRefferalSaveModel from wherever it lives in your project,
-// e.g. import com.pci.dewee_bihar.ui.<package>.AddRefferalSaveModel
-
-/**
- * Replaces FormActitvity. Business logic now lives in FormViewModel; the UI
- * lives in FormScreen (Composable). This class only:
- *  - extracts the same two intent extras the original Activity used
- *  - constructs the Repository the same way (Api + AppDatabase)
- *  - hosts the Compose tree
- *
- * Update `your.app.R` below to your project's actual R class import.
- */
 class FormComposeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Same status-bar behavior as the original onCreate(): edge-to-edge content,
-        // transparent status bar, dark (non-white) status bar icons — the original set
-        // isAppearanceLightStatusBars = false then immediately overwrote it to true,
-        // so true (dark icons) is the actual effective behavior being preserved here.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = AndroidColor.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -63,34 +47,32 @@ class FormComposeActivity : ComponentActivity() {
             spaceAvailableJson = R.raw.space_available
         )
 
+        // SMD role ko Lead form, baaki sabko purana form
+        val isSMD = Prefs.getString("TypeOfApplication", "").equals("SMD", ignoreCase = true)
+
         setContent {
-            // Replace with your app's actual Compose theme wrapper.
             MaterialThemeWrapper {
-                /*FormScreen(
-                    repository = repository,
-                    rawResources = rawResources,
-                    addReferral = addReferral,
-                    editData = editData,
-                    onBack = { finish() },
-                    onFinished = { finish() }
-                )*/
-                LeadFormScreen(
-                    repository = repository,
-                    onBack = { finish() },
-                    onFinished = { finish() }
-                )
+                if (isSMD) {
+                    LeadFormScreen(
+                        repository = repository,
+                        onBack = { finish() },
+                        onFinished = { finish() }
+                    )
+                } else {
+                    FormScreen(
+                        repository = repository,
+                        rawResources = rawResources,
+                        addReferral = addReferral,
+                        editData = editData,
+                        onBack = { finish() },
+                        onFinished = { finish() }
+                    )
+                }
             }
         }
     }
 }
 
-/**
- * Theme wrapper tinted to match activity_form.xml's purple (#6A1B9A) used for
- * the top bar and every section header. Swap for your project's real
- * `YourAppTheme { ... }` if you already have a Compose theme defined —
- * this exists only so FormScreen.kt's colors have somewhere consistent to
- * come from without requiring you to wire up a full Material3 theme first.
- */
 @Composable
 private fun MaterialThemeWrapper(content: @Composable () -> Unit) {
     val purple = Color(0xFF6A1B9A)

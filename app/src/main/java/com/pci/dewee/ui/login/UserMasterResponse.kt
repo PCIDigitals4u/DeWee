@@ -29,7 +29,8 @@ data class UserMasterResponse(
     val DistrictId: Int?,
     val UserRoleId: String?,
     val RoleName: String?,
-    val Designation: String?
+    val Designation: String?,
+    val TypeOfApplication: String?
 
 ) : Serializable {
 

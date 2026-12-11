@@ -19,6 +19,7 @@ import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
+import com.pci.dewee.ui.login.SmdOptionEntity
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.TypeOfInstallationEntity
@@ -397,5 +398,13 @@ SELECT
     @Query("SELECT * FROM mstTypeOfInstallation")
     suspend fun getAll(): List<TypeOfInstallationEntity>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSmdOptions(list: List<SmdOptionEntity>)
+
+    @Query("SELECT * FROM SmdOptionEntity WHERE masterKey = :key ORDER BY sortOrder ASC")
+    suspend fun options(key: String): List<SmdOptionEntity>
+
+    @Query("DELETE FROM SmdOptionEntity")
+    suspend fun clearSmdOptions()
 
 }

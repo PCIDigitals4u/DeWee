@@ -14,10 +14,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.ConsentRepository
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.login.benifisheryFormSamrifhi.SmdLeadMapper
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.maskMobileNumber
 import com.pixplicity.easyprefs.library.Prefs
@@ -28,6 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -83,6 +87,11 @@ class TblBeneficiaryViewModel(
     private fun toast(msg: String) {
         _events.trySend(BeneficiaryEvent.ShowToast(msg))
     }
+
+    /** SMD lead hai to upload SMDLeadPostJsonData se hoga, aur edit Lead form me. */
+    /** SMD lead hai to upload SMDLeadPostJsonData se hoga. Type login ke time Prefs me save hota hai. */
+    private fun isSmd(): Boolean =
+        Prefs.getString("TypeOfApplication", "").equals("SMD", ignoreCase = true)
 
     // State / District / Block / GP naam + Credit/Energy/Solar status
     suspend fun loadExtras(b: TblBeneficiary): CardExtras {
@@ -252,7 +261,7 @@ class TblBeneficiaryViewModel(
             "Active" to yesNo(b.IsActive),
             "Added Through Referral" to if ((b.ReferralId ?: 0) != 0) "Yes" else "No",
 
-        )
+            )
     }
 
     /** Enterprise photo URL se bitmap download karo (chhota karke, memory bachane ke liye). */
@@ -312,6 +321,11 @@ class TblBeneficiaryViewModel(
             toast("You don't have internet connection")
             return
         }
+        // SMD lead: alag API (SMDLeadPostJsonData), consent step nahi
+        if (isSmd()) {
+            uploadSmdLead(b)
+            return
+        }
         viewModelScope.launch {
             _progress.value = "Uploading data, please wait..."
             try {
@@ -320,10 +334,6 @@ class TblBeneficiaryViewModel(
 
                 // ---- STEP 2: beneficiary me consent id jodkar upload ----
                 _progress.value = "Uploading data, please wait..."
-                // pehle (hatayein):
-// val bWithConsent = b.copy(ConsentFormId_fk = consentFormId)
-
-// ab:
                 b.ConsentFormId_fk = consentFormId
 
                 val jsonData = Gson().toJson(
@@ -361,6 +371,71 @@ class TblBeneficiaryViewModel(
                     toast("Failed to upload data")
                 }
             } catch (e: Exception) {
+                toast("Error: ${e.message}")
+            } finally {
+                _progress.value = null
+            }
+        }
+    }
+
+    /**
+     * SMD lead upload: Final Submit par bani lead_smd_<uuid>.json + image (base64) ek hi JSON me
+     * APIServiceToken/SMDLeadPostJsonData par jaati hai. Success par data aur image dono exported=1.
+     */
+    fun uploadSmdLead(b: TblBeneficiary) {
+        if (_progress.value != null) return                 // double tap guard
+        val uuid = b.uuid ?: return
+        viewModelScope.launch {
+            _progress.value = "Uploading data, please wait..."
+            try {
+                val file = File(app.filesDir, SmdLeadMapper.fileName(uuid))
+                if (!file.exists()) {
+                    toast("Lead data not found. Open Edit and submit the lead again.")
+                    return@launch
+                }
+                val obj = JsonParser.parseString(file.readText()).asJsonObject
+
+                // image: nahi mili to file manager se select karwao (wahi popup)
+                val img = withContext(Dispatchers.IO) { PersistentImageStore.getFile(app, photoName(b)) }
+                if (img == null) {
+                    _events.send(BeneficiaryEvent.ImageMissing(b))
+                    return@launch
+                }
+                val b64 = withContext(Dispatchers.IO) { ImageUtils.fileToBase64(img.absolutePath) }
+                if (b64.isEmpty()) {
+                    toast("Failed to encode image!")
+                    return@launch
+                }
+
+                obj.addProperty(
+                    "EnterprisePhotobase64",
+                    if (b64.startsWith("data:")) b64 else "data:image/jpeg;base64,$b64"
+                )
+                obj.addProperty("Version", versionName())
+                obj.addProperty("CreatedBy", Prefs.getString("username", ""))
+
+                val body = obj.toString().toRequestBody("application/json".toMediaType())
+                val response = withContext(Dispatchers.IO) {
+                    RetrofitClient.instance.postSmdLead(AUTH_TOKEN, body).execute()
+                }
+                val text = withContext(Dispatchers.IO) {
+                    response.body()?.string() ?: response.errorBody()?.string().orEmpty()
+                }
+                Log.d("SMD_UPLOAD", "http=${response.code()} body=$text")
+
+                // TODO: server ke asli response ke hisaab se success condition badlo
+                if (response.isSuccessful && text.contains("success", ignoreCase = true)) {
+                    withContext(Dispatchers.IO) {
+                        repository.updateIsExported(uuid, 1)
+                        repository.updateIsExportedImage(uuid, 1)        // image isi JSON me gayi
+                    }
+                    toast("Data uploaded successfully!")
+                    _events.send(BeneficiaryEvent.Reload)
+                } else {
+                    toast(if (text.isNotBlank()) text.take(150) else "Upload failed (HTTP ${response.code()})")
+                }
+            } catch (e: Throwable) {                         // OutOfMemoryError bhi pakdega
+                Log.e("SMD_UPLOAD", "failed", e)
                 toast("Error: ${e.message}")
             } finally {
                 _progress.value = null
@@ -527,7 +602,7 @@ class TblBeneficiaryViewModel(
 
     /**
      * File manager se chuni hui image ko app ke folder me us naam se copy karo
-     * jo record me hai, phir seedha upload shuru karo.
+     * jo record me hai, phir seedha upload shuru karo (SMD lead ho to SMD upload).
      */
     fun importImageAndUpload(b: TblBeneficiary, uri: Uri) {
         viewModelScope.launch {
@@ -543,7 +618,9 @@ class TblBeneficiaryViewModel(
                     false
                 }
             }
-            if (ok) uploadImage(b) else toast("Selected image could not be read")
+            if (ok) {
+                if (isSmd()) uploadSmdLead(b) else uploadImage(b)
+            } else toast("Selected image could not be read")
         }
     }
 

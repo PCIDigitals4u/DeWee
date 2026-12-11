@@ -1,8 +1,10 @@
 package com.pci.dewee.ui.login.benifisheryFormSamrifhi
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.pci.dewee.ui.data.db.AppDao
 import com.pci.dewee.ui.data.repositry.Repository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,8 +13,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.UUID
-import kotlin.collections.minus
-import kotlin.getOrThrow
 
 sealed interface SubmitState {
     data object Idle : SubmitState
@@ -31,12 +31,15 @@ sealed interface LocationState {
 class LeadFormViewModel(
     private val lookup: LookupData,
     private val repo: LeadRepository,
+    private val editUuid: String? = null,
 ) : ViewModel() {
 
-    val sections: List<Section> = LeadQuestions.build(lookup)   // A: Qn 2–54, B: 55–85, C: 86–106
+    val isEdit: Boolean get() = editUuid != null
+
+    val sections: List<Section> = LeadQuestions.build(lookup)
     private val allQuestions = sections.flatMap { it.questions }
 
-    private val _answers = MutableStateFlow<Answers>(mapOf("1" to UUID.randomUUID().toString()))
+    private val _answers = MutableStateFlow<Answers>(mapOf("1" to (editUuid ?: UUID.randomUUID().toString())))
     val answers: StateFlow<Answers> = _answers.asStateFlow()
 
     private val _errors = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -45,38 +48,78 @@ class LeadFormViewModel(
     private val _submitState = MutableStateFlow<SubmitState>(SubmitState.Idle)
     val submitState: StateFlow<SubmitState> = _submitState.asStateFlow()
 
-    /** true until districts/types etc. (and draft's block/GP lists) are loaded from Room. */
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private val _locationState = MutableStateFlow<LocationState>(LocationState.Idle)
     val locationState: StateFlow<LocationState> = _locationState.asStateFlow()
 
-    /** Bumps whenever lookup caches change (blocks/GPs loaded) so the UI re-reads dropdown options. */
     private val _lookupTick = MutableStateFlow(0)
     val lookupTick: StateFlow<Int> = _lookupTick.asStateFlow()
+
+    private val _editLoadFailed = MutableStateFlow(false)
+    val editLoadFailed: StateFlow<Boolean> = _editLoadFailed.asStateFlow()
 
     val participantId: String get() = _answers.value["1"].orEmpty()
 
     init {
         viewModelScope.launch {
             lookup.preload()
-            val draft = repo.loadDraft()
-            // restore block / GP lists first, otherwise normalize() would drop the saved block & GP
+            lookup.preloadMasters(LeadMasters.BY_QID)
+            debugCheckMasters()
+
+            val draft: Answers? = if (editUuid != null) repo.loadFinal(editUuid) else repo.loadDraft()
+            if (editUuid != null) {
+                Log.d("LeadEdit", "editUuid=$editUuid, loaded answers=${draft?.size}")
+                if (draft.isNullOrEmpty()) _editLoadFailed.value = true
+            }
+
+            // block / GP lists pehle load karo (district/block/GP ke naam Room me direct hain)
             draft?.get("3")?.let { d ->
                 lookup.loadBlocks(d)
                 draft["5"]?.let { b -> lookup.loadGps(d, b) }
             }
-            val start = (draft ?: _answers.value) + ("2" to lookup.defaultStateName())   // Qn 2 auto
-            _answers.value = normalize(start)
-            val lat = start[LAT_KEY]?.toDoubleOrNull(); val lng = start[LNG_KEY]?.toDoubleOrNull()
+            _lookupTick.update { it + 1 }
+
+            // Room se aaye answers me dropdown ki id hai -> label me badlo
+            val resolved: Answers? =
+                if (draft != null && editUuid != null) resolveRoomIds(draft) else draft
+
+            val start = (resolved ?: _answers.value) +
+                    ("1" to participantIdFrom(resolved)) +
+                    ("2" to lookup.defaultStateName())
+
+            val normalized = normalize(start, lenient = editUuid != null)
+            if (editUuid != null) {
+                Log.d("LeadEdit", "restored=${normalized.size} of saved=${start.size}, dropped=${start.keys - normalized.keys}")
+            }
+            _answers.value = normalized
+
+            val lat = start[LAT_KEY]?.toDoubleOrNull()
+            val lng = start[LNG_KEY]?.toDoubleOrNull()
             if (lat != null && lng != null) _locationState.value = LocationState.Success(lat, lng)
             _lookupTick.update { it + 1 }
             _isLoading.value = false
         }
     }
 
+    private fun participantIdFrom(draft: Answers?): String =
+        editUuid ?: draft?.get("1") ?: _answers.value["1"].orEmpty()
+
     fun optionsFor(q: Question, a: Answers): List<String> = q.optionsProvider?.invoke(a) ?: q.options
+
+    private fun debugCheckMasters() {
+        allQuestions.forEach { q ->
+            val key = LeadMasters.BY_QID[q.id] ?: return@forEach
+            val fromMaster = lookup.masterOptions(key)
+            if (fromMaster.isEmpty()) {
+                Log.w("MasterCheck", "Q${q.id} [$key] master is EMPTY -> using hardcoded options")
+                return@forEach
+            }
+            val missing = q.options.filterNot { it in fromMaster }
+            if (missing.isNotEmpty()) Log.w("MasterCheck", "Q${q.id} [$key] hardcoded not in master: $missing")
+        }
+    }
 
     fun onAnswer(id: String, value: String?) {
         val old = _answers.value[id]
@@ -85,7 +128,6 @@ class LeadFormViewModel(
         _errors.update { it - id.removeSuffix("_other") }
         saveDraftLocally()
 
-        // Dependent loading, same as selectDistrict() / onBlockSelected()
         if (value != null && value != old) {
             when (id) {
                 "3" -> viewModelScope.launch { lookup.loadBlocks(value); _lookupTick.update { it + 1 } }
@@ -99,7 +141,6 @@ class LeadFormViewModel(
     fun onLocationFetching() { _locationState.value = LocationState.Fetching }
     fun onLocationFailed(message: String) { _locationState.value = LocationState.Failed(message) }
 
-    /** GPS result: stores lat/long and fills Qn 8 (address) and Qn 9 (pincode). */
     fun onLocationResult(r: LocationResult) {
         val address = r.address ?: String.format(Locale.US, "%.6f, %.6f", r.lat, r.lng)
         var a = _answers.value + (LAT_KEY to r.lat.toString()) + (LNG_KEY to r.lng.toString()) + ("8" to address)
@@ -110,8 +151,8 @@ class LeadFormViewModel(
         saveDraftLocally()
     }
 
-    /** LOCAL save only – no network. */
     private fun saveDraftLocally() {
+        if (isEdit) return
         val snapshot = _answers.value
         viewModelScope.launch { repo.saveDraft(snapshot) }
     }
@@ -128,38 +169,80 @@ class LeadFormViewModel(
 
     fun firstInvalidSection(): Int? = sections.indices.firstOrNull { !validateSection(it) }
 
-    /** Called only from Section C "Final Submit" – the ONLY place data is synced. */
     fun finalSubmit() {
         if (_submitState.value is SubmitState.Submitting) return
         _submitState.value = SubmitState.Submitting
         val payload = _answers.value
         val ids = lookup.idsFor(payload)
+        val smdJson = SmdLeadMapper.build(
+            a = payload,
+            ids = ids,
+            optionsOf = { qn -> allQuestions.firstOrNull { it.id == qn }?.let { optionsFor(it, payload) }.orEmpty() }
+        )
         viewModelScope.launch {
-            // 1) save in Room (offline-safe)
-            val saved = repo.saveFinal(payload, ids)
+            val saved = repo.saveFinal(payload, ids, smdJson)
             if (saved.isFailure) {
                 _submitState.value = SubmitState.Failed(saved.exceptionOrNull()?.message ?: "Could not save the record.")
-                return@launch                                    // draft is kept, user can retry
+                return@launch
             }
-            repo.clearDraft()
-
-            // 2) sync to server (only now, after Final Submit)
-            repo.sync(saved.getOrThrow())
-                .onSuccess {
-                    _submitState.value = SubmitState.Success(true, "Data and image uploaded successfully.")
-                }
-                .onFailure {
-                    _submitState.value = SubmitState.Success(
-                        false,
-                        "Saved on this device.\n${it.message ?: "Upload failed."}\nYou can upload it later from the list."
-                    )
-                }
+            if (!isEdit) repo.clearDraft()
+            _submitState.value = SubmitState.Success(
+                false,
+                if (isEdit) "Record updated on this device. You can upload it later from the list."
+                else "Record saved on this device. You can upload it later from the list."
+            )
         }
     }
 
     fun dismissSubmitError() { _submitState.value = SubmitState.Idle }
 
-    private fun normalize(start: Answers): Answers {
+    // ───────────── Room ids -> labels ─────────────
+
+    private fun canonical(v: String, opts: List<String>): String? {
+        if (v in opts) return v
+        val t = v.trim()
+        return opts.firstOrNull { it.trim().equals(t, ignoreCase = true) }
+    }
+
+    private fun resolveRoomIds(raw: Answers): Answers {
+        val out = raw.toMutableMap()
+        out.remove("__fromRoom")
+        val typed = setOf(QType.DROPDOWN, QType.SINGLE, QType.MULTI, QType.YES_NO)
+
+        for (q in allQuestions) {
+            if (q.type !in typed) continue
+            val v = out[q.id] ?: continue
+            val opts = optionsFor(q, out)
+            if (opts.isEmpty()) continue
+
+            fun one(token: String): String? {
+                canonical(token, opts)?.let { return it }
+                val id = token.trim().toIntOrNull() ?: return null
+
+                lookup.labelForId(q.id, id)?.let { lbl -> return canonical(lbl, opts) ?: lbl }
+
+                if (LeadMasters.BY_QID[q.id] == null && q.type == QType.SINGLE) {
+                    opts.getOrNull(id - 1)?.let { return it }     // 0-based ho to (id) karo
+                }
+                return null
+            }
+
+            val tokens = v.split(MULTI_SEP, ",").map { it.trim() }.filter { it.isNotEmpty() }
+            val labels = tokens.map { one(it) }
+            if (labels.isNotEmpty() && labels.all { it != null }) {
+                out[q.id] = labels.joinToString(MULTI_SEP)
+            } else {
+                Log.w("LeadEdit", "Q${q.id} unresolved raw='$v' options=${opts.take(5)}")
+                // out.remove(q.id)  <- hata do, raw value rehne do
+            }
+        }
+        return out
+    }
+
+    // ───────────── normalize ─────────────
+
+    /** lenient = true sirf edit restore ke time: match na ho to bhi saved answer rakho. */
+    private fun normalize(start: Answers, lenient: Boolean = false): Answers {
         var current = start
         while (true) {
             var next = current
@@ -174,8 +257,19 @@ class LeadFormViewModel(
                 if (!q.visibleIf(next)) {
                     next = next - q.id - otherKey(q.id)
                 } else if (q.optionsProvider != null) {
-                    val v = next[q.id]
-                    if (v != null && v !in q.optionsProvider.invoke(next)) next = next - q.id
+                    val v = next[q.id] ?: continue
+                    val opts = q.optionsProvider.invoke(next)
+                    if (q.type == QType.MULTI) {
+                        val mapped = v.split(MULTI_SEP).filter { it.isNotBlank() }.map { canonical(it, opts) }
+                        if (mapped.all { it != null }) {
+                            val joined = mapped.joinToString(MULTI_SEP)
+                            if (joined != v) next = next + (q.id to joined)
+                        } else if (!lenient) next = next - q.id
+                    } else {
+                        val c = canonical(v, opts)
+                        if (c != null) { if (c != v) next = next + (q.id to c) }
+                        else if (!lenient) next = next - q.id
+                    }
                 }
             }
             if (next == current) return next
@@ -186,9 +280,11 @@ class LeadFormViewModel(
     class Factory(
         private val repository: Repository,
         private val leadRepository: LeadRepository,
+        private val smdDao: AppDao?,
+        private val editUuid: String? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            LeadFormViewModel(RepositoryLookupData(repository), leadRepository) as T
+            LeadFormViewModel(RepositoryLookupData(repository, smdDao), leadRepository, editUuid) as T
     }
 }

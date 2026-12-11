@@ -251,6 +251,11 @@ private fun BeneficiaryCard(
         Prefs.getString("RoleName", "").equals("QAA", ignoreCase = true)
     }
 
+    // SMD role: sirf Upload Data, image ka step nahi
+    val isSMD = remember {
+        Prefs.getString("TypeOfApplication", "").equals("SMD", ignoreCase = true)
+    }
+
     // Call ke baad remarks box
     val busy by viewModel.progress.collectAsState()
     var waitingForCall by rememberSaveable(b.uuid) { mutableStateOf(false) }
@@ -289,10 +294,11 @@ private fun BeneficiaryCard(
     }
 
     // null ko 0 (pending) maana gaya hai, taaki buttons gayab na hon
+    // SMD user ke liye image step hai hi nahi: kabhi pending nahi, hamesha "done"
     val dataPending = (b.isExported ?: 0) == 0
-    val imagePending = (b.isExportedImage ?: 0) == 0
+    val imagePending = !isSMD && (b.isExportedImage ?: 0) == 0
     val dataExported = b.isExported == 1
-    val imageExported = b.isExportedImage == 1
+    val imageExported = isSMD || b.isExportedImage == 1
 
     // 4 steps me se kitne ho gaye
     val stepsDone = listOf(
@@ -516,15 +522,19 @@ private fun BeneficiaryCard(
                     if (dataExported) Green else Amber,
                     if (dataExported) GreenBg else AmberBg
                 )
-                Pill(
-                    if (imageExported) "Image Uploaded" else "Image Pending",
-                    if (imageExported) Green else Amber,
-                    if (imageExported) GreenBg else AmberBg
-                )
+                // SMD user ke liye image status hi nahi dikhega
+                if (!isSMD) {
+                    Pill(
+                        if (imageExported) "Image Uploaded" else "Image Pending",
+                        if (imageExported) Green else Amber,
+                        if (imageExported) GreenBg else AmberBg
+                    )
+                }
             }
 
             // ── Pending upload buttons ──
             // Image fail hone par isExportedImage 0 hi rehta hai, to Upload Image yahan wapas dikhta hai
+            // SMD ke liye imagePending hamesha false hai, to sirf Upload Data dikhega
             if (dataPending || imagePending) {
                 Separator()
                 FlowRow(

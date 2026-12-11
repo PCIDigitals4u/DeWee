@@ -21,6 +21,7 @@ import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
+import com.pci.dewee.ui.login.SmdOptionEntity
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
 import com.pci.dewee.ui.login.TypeOfInstallationEntity
@@ -38,7 +39,7 @@ import com.pci.dewee.utill.Converter
         EnergyRequirnmentRoom::class,InstalltionEntity::class, SuryaSakhiRoomEntity::class,LoanSourceRoomCredit::class,
         MeetingSessionHeldEntity::class, AddGpRoomTable::class, EducationalAttainmentEntity::class,
         EnterpriseCategoryEntity::class, BeneficiaryFieldEntity::class,
-        ConsentEntity::class, TypeOfInstallationEntity::class
+        ConsentEntity::class, TypeOfInstallationEntity::class, SmdOptionEntity::class
         ],
     version = 3,
     exportSchema = false,

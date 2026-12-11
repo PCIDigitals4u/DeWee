@@ -6,6 +6,9 @@ import java.time.Period
 /**
  * Direct translation of sheet "1. Lead (baseline)".
  * Question ids == "Qn No." column. "Flow/Logic" column == visibleIf.
+ *
+ * Options of questions listed in LeadMasters.BY_QID come from the login master tables (mstSMD*);
+ * the hardcoded options below are only the FALLBACK when a master is empty.
  */
 object LeadQuestions {
 
@@ -26,7 +29,22 @@ object LeadQuestions {
     private fun yn(id: String, text: String, required: Boolean = true, visibleIf: (Answers) -> Boolean = { true }) =
         Question(id, text, QType.YES_NO, YES_NO, required = required, visibleIf = visibleIf)
 
-    fun build(lookup: LookupData): List<Section> = listOf(sectionA(lookup), sectionB(), sectionC())
+    fun build(lookup: LookupData): List<Section> =
+        listOf(sectionA(lookup), sectionB(), sectionC()).map { s ->
+            s.copy(questions = s.questions.map { bindMaster(it, lookup) })
+        }
+
+    /**
+     * Master-bound question: options are read lazily from the master table on every call
+     * (so they are fresh after preloadMasters). Empty master -> previous provider / hardcoded options.
+     */
+    private fun bindMaster(q: Question, lookup: LookupData): Question {
+        val key = LeadMasters.BY_QID[q.id] ?: return q
+        val prev = q.optionsProvider
+        return q.copy(optionsProvider = { a ->
+            lookup.masterOptions(key).ifEmpty { prev?.invoke(a) ?: q.options }
+        })
+    }
 
     // ───────────────────────── Section A ─────────────────────────
     private fun sectionA(lookup: LookupData) = Section(
@@ -207,7 +225,7 @@ object LeadQuestions {
             Question(
                 "54", "Of the paid workers, how many are women?", QType.INTEGER, min = 0.0,
                 validate = { a ->
-                    val w = a.int("54");
+                    val w = a.int("54")
                     val t = a.int("53")
                     if (w != null && t != null && w > t) "Cannot be more than paid workers (Qn 53)" else null
                 }),
