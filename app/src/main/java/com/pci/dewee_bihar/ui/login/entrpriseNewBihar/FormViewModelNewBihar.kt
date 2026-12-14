@@ -747,7 +747,8 @@ class FormViewModelNewBihar(
             EnterpriseCategory = s.selectedEnterpriseCategoryId,
             EnterpriseCategoryOther = s.enterpriseCategoryOther,
             LoadEnterprisekW = s.loadAssessmentKw,
-            Remarks = s.remarks
+            Remarks = s.remarks,
+            Version = getVersionReturn()
         )
     }
 

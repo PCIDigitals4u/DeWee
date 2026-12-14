@@ -113,6 +113,8 @@ data class TblBeneficiaryNewBihar(
     var BeneficiaryId_pk: String? = null,
     var ServerUuid: String? = null,
     var EnterpriseImgPath: String? = null,
+    var Version: String? = null,
+
 ) : Serializable {
     @PrimaryKey(autoGenerate = true)
     var marterListidDisfrfesrg: Int = 0
