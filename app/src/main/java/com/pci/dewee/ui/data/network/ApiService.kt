@@ -96,4 +96,9 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Body body: RequestBody
     ): Call<ResponseBody>
+    @GET("APIServiceToken/GetJsonSMDList")
+    fun getSmdLeadView(
+        @Header("Authorization") token: String,   // getEnterpriseLeadView mein jo header hai wahi
+        @Query("uuid") uuid: String
+    ): Call<ResponseBody>
 }

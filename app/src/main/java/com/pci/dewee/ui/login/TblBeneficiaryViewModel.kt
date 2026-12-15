@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
@@ -78,6 +79,14 @@ data class CardExtras(
     val solarImageUploaded: Boolean = false
 )
 
+/** AppDao.getLocalUploadStatus() ka result: phone me kaunse form upload ho chuke hain (1/0). */
+data class LocalUploadStatus(
+    val creditDone: Int = 0,
+    val energyDone: Int = 0,
+    val solarDone: Int = 0,
+    val solarImageDone: Int = 0
+)
+
 class TblBeneficiaryViewModel(
     private val app: Application,
     private val repository: Repository,
@@ -122,6 +131,53 @@ class TblBeneficiaryViewModel(
         )
     }
 
+    // ── Profile completion (Credit / Energy / Solar / Solar Image) ──
+    // Step done = server ne bataya (IsCRD / IsER / IsIC / IsICImage)
+    //          YA phone se form upload ho chuka (credit_profile / energy / installation table).
+    // Pehle sirf server flags dekhe jaate the, isliye phone se upload ke baad bhi bar nahi badhta tha.
+
+    /** Card wapas aane (scroll / reload) par pichhla result turant dikhe, 0/4 flash na ho. */
+    private val uploadStatusCache = mutableMapOf<String, CardExtras>()
+
+    /** Har ON_RESUME par badhta hai -> cards apna status dobara padhte hain. */
+    private val _statusRefresh = MutableStateFlow(0)
+    val statusRefresh: StateFlow<Int> = _statusRefresh
+
+    fun refreshUploadStatus() {
+        _statusRefresh.value++
+    }
+
+    private fun serverFlags(b: TblBeneficiary) = CardExtras(
+        creditUploaded     = b.IsCRD.isOne(),
+        energyUploaded     = b.IsER.isOne(),
+        solarUploaded      = b.IsIC.isOne(),
+        solarImageUploaded = b.IsICImage.isOne()
+    )
+
+    /** Turant (DB ke bina): cache me ho to wahi, nahi to server flags. */
+    fun uploadFlags(b: TblBeneficiary): CardExtras =
+        b.uuid?.let { uploadStatusCache[it] } ?: serverFlags(b)
+
+    /** Server flags + phone me upload hue forms. Result cache hota hai. */
+    suspend fun loadUploadFlags(b: TblBeneficiary): CardExtras {
+        val server = serverFlags(b)
+        val uuid = b.uuid?.takeIf { it.isNotBlank() } ?: return server
+        val local = try {
+            withContext(Dispatchers.IO) { repository.getLocalUploadStatus(uuid) }
+        } catch (e: Exception) {
+            Log.e("PROFILE_PROGRESS", "local status failed", e)
+            null
+        }
+        val merged = CardExtras(
+            creditUploaded     = server.creditUploaded || (local?.creditDone ?: 0) == 1,
+            energyUploaded     = server.energyUploaded || (local?.energyDone ?: 0) == 1,
+            solarUploaded      = server.solarUploaded || (local?.solarDone ?: 0) == 1,
+            solarImageUploaded = server.solarImageUploaded || (local?.solarImageDone ?: 0) == 1
+        )
+        uploadStatusCache[uuid] = merged
+        return merged
+    }
+
     // IsXXX ka type Int?, String? ya Boolean? ho, teeno handle ho jayenge. null/0 = false
     private fun Any?.isOne(): Boolean = when (this) {
         is Int -> this == 1
@@ -138,6 +194,9 @@ class TblBeneficiaryViewModel(
         if (uuid.isNullOrEmpty()) return DetailState.Error("Invalid record")
         if (!NetworkUtils.isNetworkAvailable(app))
             return DetailState.Error("You don't have internet connection")
+
+        // SMD user: APIServiceToken/GetJsonSMDList?uuid=... se details
+        if (isSmd()) return fetchSmdLeadView(uuid.trim())
 
         return try {
             val response = withContext(Dispatchers.IO) {
@@ -161,6 +220,345 @@ class TblBeneficiaryViewModel(
             DetailState.Error("Error: ${e.message}")
         }
     }
+
+    // ── View Details (SMD): GetJsonSMDList ───────────────────
+
+    /**
+     * SMD lead ki details. Response ka format fix nahi pata, isliye JSON ko generic padhte hain:
+     * "data" (object, ya array ka pehla item) ya root object -> har field ek row.
+     */
+    private suspend fun fetchSmdLeadView(uuid: String): DetailState {
+        return try {
+            val response = withContext(Dispatchers.IO) {
+                RetrofitClient.instance.getSmdLeadView(AUTH_TOKEN, uuid).execute()
+            }
+            val text = withContext(Dispatchers.IO) {
+                response.body()?.string() ?: response.errorBody()?.string().orEmpty()
+            }
+            Log.d("SMD_VIEW", "http=${response.code()} length=${text.length}")
+            if (!response.isSuccessful)
+                return DetailState.Error("Failed to load details (HTTP ${response.code()})")
+            if (text.isBlank()) return DetailState.Error("No data found")
+
+            val root = JsonParser.parseString(text)
+            val rootObj = if (root.isJsonObject) root.asJsonObject else null
+
+            // success:false -> server ka message dikhao
+            val successFlag = rootObj?.entrySet()
+                ?.firstOrNull { it.key.equals("success", ignoreCase = true) }
+                ?.value?.takeIf { it.isJsonPrimitive }?.asString
+            if (successFlag != null && successFlag.equals("false", ignoreCase = true)) {
+                val msg = rootObj.entrySet()
+                    .firstOrNull { it.key.equals("message", ignoreCase = true) }
+                    ?.value?.takeIf { it.isJsonPrimitive }?.asString
+                return DetailState.Error(msg ?: "No data found")
+            }
+
+            val record = smdRecord(root) ?: return DetailState.Error("No data found")
+            // GetJsonSMDList ke fields saaf labels + sections me; kuch na mile to generic fallback
+            val rows = smdLeadRows(record).ifEmpty { smdRows(record) }
+            if (rows.isEmpty()) return DetailState.Error("No data found")
+
+            DetailState.Success(rows = rows, photoUrl = smdPhotoUrl(record))
+        } catch (e: Exception) {
+            Log.e("SMD_VIEW", "failed", e)
+            DetailState.Error("Error: ${e.message}")
+        }
+    }
+
+    /** Response me se asli lead record: data / Data / Table / list ka pehla item / root. */
+    private fun smdRecord(root: JsonElement): JsonObject? {
+        fun firstObj(e: JsonElement?): JsonObject? = when {
+            e == null || e.isJsonNull -> null
+            e.isJsonObject -> e.asJsonObject
+            e.isJsonArray -> e.asJsonArray.firstOrNull { it.isJsonObject }?.asJsonObject
+            e.isJsonPrimitive && e.asJsonPrimitive.isString ->            // JSON string ke andar JSON
+                runCatching { firstObj(JsonParser.parseString(e.asString)) }.getOrNull()
+            else -> null
+        }
+        if (root.isJsonArray) return firstObj(root)
+        val obj = root.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        for (key in listOf("data", "Data", "Table", "table", "result", "Result", "beneficiary", "lead")) {
+            val inner = obj.entrySet().firstOrNull { it.key.equals(key, ignoreCase = true) }?.value
+            val found = firstObj(inner) ?: continue
+            // data ke andar bhi "beneficiary"/"lead" ho sakta hai
+            val nested = listOf("beneficiary", "lead", "Table").firstNotNullOfOrNull { k ->
+                found.entrySet().firstOrNull { it.key.equals(k, ignoreCase = true) }?.value
+                    ?.let { firstObj(it) }
+            }
+            return nested ?: found
+        }
+        return obj
+    }
+
+    /**
+     * GetJsonSMDList ke record se popup ki rows, sections me (Id wale fields ki jagah unke Name wale).
+     * Section header = (title, "") : UI isse heading ki tarah dikhata hai.
+     * Khaali (null) sawal nahi dikhte, aur jis section me kuch na ho uska header bhi nahi.
+     */
+    private fun smdLeadRows(o: JsonObject): List<Pair<String, String>> {
+        fun raw(key: String): String? = o.get(key)
+            ?.takeIf { it.isJsonPrimitive }?.asString?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+
+        fun text(key: String): String? = raw(key)?.let {
+            when (it.lowercase()) {
+                "true" -> "Yes"
+                "false" -> "No"
+                else -> it
+            }
+        }
+
+        fun date(key: String): String? = raw(key)?.let { v ->
+            val ms = Regex("-?\\d+").find(v)?.value?.toLongOrNull() ?: return@let null
+            SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(Date(ms))
+        }
+
+        fun phone(key: String): String? = raw(key)?.let { v ->
+            Regex("\\d{10}").find(v)?.value?.let { maskMobileNumber(it) } ?: v
+        }
+
+        fun rupees(key: String): String? = raw(key)?.let { "₹ $it" }
+
+        /** "Main (Other)" jaise Type of Enterprise + other text */
+        fun withOther(main: String, other: String): String? {
+            val m = text(main)
+            val x = text(other)
+            return when {
+                m != null && x != null -> "$m ($x)"
+                else -> m ?: x
+            }
+        }
+
+        val sections = listOf<Pair<String, List<Pair<String, String?>>>>(
+            /*"Lead" to listOf(
+                "Lead Registration Code" to text("LeadRegCode"),
+                "Register Date" to date("RegisterDate"),
+                "Status" to text("TypeOfApplication")
+            ),*/
+            "Owner & Enterprise" to listOf(
+                "Name of Enterprise" to text("NameofEnterprise"),
+                "Owner Name" to text("NameofEnterpriseOwner"),
+                "Owner Gender" to (text("EnterpriseOwner_Gender") ?: text("GenderName")),
+                "Date of Birth" to date("DOB"),
+                "Guardian Name" to text("NameofGuardian"),
+                "Guardian Gender" to text("Guardian_Gender"),
+                "Highest Education" to text("HighestEducation"),
+                "Community" to text("Community"),
+                "Caste Category" to text("CasteCategory"),
+                "Primary Mobile" to phone("PrimaryMobileNo"),
+                "Alternate Mobile" to phone("AlternateMobileNo")
+            ),
+            "SHG" to listOf(
+                "SHG Member" to text("SHGMember"),
+                "SHG Name" to text("NameofSHG"),
+                "Year of SHG" to text("YearOfSHG"),
+                "SHG MIS Code" to text("IfYesSHGMISCode"),
+                "SHG Member Name" to text("NameofSHGMember"),
+                "CLF" to text("CLF"),
+                "VO" to text("VO")
+            ),
+            "Address" to listOf(
+                "State" to text("StateName"),
+                "District" to text("DistrictName"),
+                "Aspirational District" to (
+                        if (text("IsAspirationalDistrict") == "Yes")
+                            text("AspirationalDistrict")?.let { "Yes ($it)" } ?: "Yes"
+                        else text("IsAspirationalDistrict")
+                        ),
+                "Block" to text("BlockName"),
+                "GP" to text("GPName"),
+                "GP Other" to text("GPOther"),
+                "Village" to text("Village"),
+                "Pincode" to text("Pincode"),
+                "Site Address" to text("SiteAddress"),
+                "Location" to text("Location"),
+                "Accuracy (m)" to text("Accuracy")
+            ),
+            "Enterprise" to listOf(
+                "Type of Enterprise" to withOther("TypeofEnterprise", "EnterpriseBusinId_other"),
+                "Enterprise Category" to withOther("EnterpriseCategoryName", "EnterpriseCategoryOther"),
+                "Category of Business Installation" to text("CategoryBusinessInstallation"),
+                "Enterprise owned by PwD" to text("YesNoEnterprisePwD")
+            ),
+            "Energy" to listOf(
+                "Grid Connection" to text("YNGridconnection"),
+                "Electricity Units Last Month" to text("EenterpriselastMonthUnit"),
+                "Electricity Bill Last Month" to rupees("ElectricityBilllastMonth"),
+                "Diesel Generator" to text("YNDieselGenerator"),
+                "DG Average Daily Hours" to text("DGYesAverageDailyHours"),
+                "DG Capacity" to text("DGCapacity"),
+                "DG Average Monthly Expense" to rupees("DGAverageExpenseMonth"),
+                "Motor Appliances" to text("YNMotorAppliances"),
+                "Machines / Equipment" to text("IfYesMachineEquipment"),
+                "Motor HP" to text("IFYesMotorAplHPNumber"),
+                "Weeks Motor Not Working" to text("IFYesMotorAplWeeknotworking")
+            ),
+            "Business" to listOf(
+                "Monthly Business Revenue" to rupees("MonthlyBusinessRevenue"),
+                "Business Operating Since (Year)" to text("BusinessOperatingHistoryYear"),
+                "Business Operating History (Years)" to text("BusinessOperatingHistoryTotalYear"),
+                "Operating Days (last 7 days)" to text("DailyOperatingDays"),
+                "Operating Hours per Day" to text("DailyOperatingHours"),
+                "Employees (Regular)" to text("NoofEmployeesRegular"),
+                "Employees (Paid)" to text("NoofPaidEmployees"),
+                "Women Employees" to text("NoofWomenEmployees"),
+                "Units Processed per Hour" to text("UnitsProcessedPerHour"),
+                "Waste Generation (kg)" to text("CurrentWasteGenerationKg"),
+                "Average Monthly Expenditure" to rupees("AvgMonthlyExpenditure"),
+                "No. of Slow Sales Months" to text("SlowSalesMonthsCount"),
+                "Slowest Months" to text("SlowestMonths"),
+                "Sales in Slow Month" to rupees("SlowMonthSales"),
+                "Sales in Best Month" to rupees("BestMonthSales")
+            ),
+            "Bank & Loans" to listOf(
+                "Bank Account" to text("IsBankAccount"),
+                "Separate Business Bank Account" to text("SeparateBusinessBankAccount"),
+                "Identity Documents" to text("IdentityDocuments"),
+                "PAN-Aadhaar Status" to text("PanAadhaarStatus"),
+                "Ever Taken Business Loan" to text("EverTakenBusinessLoan"),
+                "Business Loan Outstanding" to text("CurrentlyBusinessOutstandingLoan"),
+                "No. of Active Loans" to text("NoOfActiveLoansCount"),
+                "Loan Source" to text("LoanSource"),
+                "Loan Purpose" to text("LoanPurpose"),
+                "Original Loan Amount" to rupees("OriginalLoanAmount"),
+                "Outstanding Loan Amount" to rupees("OutstandingLoanAmount"),
+                "Loan Tenure (months)" to text("LoanTenureInMonth"),
+                "EMI Amount" to rupees("EMIInstalmentAmountInMonth"),
+                "EMI Frequency" to text("EMIFrequency"),
+                "Interest Rate (% per year)" to text("LoanInterestRateInYear"),
+                "EMI Missed" to text("EmiMissed"),
+                "Loan Application Rejected" to text("LoanApplicationRejected"),
+                "Reasons for Rejection" to text("ReasonsForRejection")
+            ),
+            "Expansion & Credit Need" to listOf(
+                "Plan to Expand" to text("PlanToExpandName"),
+                "Reasons for Not Expanding" to text("ReasonsNotExpand"),
+                "Would Expand with Credit Support" to text("CreditSupport"),
+                "Type of Expansion" to text("TypeOfExpansion"),
+                "Planned Expenses" to text("PlannedExpenses"),
+                "Estimated Capital Required" to rupees("EstimatedCapitalRequired"),
+                "Expansion Finance Plan" to text("ExpansionFinancePlan"),
+                "Loan Amount Required" to rupees("LoanAmountRequired"),
+                "Highest Affordable Monthly Instalment" to rupees("HighestMonthlyInstalment"),
+                "Preferred Loan Duration" to text("PreferredLoanDurationName"),
+                "Instalment Break at Start" to text("InstalmentBreak"),
+                "Loan Security Offered" to text("LoanSecurity"),
+                "Acceptable Interest Rate" to text("WillingInterestRate"),
+                "Preferred Loan Source" to text("PreferredLoanSource")
+            ),
+            "Financial Awareness" to listOf(
+                "Heard of Business Loan Schemes" to text("HeardBusinessLoansSchemes"),
+                "Heard of Financial Products" to text("HeardFinancialProducts"),
+                "Aware of CIBIL Score" to text("AwareOfCibilScore"),
+                "CIBIL Score" to text("CibilScore"),
+                "Checks Before Taking a Loan" to text("CheckBeforeLoan"),
+                "Knows Break-even" to text("KnowBreakEvenName"),
+                "Knows Cash Flow Planning" to text("KnowCashFlowPlanName"),
+                "Knows Stock Management" to text("KnowStockManageName"),
+                "Keeps Transaction Register" to text("KeepTransactionRegister"),
+                "Register Seen by Field Worker" to text("RegisterSeenByFieldWorkerName"),
+                "Cash Shortfall for Stock" to text("CashShortfall"),
+                "Action on Cash Shortfall" to text("CashShortfallAction"),
+                "Transaction Mode" to text("TransactionMode"),
+                "Who Decides Income Spending" to text("WhoDecidesIncomeSpend"),
+                "Visited Bank on Own" to text("VisitedBankOnOwn")
+            ),
+            "Registration & Tax" to listOf(
+                "Udyam Registered" to text("UdyamRegistered"),
+                "Why Not Udyam Registered" to text("WhyNotUdyamRegistered"),
+                "Want Udyam in Future" to text("UdyamIntent"),
+                "Filed ITR" to text("FiledITR")
+            ),
+            "Other" to listOf(
+                "Remarks" to text("Remarks"),
+                "Added Through Referral" to (if ((raw("ReferralId")?.toIntOrNull() ?: 0) != 0) "Yes" else null),
+                "Created On" to date("CreatedOn"),
+                "Last Updated" to date("UpdatedOn")
+            )
+        )
+
+        val rows = mutableListOf<Pair<String, String>>()
+        for ((title, fields) in sections) {
+            val filled = fields.mapNotNull { (label, value) -> value?.let { label to it } }
+            if (filled.isEmpty()) continue
+            rows += title to ""                 // section header
+            rows += filled
+        }
+        return rows
+    }
+
+    /** Record ke har field se (label, value). Khaali, id/uuid aur photo base64 wale skip. */
+    private fun smdRows(obj: JsonObject, prefix: String = ""): List<Pair<String, String>> {
+        val skip = Regex(
+            "(?i)^(success|message|statuscode|uuid|.*_pk|.*_fk|.*base64.*|createdby|updatedby|isactive|version|syndate|ismobile)$"
+        )
+        val rows = mutableListOf<Pair<String, String>>()
+        for ((key, value) in obj.entrySet()) {
+            if (skip.matches(key) || value == null || value.isJsonNull) continue
+            val label = prefix + prettyLabel(key)
+            when {
+                value.isJsonPrimitive -> {
+                    val v = smdValue(key, value.asString) ?: continue
+                    rows += label to v
+                }
+                value.isJsonArray -> {
+                    val parts = value.asJsonArray.mapNotNull { item ->
+                        when {
+                            item.isJsonPrimitive -> item.asString.trim().takeIf { it.isNotEmpty() }
+                            item.isJsonObject -> item.asJsonObject.entrySet()
+                                .mapNotNull { (_, v) -> v.takeIf { it.isJsonPrimitive }?.asString?.trim() }
+                                .filter { it.isNotEmpty() }
+                                .joinToString(" - ")
+                                .takeIf { it.isNotEmpty() }
+                            else -> null
+                        }
+                    }
+                    if (parts.isNotEmpty()) rows += label to parts.joinToString(", ")
+                }
+                value.isJsonObject && prefix.isEmpty() ->               // ek level tak nested
+                    rows += smdRows(value.asJsonObject, "$label: ")
+            }
+        }
+        return rows
+    }
+
+    /** Value saaf karo: "/Date(..)/" -> date, mobile -> masked, true/false -> Yes/No. */
+    private fun smdValue(key: String, raw: String): String? {
+        val v = raw.trim()
+        if (v.isEmpty() || v.equals("null", ignoreCase = true)) return null
+        if (v.startsWith("/Date(")) {
+            val ms = Regex("-?\\d+").find(v)?.value?.toLongOrNull() ?: return null
+            return SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(Date(ms))
+        }
+        if (key.contains("mobile", ignoreCase = true) || key.contains("phone", ignoreCase = true)) {
+            val digits = Regex("\\d{10}").find(v)?.value
+            return if (digits != null) maskMobileNumber(digits) else v
+        }
+        if (key.contains("photo", ignoreCase = true) || key.contains("image", ignoreCase = true)) return null
+        return when (v.lowercase()) {
+            "true" -> "Yes"
+            "false" -> "No"
+            else -> v
+        }
+    }
+
+    /** "NameofEnterpriseOwner" / "Primary_Mobile_No" -> "Nameof Enterprise Owner" / "Primary Mobile No" */
+    private fun prettyLabel(key: String): String =
+        key.replace('_', ' ')
+            .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .replaceFirstChar { it.uppercase() }
+
+    /** Photo: http se shuru hone wala URL (EnterprisePhotoURL / ...PhotoPath / ImageURL). */
+    private fun smdPhotoUrl(obj: JsonObject): String? = obj.entrySet()
+        .filter {
+            (it.key.contains("photo", ignoreCase = true) || it.key.contains("image", ignoreCase = true)) &&
+                    !it.key.contains("base64", ignoreCase = true)
+        }
+        .mapNotNull { it.value.takeIf { v -> v.isJsonPrimitive }?.asString?.trim() }
+        .firstOrNull { it.startsWith("http", ignoreCase = true) }
 
     fun leadBeneficiaryRows(b: LeadBeneficiary): List<Pair<String, String>> {
         fun Any?.s() = this?.toString()?.trim()?.takeIf { it.isNotBlank() } ?: "-"
@@ -498,6 +896,9 @@ class TblBeneficiaryViewModel(
                 )
                 // ...Id wali keys + ReferralId, ConsentId, Remarks, TypeOfApplication
                 SmdLeadMapper.addServerKeys(obj)
+                // ConsentId = consent upload se mila ConsentFormId_pk.
+                // addServerKeys ke BAAD set karna zaroori hai, warna wo apni (null/purani) value daal deta hai.
+                obj.addProperty("ConsentId", consentFormId)
                 obj.addProperty("ConsentFormId_fk", consentFormId)
                 obj.addProperty("Version", versionName())
                 obj.addProperty("CreatedBy", Prefs.getString("userId", ""))

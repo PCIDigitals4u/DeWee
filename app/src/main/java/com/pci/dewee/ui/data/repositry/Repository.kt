@@ -23,6 +23,7 @@ import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
+import com.pci.dewee.ui.login.LocalUploadStatus
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.LoginResponseModel
 import com.pci.dewee.ui.login.SmdOption
@@ -479,6 +480,12 @@ class Repository(
         )
     }
 
+    /** Beneficiary list "Profile completion": phone se kaunse form UPLOAD ho chuke hain (draft nahi). */
+    suspend fun getLocalUploadStatus(uuid: String): LocalUploadStatus =
+        withContext(Dispatchers.IO) {
+            db.getDao().getLocalUploadStatus(uuid)
+        }
+
     suspend fun insertAllEnterpriseCategoryData(user: List<EnterpriseCategoryEntity>) =
         db.getDao().insertAllEnterpriseCategoryData(user)
 
@@ -590,7 +597,7 @@ class Repository(
             "mstSMDYesNotWare" to r.mstSMDYesNotWare,
         )
 
-             // <-- aur yahan
+        // <-- aur yahan
 
 // saveSmdMasters ke andar
         val rows = all.flatMap { (key, list) ->

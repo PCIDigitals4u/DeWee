@@ -19,6 +19,7 @@ import com.pci.dewee.ui.login.District
 import com.pci.dewee.ui.login.EducationalAttainmentEntity
 import com.pci.dewee.ui.login.EnterpriseCategoryEntity
 import com.pci.dewee.ui.login.GP
+import com.pci.dewee.ui.login.LocalUploadStatus
 import com.pci.dewee.ui.login.SmdOptionEntity
 import com.pci.dewee.ui.login.State
 import com.pci.dewee.ui.login.TblBeneficiary
@@ -346,6 +347,21 @@ SELECT
 """
     )
     suspend fun getAllCounts(uuid: String): CountsModel
+
+    /**
+     * Beneficiary list ka "Profile completion": phone me kaunse form UPLOAD ho chuke hain
+     * (sirf save draft nahi). 1 = uploaded, 0 = nahi.
+     */
+    @Query(
+        """
+SELECT
+    EXISTS(SELECT 1 FROM credit_profile WHERE beneficiaryId = :uuid AND isExported = 1) AS creditDone,
+    EXISTS(SELECT 1 FROM energyrequirnmentroom WHERE beneficiaryID = :uuid AND isExported = 1) AS energyDone,
+    EXISTS(SELECT 1 FROM installtionentity WHERE beneficiaryID = :uuid AND isExported = 1) AS solarDone,
+    EXISTS(SELECT 1 FROM installtionentity WHERE beneficiaryID = :uuid AND isExportedImage = 1) AS solarImageDone
+"""
+    )
+    suspend fun getLocalUploadStatus(uuid: String): LocalUploadStatus
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllEnterpriseCategoryData(list: List<EnterpriseCategoryEntity>)

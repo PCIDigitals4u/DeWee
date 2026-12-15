@@ -5,6 +5,9 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -130,6 +133,25 @@ fun BeneficiaryListScreen(
         val b = pickFor
         if (uri != null && b != null) viewModel.importImageAndUpload(b, uri)
         pickFor = null
+    }
+
+    // Doosri screen (Add More Info / Edit / Credit, Energy, Solar form) se wapas aane par list
+    // DB se dobara load karo, taaki Profile completion aur upload status naya dikhe.
+    // Pehla ON_RESUME (screen khulte hi) skip, kyunki list tab load ho hi rahi hoti hai.
+    val listLifecycleOwner = LocalLifecycleOwner.current
+    val latestOnReload by rememberUpdatedState(onReload)
+    DisposableEffect(listLifecycleOwner) {
+        var firstResume = true
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (firstResume) firstResume = false else {
+                    latestOnReload()
+                    viewModel.refreshUploadStatus()   // forms ka upload status bhi dobara padho
+                }
+            }
+        }
+        listLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { listLifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(Unit) {
@@ -284,12 +306,19 @@ private fun BeneficiaryCard(
     var expanded by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }   // View Details popup (API se data)
 
-    // state/district/block/gp + credit/energy/solar status; upload ke baad reload hone par dobara aata hai
-    val extras by produceState(
-        CardExtras(),
-        b.uuid, b.isExported, b.isExportedImage,
-        b.IsCRD, b.IsER, b.IsIC, b.IsICImage
+    // Upload status (Credit / Energy / Solar / Solar Image): server flags + phone me upload hue forms.
+    // Shuru me cache / server flags turant (0/4 flash nahi), phir DB se pakka status.
+    // Doosri screen se wapas aane par statusRefresh badhta hai -> dobara padha jaata hai.
+    val statusRefresh by viewModel.statusRefresh.collectAsState()
+    val flags by produceState(
+        viewModel.uploadFlags(b),
+        b.uuid, b.IsCRD, b.IsER, b.IsIC, b.IsICImage, statusRefresh
     ) {
+        value = viewModel.loadUploadFlags(b)
+    }
+
+    // State / District / Block / GP naam (DB se, sirf expanded details me dikhte hain)
+    val geo by produceState(CardExtras(), b.uuid, b.BlockId, b.GPId) {
         value = viewModel.loadExtras(b)
     }
 
@@ -302,11 +331,16 @@ private fun BeneficiaryCard(
 
     // 4 steps me se kitne ho gaye
     val stepsDone = listOf(
-        extras.creditUploaded,
-        extras.energyUploaded,
-        extras.solarUploaded,
-        extras.solarImageUploaded
+        flags.creditUploaded,
+        flags.energyUploaded,
+        flags.solarUploaded,
+        flags.solarImageUploaded
     ).count { it }
+    val progressAnim by animateFloatAsState(
+        targetValue = stepsDone / 4f,
+        animationSpec = tween(durationMillis = 400),
+        label = "profileProgress"
+    )
 
     val (statusFg, statusBg) = when (b.IsAppovedEnterpriseCategory) {
         1 -> Green to GreenBg     // Approved
@@ -440,7 +474,7 @@ private fun BeneficiaryCard(
                     )
                 }
                 LinearProgressIndicator(
-                    progress = stepsDone / 4f,
+                    progress = { progressAnim },
                     color = if (stepsDone == 4) Green else Blue,
                     trackColor = Divider,
                     modifier = Modifier
@@ -457,7 +491,7 @@ private fun BeneficiaryCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    listOf(extras.stateName, extras.districtName, extras.blockName, extras.gpName)
+                    listOf(geo.stateName, geo.districtName, geo.blockName, geo.gpName)
                         .filter { it.isNotEmpty() }
                         .forEach { Pill(it, GreyFg, GreyBg) }
                 }
@@ -488,10 +522,10 @@ private fun BeneficiaryCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    StatusPill("Credit Profile", extras.creditUploaded)
-                    StatusPill("Energy Data", extras.energyUploaded)
-                    StatusPill("Solar Data", extras.solarUploaded)
-                    StatusPill("Solar Image", extras.solarImageUploaded)
+                    StatusPill("Credit Profile", flags.creditUploaded)
+                    StatusPill("Energy Data", flags.energyUploaded)
+                    StatusPill("Solar Data", flags.solarUploaded)
+                    StatusPill("Solar Image", flags.solarImageUploaded)
                     StatusPill("SHG Member", b.SHGMember == 1)
                 }
             }
@@ -653,6 +687,21 @@ private fun BeneficiaryCard(
                                 LeadPhoto(url = s.photoUrl, viewModel = viewModel)
                             }
                             items(s.rows) { (label, value) ->
+                                // value khaali = section heading (SMD details me "Owner & Enterprise" jaise)
+                                if (value.isEmpty()) {
+                                    Text(
+                                        label,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Blue,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(BlueBg)
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                    return@items
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(label, fontSize = 11.sp, color = Muted)
                                     Text(
