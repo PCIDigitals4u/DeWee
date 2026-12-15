@@ -407,4 +407,6 @@ SELECT
     @Query("DELETE FROM SmdOptionEntity")
     suspend fun clearSmdOptions()
 
+
+
 }

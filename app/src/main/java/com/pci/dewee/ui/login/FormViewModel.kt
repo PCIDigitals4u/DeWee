@@ -1388,7 +1388,8 @@ class FormViewModel(
             EnterpriseCategoryOther = s.enterpriseCategoryOther,
             LoadEnterprisekW = s.loadAssessmentKw,
             Remarks = s.remarks,
-            ConsentUuid = s.consentUuid          // selected consent beneficiary se map
+            ConsentUuid = s.consentUuid   ,
+            TypeOfApplication = "Dewee"// selected consent beneficiary se map
         )
     }
 

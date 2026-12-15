@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import android.os.Environment
 import com.pci.dewee.ui.login.TblBeneficiary
+import com.pci.dewee.ui.refral.REFERRAL_KEY
 import com.pixplicity.easyprefs.library.Prefs
 import java.io.File
 import java.text.SimpleDateFormat
@@ -49,7 +50,6 @@ object LeadMapper {
     private fun Answers.idsCsv(id: String): String? =
         this[multiIdsKey(id)]?.takeIf { it.isNotBlank() } ?: text(id, multi = true)
 
-    // LeadMapper object ke andar
     fun toAnswers(b: TblBeneficiary, app: Application): Answers {
         val a = LinkedHashMap<String, String>()
 
@@ -66,12 +66,16 @@ object LeadMapper {
         }
 
         a["1"] = b.uuid.orEmpty().trim()
+        putId(REFERRAL_KEY, b.ReferralId)
 
         // ── Section A ──
-        put("3", b.districtName); put("5", b.blockName); put("6", b.gpName)
+        put("2", b.stateName)
+        put("3", b.districtName)
+        put("4", b.IsAspirationalDistrict)
+        put("5", b.blockName); put("6", b.gpName)
         put("7", b.Village)
         put("8", b.Location)
-        put(LAT_KEY, b.Latitude?.toString()); put(LNG_KEY, b.Longitude?.toString())
+        put(LAT_KEY, b.Latitude); put(LNG_KEY, b.Longitude)
         put("9", b.Pincode?.toString())
         put("10", b.NameofEnterpriseOwner)
         put("11", b.EnterpriseOwner_Gender)
@@ -87,6 +91,7 @@ object LeadMapper {
         put("23", b.VO); put("24", b.CLF)
         put("25", b.NameofEnterprise)
         putId("26", b.TypeofEnterpriseBusinId)
+        putId("27", b.EnterpriseCategory)
         put("29", b.EnterpriseCategoryOther)
         putId("30", b.CategoryBusinessInstallationId)
         put("31", b.YNGridconnection)
@@ -164,7 +169,11 @@ object LeadMapper {
         a["__fromRoom"] = "1"      // ViewModel ko batata hai ki ids resolve karne hain
         return a
     }
-    fun toBeneficiary(a: Answers, ids: Map<String, Int>, photoFileName: String?): TblBeneficiary {
+
+    /** version = app ka versionName (RoomLeadRepository se aata hai). */
+    fun toBeneficiary(
+        a: Answers, ids: Map<String, Int>, photoFileName: String?, version: String
+    ): TblBeneficiary {
         val now = SimpleDateFormat("MMM dd, yyyy hh:mm:ss a", Locale.ENGLISH).format(Date())
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
@@ -184,7 +193,7 @@ object LeadMapper {
 
         return TblBeneficiary(
             // ── Section A: fields that already existed ──
-            uuid = a["1"],                                   // Qn 1  Participant ID
+            uuid = a["1"],                                   // Qn 1  Participant ID (consent uuid)
             StateId = ids["2"],                              // Qn 2
             DistrictId = ids["3"],                           // Qn 3
             BlockId = ids["5"],                              // Qn 5
@@ -205,7 +214,7 @@ object LeadMapper {
             PrimaryMobileNo = a.s("13"),                     // Qn 13
             AlternateMobileNo = a.s("13.a"),                 // Qn 13.a
             NameofGuardian = a.s("14"),                      // Qn 14
-            EducationalAttainmentId = ids["15"],             // Qn 15
+            EducationalAttainmentId = ids["15"],             // Qn 15 (mstSMDEducation id)
             OtherEducationalAttainment = a[otherKey("15")],
             YesNoEnterprisePwD = a.s("18"),                  // Qn 18
             SHGMember = if (a.isYes("19")) 1 else 0,         // Qn 19
@@ -218,7 +227,7 @@ object LeadMapper {
             TypeofEnterpriseBusinId = ids["26"],             // Qn 26
             EnterpriseCategory = ids["27"],                  // Qn 27
             EnterpriseCategoryOther = a.s("29"),             // Qn 29 remarks (category Others)
-            CategoryBusinessInstallationId = ids["30"] ?: 0, // Qn 30 (mstSMDTypeOfInstallation id)
+            CategoryBusinessInstallationId = ids["30"] ?: 0, // Qn 30 (master nahi hai: option position 1/2/3)
             YNGridconnection = a.s("31"),                    // Qn 31
             YNDieselGenerator = a.s("34"),                   // Qn 34
             DGYesAverageDailyHours = a.s("35"),              // Qn 35
@@ -233,20 +242,22 @@ object LeadMapper {
             MonthlyBusinessRevenue = a.f("47"),              // Qn 47
             NoofPaidEmployees = a.i("53"),                   // Qn 53
             NoofWomenEmployees = a.i("54"),                  // Qn 54
-            NoofEmployeesRegular = null,                     // not asked in Lead form
+            NoofEmployeesRegular = a.i("53"),                // Qn 53
             EnterprisePhotoPath = photoFileName,             // Qn 106
 
-            // ── bookkeeping (same defaults as the old FormViewModel.buildBeneficiary) ──
+            // ── bookkeeping ──
             CreatedBy = Prefs.getString("userId"),
             CreatedOn = now,
             CaptureDate = now,
             RegisterDate = today,
+            Version = version,
+            TypeOfApplication = "SMD",
             ISMobile = "1",
             IsActive = true,
             IsSamePrimayMobileNo = false,
             isExported = 0,
             isExportedImage = 0,
-            ReferralId = 0,
+            ReferralId = a.i(REFERRAL_KEY) ?: 0,
             SolarInstallationId = 0,
             SpaceAvailableId = 0,
             NatureofSpaceId = 0,
@@ -258,7 +269,7 @@ object LeadMapper {
             SynDate = "",
             Temp_RegCode = "",
 
-            // ── NEW: Section A ──
+            // ── Section A ──
             UnitsProcessedPerHour = a.s("45"),               // Qn 45 (number or "Not Applicable")
             WasteGenerationKg = a.s("46"),                   // Qn 46
             SlowSalesMonthsCount = a.i("49"),                // Qn 49
@@ -266,7 +277,7 @@ object LeadMapper {
             SlowMonthSales = a.d("51"),                      // Qn 51
             BestMonthSales = a.d("52"),                      // Qn 52
 
-            // ── NEW: Section B ──
+            // ── Section B ──
             PanAadhaarLinked = a.idStr("57", ids),
             EverTakenBusinessLoan = a.s("58"),
             ActiveLoansCount = a.i("60"),
@@ -288,7 +299,7 @@ object LeadMapper {
             WillingInterestRate = willingRate,
             PreferredLoanSource = a.idStr("85", ids),
 
-            // ── NEW: Section C ──
+            // ── Section C ──
             HeardBusinessLoansSchemes = a.idsCsv("86"),
             HeardFinancialProducts = a.idsCsv("87"),
             AwareOfCibilScore = a.s("88"),
@@ -310,8 +321,9 @@ object LeadMapper {
             WhoDecidesIncomeSpend = a.idStr("104", ids),
             VisitedBankOnOwn = a.s("105"),
 
-            // ── NEW: questions not in the sample JSON (stored locally) ──
-            IsAspirationalDistrict = a.s("4"),
+            // ── Lead questions ──
+            IsAspirationalDistrict =
+                if (ids["4"] != null) "Yes" else "No",   // mstSMDAspirationalDistrict
             Community = a.idStr("16", ids),
             CasteCategory = a.s("17"),
             ElectricityUnitsLastMonth = a.d("32"),

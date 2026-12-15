@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.login.ImageUploadModel
@@ -24,6 +25,40 @@ import java.io.File
 private const val TAG = "LeadRepo"
 private const val AUTH_TOKEN =
     "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
+
+/** Column wala naam (TblBeneficiary ka @SerializedName) -> Kotlin property ka naam */
+private val OLD_KEYS = mapOf(
+    "DGAverageExpenseMonth" to "DGAverageExpense",
+    "IfYesMachineEquipment" to "IfYesTypeofMotor",
+    "HighestEducationId" to "EducationalAttainmentId",
+    "CurrentWasteGenerationKg" to "WasteGenerationKg",
+    "SlowestMonthsId" to "SlowestMonths",
+    "PanAadhaarLinkedYesNotId" to "PanAadhaarLinked",
+    "NoOfActiveLoansCount" to "ActiveLoansCount",
+    "LoanSourceId" to "LoanSource",
+    "LoanMainPurposeId" to "LoanPurpose",
+    "ReasonsNotExpandId" to "ReasonsNotExpand",
+    "CreditExpanedIfSupport" to "ConsiderExpansionIfSupport",
+    "TypeOfExpansionPlannedId" to "ExpansionType",
+    "ExpansionDescriptionId" to "ExpansionDescription",
+    "CommunityId" to "Community",
+    "CasteCategoryId" to "CasteCategory",
+    "EenterpriselastMonthUnit" to "ElectricityUnitsLastMonth",
+    "ElectricityBilllastMonth" to "ElectricityBillLastMonth",
+    "IFYesMotorAplHPNumber" to "MotorCapacityHp",
+    "IFYesMotorAplWeeknotworking" to "MachineDowntimeHoursPerWeek",
+    "AvgMonthlyExpenditure" to "MonthlyExpenditure",
+    "IsBankAccount" to "HasBankAccount",
+    "IdentityPanAadhaarLinkedId" to "IdentityDocuments",
+    "CurrentlyBusinessOutstandingLoan" to "HasOutstandingLoan",
+    "OutstandingLoanAmount" to "LoanOutstandingBalance",
+    "LoanTenureInMonth" to "LoanTenureMonths",
+    "EMIInstalmentAmountInMonth" to "LoanEmiAmount",
+    "EMIFrequencyId" to "LoanEmiFrequency",
+    "LoanInterestRateInYear" to "LoanInterestRate",
+    "EmiMissedId" to "EmiMissed",
+    "ReasonForRejectionId" to "LoanRejectionReasons"
+)
 
 interface LeadRepository {
     suspend fun saveDraft(answers: Answers): Any
@@ -95,6 +130,7 @@ class RoomLeadRepository(
         Log.d(TAG, "fallback rebuilt answers=${rebuilt.size}")
         rebuilt.takeIf { it.size > 2 }
     }
+
     // ---------- final submit ----------
     override suspend fun saveFinal(
         answers: Answers, ids: Map<String, Int>, smdJson: String?
@@ -111,7 +147,7 @@ class RoomLeadRepository(
             Log.d(TAG, "SAVE uuid=$uuid answers=${toSave.size} file=${finalFile(uuid).absolutePath} len=${finalFile(uuid).length()}")
 
             // 2) Phir Room row
-            val b = LeadMapper.toBeneficiary(answers, ids, photo)
+            val b = LeadMapper.toBeneficiary(answers, ids, photo, versionName())
             repository.saveBeneficery(b)
             Log.d(TAG, "SAVE room row uuid=${b.uuid}")
 
@@ -139,11 +175,46 @@ class RoomLeadRepository(
     }
 
     // ---------- upload ----------
+    private fun addExtraKeys(row: JsonObject, b: TblBeneficiary) {
+        // Dono naam bhejo: server jo bhi padhta ho
+        OLD_KEYS.forEach { (column, old) -> row.get(column)?.let { row.add(old, it) } }
+
+        // Caste ka master nahi hai: text ko Id field me mat bhejo
+        if (b.CasteCategory?.toIntOrNull() == null) row.remove("CasteCategoryId")
+
+        val aspirationalId = savedAspirationalId(b)
+        row.addProperty("IsAspirationalDistrict", if (aspirationalId != null) "Yes" else "No")
+        aspirationalId?.let { row.addProperty("AspirationalDistrictId", it) }
+        b.Location?.let { row.addProperty("SiteAddress", it) }
+        b.NoofPaidEmployees?.let { row.addProperty("NoofEmployeesRegular", it) }
+    }
+
+    /** Final submit ke time master se nikli id (lead_smd_<uuid>.json). File na mile to hardcoded fallback. */
+    private fun savedAspirationalId(b: TblBeneficiary): Int? {
+        val saved = runCatching {
+            JSONObject(File(app.filesDir, SmdLeadMapper.fileName(b.uuid.orEmpty().trim())).readText())
+        }.getOrNull() ?: return LeadMasters.aspirationalId(b.districtName)
+        return if (saved.isNull("AspirationalDistrictId")) null else saved.optInt("AspirationalDistrictId")
+    }
+
+    private fun uploadJson(b: TblBeneficiary): String {
+        val root = Gson().toJsonTree(UploadResponse(tbl_Beneficiary = arrayListOf(b))).asJsonObject
+        root.entrySet()
+            .filter { it.value.isJsonArray }
+            .flatMap { it.value.asJsonArray }
+            .filter { it.isJsonObject && it.asJsonObject.has("uuid") }
+            .forEach { addExtraKeys(it.asJsonObject, b) }
+        return root.toString()
+    }
+
     override suspend fun sync(b: TblBeneficiary): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             if (!NetworkUtils.isNetworkAvailable(app)) error("No internet connection.")
 
-            val json = Gson().toJson(UploadResponse(tbl_Beneficiary = arrayListOf(b)))
+            val json = uploadJson(b)
+            // Sirf testing ke liye (personal data hai, release se pehle hata dein)
+            json.chunked(3000).forEach { Log.d("LeadUpload", it) }
+
             val response = RetrofitClient.instance.uploadBeneficiaryDataNew(
                 AUTH_TOKEN, Prefs.getString("username"), Prefs.getString("password"), versionName(), json
             ).execute()

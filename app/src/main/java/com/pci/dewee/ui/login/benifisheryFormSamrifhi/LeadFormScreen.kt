@@ -24,35 +24,35 @@ import com.pci.dewee.ui.data.repositry.Repository
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-/**
- * Entry point – call it exactly like FormScreen:
- *
- * LeadFormScreen(
- *     repository = repository,
- *     onBack = { finish() },
- *     onFinished = { finish() },
- *     smdDao = <your AppDao>,          // REQUIRED for dynamic masters (mstSMD*). null -> hardcoded options
- *     editUuid = intent.getStringExtra("EditUuid")   // null = new lead, value = edit that lead
- * )
- */
 @Composable
 fun LeadFormScreen(
     repository: Repository,
     onBack: () -> Unit,
     onFinished: () -> Unit,
-    smdDao: AppDao? = null,                                         // login masters DAO
-    leadRepository: LeadRepository? = null,                         // default = RoomLeadRepository (draft file + Room + sync)
-    editUuid: String? = null,                                       // edit mode: saved lead ka uuid
+    smdDao: AppDao? = null,
+    leadRepository: LeadRepository? = null,
+    editUuid: String? = null,
+    sessionKey: String = "",                 // har open par fresh ViewModel
+    onSaved: (String) -> Unit = {},
+    presetUuid: String? = null,              // consent ka uuid
+    presetAnswers: Answers? = null,          // null = Activity ke intent se (referral)
 ) {
     val app = LocalContext.current.applicationContext as Application
     val leadRepo = leadRepository ?: remember { RoomLeadRepository(app, repository) }
+    val preset = presetAnswers ?: rememberIntentPreset()
     val vm: LeadFormViewModel = viewModel(
-        key = "lead_form_${editUuid ?: "new"}",
-        factory = LeadFormViewModel.Factory(repository, leadRepo, smdDao, editUuid)
+        key = "lead_form_${editUuid ?: presetUuid ?: "new"}_$sessionKey",
+        factory = LeadFormViewModel.Factory(repository, leadRepo, smdDao, editUuid, presetUuid, preset)
     )
 
-
-    LeadFormContent(vm = vm, onBack = onBack, onFinished = onFinished)
+    LeadFormContent(
+        vm = vm,
+        onBack = onBack,
+        onFinished = {
+            onSaved(vm.participantId)
+            onFinished()
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,14 +60,14 @@ fun LeadFormScreen(
 fun LeadFormContent(
     vm: LeadFormViewModel,
     onBack: () -> Unit,
-    onFinished: () -> Unit,                      // called after the record is saved on device
+    onFinished: () -> Unit,
 ) {
     val answers by vm.answers.collectAsState()
     val errors by vm.errors.collectAsState()
     val submitState by vm.submitState.collectAsState()
     val loading by vm.isLoading.collectAsState()
     val locationState by vm.locationState.collectAsState()
-    val tick by vm.lookupTick.collectAsState()   // re-read dropdown options when blocks/GPs/masters finish loading
+    val tick by vm.lookupTick.collectAsState()
     val editLoadFailed by vm.editLoadFailed.collectAsState()
 
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -81,14 +81,11 @@ fun LeadFormContent(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    // System back / toolbar arrow: previous section first, leave screen from Section A.
-    // New lead: draft is saved locally. Edit mode: saved record is untouched until Final Submit.
     val goBack: () -> Unit = {
         if (step > 0) { step--; scope.launch { listState.scrollToItem(0) } } else onBack()
     }
     BackHandler(enabled = !submitting) { goBack() }
 
-    // ---- GPS: lat/long + address (Qn 8) + pincode (Qn 9) ----
     val ctx = LocalContext.current
     val locationHelper = remember { LocationHelper(ctx.applicationContext) }
 
@@ -110,7 +107,6 @@ fun LeadFormContent(
         else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
-    // fetch automatically when the form opens (after draft/record is restored), unless it already has a location
     LaunchedEffect(loading) {
         if (!loading && !vm.isEdit && vm.answers.value[LAT_KEY] == null) requestLocation()
     }
@@ -119,7 +115,7 @@ fun LeadFormContent(
         val bad = vm.errors.value.keys
         val idx = vm.sections[step].questions.filter { it.visibleIf(vm.answers.value) }
             .indexOfFirst { it.id in bad }
-        val headerItems = if (step == 0) 2 else 1      // header (+ location card on Section A)
+        val headerItems = if (step == 0) 2 else 1
         if (idx >= 0) listState.animateScrollToItem(idx + headerItems)
     }
 
@@ -169,14 +165,12 @@ fun LeadFormContent(
                         Text("Section ${'A' + step}", style = MaterialTheme.typography.labelLarge)
 
                         if (!isLast) {
-                            // Section A and B: validate and move on. NO sync.
                             Button(onClick = {
                                 if (vm.validateSection(step)) {
                                     step++; scope.launch { listState.scrollToItem(0) }
                                 } else scrollToFirstError()
                             }) { Text("Next") }
                         } else {
-                            // Section C: the only place with Final Submit (local save only).
                             Button(
                                 enabled = !submitting,
                                 onClick = {
@@ -193,8 +187,7 @@ fun LeadFormContent(
                 }
             }
         }
-    )
-    { padding ->
+    ) { padding ->
         if (loading) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -222,7 +215,6 @@ fun LeadFormContent(
         }
     }
 
-    // Edit me saved data nahi mila: form khali dikhta, isliye user ko batao
     if (editLoadFailed) {
         AlertDialog(
             onDismissRequest = { },
@@ -244,7 +236,7 @@ fun LeadFormContent(
 
     (submitState as? SubmitState.Success)?.let { done ->
         AlertDialog(
-            onDismissRequest = { /* must press OK */ },
+            onDismissRequest = { },
             title = { Text("Saved on this device") },
             text = { Text(done.message) },
             confirmButton = { TextButton(onClick = onFinished) { Text("OK") } }
@@ -260,7 +252,6 @@ fun LeadFormContent(
         )
     }
 }
-
 
 @Composable
 private fun LocationCard(state: LocationState, onRefresh: () -> Unit) {

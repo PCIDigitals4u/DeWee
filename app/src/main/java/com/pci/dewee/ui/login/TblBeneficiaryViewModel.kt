@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.content.ContentValues
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -14,12 +15,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
+import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.ConsentRepository
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.login.benifisheryFormSamrifhi.SmdLeadMapper
+import com.pci.dewee.ui.login.benifisheryFormSamrifhi.TYPE_SMD
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.maskMobileNumber
 import com.pixplicity.easyprefs.library.Prefs
@@ -27,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -292,7 +298,9 @@ class TblBeneficiaryViewModel(
     private suspend fun uploadConsentFirst(b: TblBeneficiary): Int? {
         val uuid = b.uuid ?: return null
 
-        val consent = withContext(Dispatchers.IO) { consentRepository.getALL() }
+        val consent = withContext(Dispatchers.IO) {
+            if (isSmd()) smdConsentFor(uuid) else consentRepository.getALL()
+        }
         if (consent == null) {
             // Purane records (jinka consent liya hi nahi gaya) bina consent upload karne hon
             // to yahan toast hatakar "return 0" kar dein.
@@ -312,6 +320,16 @@ class TblBeneficiaryViewModel(
         return formId
     }
 
+    /** Sirf ISI lead ka consent: uuid same ho, ya SamridhiScreen ne "smd_lead_<consent uuid>" me joda ho. */
+    private suspend fun smdConsentFor(leadUuid: String) =
+        AppDatabase(app).consentDao()
+            .observeByType(Prefs.getString("userId"), TYPE_SMD)
+            .first()
+            .firstOrNull {
+                it.uuid.equals(leadUuid.trim(), ignoreCase = true) ||
+                        Prefs.getString("smd_lead_${it.uuid}", "").equals(leadUuid.trim(), ignoreCase = true)
+            }
+
     fun uploadData(b: TblBeneficiary) {
         if (b.isExported == 1) {
             toast("Data already uploaded!")
@@ -321,7 +339,7 @@ class TblBeneficiaryViewModel(
             toast("You don't have internet connection")
             return
         }
-        // SMD lead: alag API (SMDLeadPostJsonData), consent step nahi
+        // SMD lead: alag API (SMDLeadPostJsonData). Wahan bhi pehle consent, phir lead data
         if (isSmd()) {
             uploadSmdLead(b)
             return
@@ -382,20 +400,78 @@ class TblBeneficiaryViewModel(
      * SMD lead upload: Final Submit par bani lead_smd_<uuid>.json + image (base64) ek hi JSON me
      * APIServiceToken/SMDLeadPostJsonData par jaati hai. Success par data aur image dono exported=1.
      */
+    /* fun uploadSmdLead(b: TblBeneficiary) {
+         if (_progress.value != null) return                 // double tap guard
+         val uuid = b.uuid ?: return
+         viewModelScope.launch {
+             _progress.value = "Uploading data, please wait..."
+             try {
+                 val file = File(app.filesDir, SmdLeadMapper.fileName(uuid))
+                 if (!file.exists()) {
+                     toast("Lead data not found. Open Edit and submit the lead again.")
+                     return@launch
+                 }
+                 val obj = JsonParser.parseString(file.readText()).asJsonObject
+
+                 // image: nahi mili to file manager se select karwao (wahi popup)
+                 val img = withContext(Dispatchers.IO) { PersistentImageStore.getFile(app, photoName(b)) }
+                 if (img == null) {
+                     _events.send(BeneficiaryEvent.ImageMissing(b))
+                     return@launch
+                 }
+                 val b64 = withContext(Dispatchers.IO) { ImageUtils.fileToBase64(img.absolutePath) }
+                 if (b64.isEmpty()) {
+                     toast("Failed to encode image!")
+                     return@launch
+                 }
+
+                 obj.addProperty(
+                     "EnterprisePhotobase64",
+                     if (b64.startsWith("data:")) b64 else "data:image/jpeg;base64,$b64"
+                 )
+                 obj.addProperty("Version", versionName())
+                 obj.addProperty("CreatedBy", Prefs.getString("username", ""))
+
+                 val body = obj.toString().toRequestBody("application/json".toMediaType())
+                 val response = withContext(Dispatchers.IO) {
+                     RetrofitClient.instance.postSmdLead(AUTH_TOKEN, body).execute()
+                 }
+                 val text = withContext(Dispatchers.IO) {
+                     response.body()?.string() ?: response.errorBody()?.string().orEmpty()
+                 }
+                 Log.d("SMD_UPLOAD", "http=${response.code()} body=$text")
+
+                 // TODO: server ke asli response ke hisaab se success condition badlo
+                 if (response.isSuccessful && text.contains("success", ignoreCase = true)) {
+                     withContext(Dispatchers.IO) {
+                         repository.updateIsExported(uuid, 1)
+                         repository.updateIsExportedImage(uuid, 1)        // image isi JSON me gayi
+                     }
+                     toast("Data uploaded successfully!")
+                     _events.send(BeneficiaryEvent.Reload)
+                 } else {
+                     toast(if (text.isNotBlank()) text.take(150) else "Upload failed (HTTP ${response.code()})")
+                 }
+             } catch (e: Throwable) {                         // OutOfMemoryError bhi pakdega
+                 Log.e("SMD_UPLOAD", "failed", e)
+                 toast("Error: ${e.message}")
+             } finally {
+                 _progress.value = null
+             }
+         }
+     }*/
     fun uploadSmdLead(b: TblBeneficiary) {
         if (_progress.value != null) return                 // double tap guard
-        val uuid = b.uuid ?: return
+        val uuid = b.uuid?.trim() ?: return
+        _progress.value = "Please wait..."
         viewModelScope.launch {
-            _progress.value = "Uploading data, please wait..."
             try {
+                // ── 1) Pehle local check, abhi server par kuch nahi jaata ──
                 val file = File(app.filesDir, SmdLeadMapper.fileName(uuid))
                 if (!file.exists()) {
                     toast("Lead data not found. Open Edit and submit the lead again.")
                     return@launch
                 }
-                val obj = JsonParser.parseString(file.readText()).asJsonObject
-
-                // image: nahi mili to file manager se select karwao (wahi popup)
                 val img = withContext(Dispatchers.IO) { PersistentImageStore.getFile(app, photoName(b)) }
                 if (img == null) {
                     _events.send(BeneficiaryEvent.ImageMissing(b))
@@ -407,12 +483,26 @@ class TblBeneficiaryViewModel(
                     return@launch
                 }
 
+                // ── 2) Consent ──
+                // null = consent nahi gaya (toast andar hi dikh chuka) -> lead data NAHI jaayega
+                val consentFormId = uploadConsentFirst(b) ?: return@launch
+
+                // ── 3) Lead data ──
+                _progress.value = "Uploading data, please wait..."
+                val obj = withContext(Dispatchers.IO) {
+                    JsonParser.parseString(file.readText()).asJsonObject
+                }
                 obj.addProperty(
                     "EnterprisePhotobase64",
                     if (b64.startsWith("data:")) b64 else "data:image/jpeg;base64,$b64"
                 )
+                // ...Id wali keys + ReferralId, ConsentId, Remarks, TypeOfApplication
+                SmdLeadMapper.addServerKeys(obj)
+                obj.addProperty("ConsentFormId_fk", consentFormId)
                 obj.addProperty("Version", versionName())
-                obj.addProperty("CreatedBy", Prefs.getString("username", ""))
+                obj.addProperty("CreatedBy", Prefs.getString("userId", ""))
+
+                logFullJson(obj)                             // sirf debug build me
 
                 val body = obj.toString().toRequestBody("application/json".toMediaType())
                 val response = withContext(Dispatchers.IO) {
@@ -441,6 +531,21 @@ class TblBeneficiaryViewModel(
                 _progress.value = null
             }
         }
+    }
+
+    /**
+     * Server ko jaane wala poora JSON Logcat me (tag: SMD_JSON), null fields ke saath.
+     * Photo ki jagah sirf uski length. Personal data hai, isliye release build me nahi chalta.
+     */
+    private fun logFullJson(obj: JsonObject) {
+        val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable) return
+        val copy = obj.deepCopy()
+        val photoLength = copy.get("EnterprisePhotobase64")?.asString?.length ?: 0
+        copy.addProperty("EnterprisePhotobase64", "<photo, $photoLength characters>")
+        val text = GsonBuilder().setPrettyPrinting().serializeNulls().create().toJson(copy)
+        text.lines().chunked(40).forEach { Log.d("SMD_JSON", it.joinToString("\n")) }   // Logcat ki limit
+        Log.d("SMD_JSON", "null fields = ${obj.entrySet().filter { it.value.isJsonNull }.map { it.key }}")
     }
 
     /**

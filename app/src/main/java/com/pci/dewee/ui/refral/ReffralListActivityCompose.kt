@@ -100,6 +100,7 @@ import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.login.FormComposeActivity
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.maskMobileNumber
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -110,6 +111,9 @@ import java.util.Locale
 
 private const val AUTH_TOKEN =
     "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
+
+/** BADLO: jis Activity me SamridhiFlow(...) khulta hai, uska naam yahan likhein. */
+private val SMD_LEAD_ACTIVITY: Class<*> = FormComposeActivity::class.java
 
 /* ───────────────────────── Referral View (API) state ───────────────────────── */
 
@@ -376,6 +380,23 @@ class ReffralListActivityCompose : AppCompatActivity() {
     private fun openImageForm(item: AddRefferalSaveModel) {
         if (item.isExported == 0) {
             toast("Please upload data first")
+            return
+        }
+        // SMD login: purana form nahi, SMD consent + lead form
+        if (Prefs.getString("TypeOfApplication", "").equals("SMD", ignoreCase = true)) {
+            startActivity(
+                Intent(this, SMD_LEAD_ACTIVITY)
+                    .putExtra("referralData", item)
+                    .putLeadPreset(
+                        referralId = item.ReferralId,
+                        ownerName = item.NameofOwner,
+                        mobile = item.PrimaryMobileNo,
+                        district = districtNames[item.DistrictId],
+                        block = blockNames[item.BlockId],
+                        enterpriseType = enterpriseNames[item.TypeofEnterprise],
+                        address = item.Address,
+                    )
+            )
             return
         }
         startActivity(

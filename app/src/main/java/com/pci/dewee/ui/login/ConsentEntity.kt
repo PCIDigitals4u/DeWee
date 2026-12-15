@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "tbl_consent")
 data class ConsentEntity(
@@ -14,7 +15,7 @@ data class ConsentEntity(
     val leadName: String,
     val address: String,
     val isConsentStatus: Int,
-    val recordingPath: String,      // base64 abhi nahi, sirf file path (video badi hoti hai)
+    val recordingPath: String,
     val locationAuto: String,
     val latitude: String,
     val longitude: String,
@@ -24,7 +25,8 @@ data class ConsentEntity(
     val isSynced: Int = 0,          // 0 = pending, 1 = uploaded
     val consentFormId: Int = 0,
     val consentCode: String? = null,
-    val isLinked: Int = 0           // NEW: 1 = kisi beneficiary se map ho chuka hai
+    val isLinked: Int = 0,          // 1 = form se map ho chuka
+    val typeOfApplication: String? = ""
 )
 
 @Dao
@@ -35,27 +37,32 @@ interface ConsentDao {
     @Query("SELECT * FROM tbl_consent WHERE isSynced = 0")
     suspend fun getPending(): List<ConsentEntity>
 
-    // Purana (naam galat hai, ye latest row deta hai). Repository me use ho raha ho to rehne do.
     @Query("SELECT * FROM tbl_consent ORDER BY rowid DESC LIMIT 1")
     suspend fun getByUuid(): ConsentEntity?
 
-    // NEW: uuid se consent
     @Query("SELECT * FROM tbl_consent WHERE uuid = :uuid LIMIT 1")
     suspend fun getById(uuid: String): ConsentEntity?
 
-    // NEW: sabse naya consent
     @Query("SELECT * FROM tbl_consent ORDER BY createdOn DESC LIMIT 1")
     suspend fun getLatest(): ConsentEntity?
 
-    // NEW: list screen ke liye, jo consents abhi kisi beneficiary se map nahi hue
+    // Purani list: Samridhi (SMD) records isme nahi aayenge
     @Query(
         """SELECT * FROM tbl_consent
            WHERE userId = :userId AND isConsentStatus = 1 AND isLinked = 0
+           AND IFNULL(typeOfApplication, '') != 'SMD'
            ORDER BY createdOn DESC"""
     )
     suspend fun getAvailable(userId: String): List<ConsentEntity>
 
-    // NEW: beneficiary save hone par consent ko linked mark karo
+    // Samridhi list: linked aur pending dono
+    @Query(
+        """SELECT * FROM tbl_consent
+           WHERE userId = :userId AND isConsentStatus = 1 AND typeOfApplication = :type
+           ORDER BY createdOn DESC"""
+    )
+    fun observeByType(userId: String, type: String): Flow<List<ConsentEntity>>
+
     @Query("UPDATE tbl_consent SET isLinked = 1 WHERE uuid = :uuid")
     suspend fun markLinked(uuid: String)
 

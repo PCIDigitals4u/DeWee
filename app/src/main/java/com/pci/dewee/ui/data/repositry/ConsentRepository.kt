@@ -41,7 +41,8 @@ class ConsentRepository(private val dao: ConsentDao) {
         latitude: String,
         longitude: String,
         version: String,
-        createdBy: String
+        createdBy: String,
+        typeOfApplication: String
     ) = withContext(Dispatchers.IO) {
         dao.insert(
             ConsentEntity(
@@ -58,6 +59,7 @@ class ConsentRepository(private val dao: ConsentDao) {
                 createdBy = createdBy,
                 createdOn = System.currentTimeMillis(),
                 isSynced = 0,
+                typeOfApplication =typeOfApplication
             )
         )
     }

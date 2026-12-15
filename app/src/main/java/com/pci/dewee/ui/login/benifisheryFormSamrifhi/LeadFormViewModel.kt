@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pci.dewee.ui.data.db.AppDao
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.refral.GPS_ADDRESS_KEY
+import com.pci.dewee.ui.refral.REFERRAL_ADDRESS_KEY
+import com.pci.dewee.ui.refral.REFERRAL_KEY
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +35,8 @@ class LeadFormViewModel(
     private val lookup: LookupData,
     private val repo: LeadRepository,
     private val editUuid: String? = null,
+    private val presetUuid: String? = null,      // consent ka uuid
+    private val presetAnswers: Answers = emptyMap(),   // referral se aaya data (sirf naye lead me)
 ) : ViewModel() {
 
     val isEdit: Boolean get() = editUuid != null
@@ -39,7 +44,9 @@ class LeadFormViewModel(
     val sections: List<Section> = LeadQuestions.build(lookup)
     private val allQuestions = sections.flatMap { it.questions }
 
-    private val _answers = MutableStateFlow<Answers>(mapOf("1" to (editUuid ?: UUID.randomUUID().toString())))
+    private val _answers = MutableStateFlow<Answers>(
+        mapOf("1" to (editUuid ?: presetUuid?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()))
+    )
     val answers: StateFlow<Answers> = _answers.asStateFlow()
 
     private val _errors = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -68,7 +75,17 @@ class LeadFormViewModel(
             lookup.preloadMasters(LeadMasters.BY_QID)
             debugCheckMasters()
 
-            val draft: Answers? = if (editUuid != null) repo.loadFinal(editUuid) else repo.loadDraft()
+            val loaded: Answers? = if (editUuid != null) {
+                repo.loadFinal(editUuid)
+            } else {
+                // Draft tabhi lo jab wo isi consent ka ho
+                repo.loadDraft()?.takeIf { presetUuid.isNullOrBlank() || it["1"] == presetUuid }
+            }
+            val draft = when {
+                editUuid != null || presetAnswers.isEmpty() -> loaded
+                loaded == null -> presetAnswers
+                else -> loaded + presetAnswers.filterKeys { it == REFERRAL_KEY }
+            }?.let { LeadMasters.withNewCasteLabel(it) }
             if (editUuid != null) {
                 Log.d("LeadEdit", "editUuid=$editUuid, loaded answers=${draft?.size}")
                 if (draft.isNullOrEmpty()) _editLoadFailed.value = true
@@ -104,7 +121,8 @@ class LeadFormViewModel(
     }
 
     private fun participantIdFrom(draft: Answers?): String =
-        editUuid ?: draft?.get("1") ?: _answers.value["1"].orEmpty()
+        editUuid ?: presetUuid?.takeIf { it.isNotBlank() }
+        ?: draft?.get("1") ?: _answers.value["1"].orEmpty()
 
     fun optionsFor(q: Question, a: Answers): List<String> = q.optionsProvider?.invoke(a) ?: q.options
 
@@ -143,7 +161,10 @@ class LeadFormViewModel(
 
     fun onLocationResult(r: LocationResult) {
         val address = r.address ?: String.format(Locale.US, "%.6f, %.6f", r.lat, r.lng)
-        var a = _answers.value + (LAT_KEY to r.lat.toString()) + (LNG_KEY to r.lng.toString()) + ("8" to address)
+        // Referral ka address ho to Qn 8 me wahi rahe, GPS address sirf "Location" me jaaye
+        val shown = _answers.value[REFERRAL_ADDRESS_KEY] ?: address
+        var a = _answers.value + (LAT_KEY to r.lat.toString()) + (LNG_KEY to r.lng.toString()) +
+                ("8" to shown) + (GPS_ADDRESS_KEY to address)
         a = if (r.pincode != null) a + ("9" to r.pincode) + (gpsKey("9") to "1") else a - gpsKey("9")
         _answers.value = normalize(a)
         _errors.update { it - "8" - "9" }
@@ -172,8 +193,12 @@ class LeadFormViewModel(
     fun finalSubmit() {
         if (_submitState.value is SubmitState.Submitting) return
         _submitState.value = SubmitState.Submitting
-        val payload = _answers.value
-        val ids = lookup.idsFor(payload)
+        // Pehle hardcoded fallback, phir API master upar se: dono me ho to API master ki id jeetegi
+        val fallback = LeadMasters.withMultiIds(_answers.value)
+        val payload = fallback + lookup.multiIdsFor(fallback)
+            .map { (qid, list) -> multiIdsKey(qid) to list.joinToString(",") }
+        val ids = installationId(payload) + LeadMasters.singleIds(payload) + lookup.idsFor(payload)
+        logMissingIds(payload, ids)
         val smdJson = SmdLeadMapper.build(
             a = payload,
             ids = ids,
@@ -191,6 +216,22 @@ class LeadFormViewModel(
                 if (isEdit) "Record updated on this device. You can upload it later from the list."
                 else "Record saved on this device. You can upload it later from the list."
             )
+        }
+    }
+
+    /** Qn 30 ka master nahi hai: option ki position (1, 2, 3) hi id hai. */
+    private fun installationId(a: Answers): Map<String, Int> {
+        val q = allQuestions.firstOrNull { it.id == "30" } ?: return emptyMap()
+        val pos = optionsFor(q, a).indexOf(a["30"])
+        return if (pos >= 0) mapOf("30" to pos + 1) else emptyMap()
+    }
+
+    /** Jis master question ka jawab hai par id nahi mili, uska label server par chala jayega -> log me dikhao. */
+    private fun logMissingIds(a: Answers, ids: Map<String, Int>) {
+        LeadMasters.BY_QID.forEach { (qid, key) ->
+            if (a[qid].isNullOrBlank()) return@forEach
+            val found = if (qid in LeadMasters.MULTI_QIDS) !a[multiIdsKey(qid)].isNullOrBlank() else qid in ids
+            if (!found) Log.w("MasterCheck", "Q$qid [$key] id NAHI mili, label='${a[qid]}'")
         }
     }
 
@@ -282,9 +323,11 @@ class LeadFormViewModel(
         private val leadRepository: LeadRepository,
         private val smdDao: AppDao?,
         private val editUuid: String? = null,
+        private val presetUuid: String? = null,
+        private val presetAnswers: Answers = emptyMap(),
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            LeadFormViewModel(RepositoryLookupData(repository, smdDao), leadRepository, editUuid) as T
+            LeadFormViewModel(RepositoryLookupData(repository, smdDao), leadRepository, editUuid, presetUuid, presetAnswers) as T
     }
 }

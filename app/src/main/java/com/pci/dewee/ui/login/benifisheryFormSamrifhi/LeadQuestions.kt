@@ -17,10 +17,6 @@ object LeadQuestions {
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
     )
-    private val SHEET_EDUCATION = listOf(
-        "No formal education", "Primary (1–5)", "Upper primary (6–8)", "Secondary (9–10)",
-        "Higher secondary (11–12)", "Graduate & above", "Vocational-diploma"
-    )
     private val LOAN_SOURCES = listOf(
         "Public sector bank", "Gramin bank", "Cooperative bank", "Private bank",
         "SHG or CLF", "MFI -NBFC"
@@ -28,6 +24,10 @@ object LeadQuestions {
 
     private fun yn(id: String, text: String, required: Boolean = true, visibleIf: (Answers) -> Boolean = { true }) =
         Question(id, text, QType.YES_NO, YES_NO, required = required, visibleIf = visibleIf)
+
+    /** Master ke label me case/space ka farak ho to bhi flow chale. */
+    private fun Answers.isAny(id: String, vararg labels: String): Boolean =
+        labels.any { it.equals(this[id]?.trim(), ignoreCase = true) }
 
     fun build(lookup: LookupData): List<Section> =
         listOf(sectionA(lookup), sectionB(), sectionC()).map { s ->
@@ -82,9 +82,11 @@ object LeadQuestions {
             Question("14", "Name of guardian / parent", QType.TEXT),
             Question(
                 "15", "Highest education level completed", QType.DROPDOWN,
-                options = SHEET_EDUCATION,
-                // loaded from DB (getEducationList) when available, else sheet options
-                optionsProvider = { lookup.educationLevels().ifEmpty { SHEET_EDUCATION } }
+                // Options API master mstSMDEducation se (bindMaster). Niche wahi list hai, sirf master khali hone par.
+                options = listOf(
+                    "No formal education", "Primary (1-5)", "Upper primary (6-8)", "Secondary (9-10)",
+                    "Higher secondary (11-12)", "Graduate & above", "Vocational-diploma"
+                )
             ),
             Question(
                 "16",
@@ -96,7 +98,7 @@ object LeadQuestions {
                 "17",
                 "Caste category",
                 QType.SINGLE,
-                listOf("SC", "ST", "OBC", "General", "Prefer not to say")
+                listOf("General", "Other Backward Classes", "Scheduled Castes", "Scheduled Tribes")
             ),
             yn("18", "Is the owner a person with disability?"),
 
@@ -236,9 +238,11 @@ object LeadQuestions {
     private fun sectionB(): Section {
         val hasLoan: (Answers) -> Boolean = { it.isYes("59") }
         val wantsExpansion: (Answers) -> Boolean = {
-            it["72"] == "Yes" || it["74"] in listOf("Yes", "Maybe")
+            it.isAny("72", "Yes") || it.isAny("74", "Yes", "Maybe")
         }
-        val loanSelected: (Answers) -> Boolean = { wantsExpansion(it) && "Loan" in it.multi("78") }
+        val loanSelected: (Answers) -> Boolean = {
+            wantsExpansion(it) && it.multi("78").any { x -> x.trim().equals("Loan", ignoreCase = true) }
+        }
         val sourcePlus = LOAN_SOURCES
 
         return Section(
@@ -249,13 +253,19 @@ object LeadQuestions {
                     "56",
                     "Which of these identity documents do you have?",
                     QType.MULTI,
-                    listOf("Aadhaar", "PAN", "Voter ID", "Ration card", "None"),
+                    listOf("PAN Card", "Aadhaar Card", "Bank Account", "Voter ID", "Ration card", "None"),
                     exclusive = setOf("None")
                 ),
                 Question(
                     "57", "Do you know if your PAN and Aadhaar are linked?", QType.SINGLE,
-                    listOf("Yes, linked", "No, not linked", "Don't know"),
-                    visibleIf = { val d = it.multi("56"); "Aadhaar" in d && "PAN" in d }),
+                    listOf("Yes, linked", "No, not linked", "Do not know"),
+                    // Master labels "Aadhaar Card" / "PAN Card" hain, form ke "Aadhaar" / "PAN":
+                    // dono me chalne ke liye startsWith
+                    visibleIf = {
+                        val d = it.multi("56")
+                        d.any { x -> x.startsWith("Aadhaar", ignoreCase = true) } &&
+                                d.any { x -> x.startsWith("PAN", ignoreCase = true) }
+                    }),
                 yn(
                     "58",
                     "Have you ever taken a business loan from a bank, MFI or NBFC (including loans already closed)?"
@@ -281,7 +291,8 @@ object LeadQuestions {
                 Question(
                     "62", "Main purpose of this loan", QType.SINGLE,
                     listOf(
-                        "DRE or Solar/Business expansion",
+                        "DRE or solar",
+                        "Business expansion",
                         "Agriculture",
                         "House",
                         "Education",
@@ -376,13 +387,13 @@ object LeadQuestions {
                         "No Udyam or other registration",
                         "Other (please specify)"
                     ),
-                    visibleIf = { it["72"] == "No" || it["72"] == "Not sure" }),
+                    visibleIf = { it.isAny("72", "No", "Not sure") }),
                 Question(
                     "74",
                     "If credit support and guidance you need were available, would you consider expanding?",
                     QType.SINGLE,
                     listOf("Yes", "No", "Maybe"),
-                    visibleIf = { it["72"] == "No" || it["72"] == "Not sure" }),
+                    visibleIf = { it.isAny("72", "No", "Not sure") }),
 
                 Question(
                     "75", "What type of expansion is planned?", QType.SINGLE,
