@@ -513,16 +513,22 @@ class TblBeneficiaryViewModel(
                 }
                 Log.d("SMD_UPLOAD", "http=${response.code()} body=$text")
 
-                // TODO: server ke asli response ke hisaab se success condition badlo
-                if (response.isSuccessful && text.contains("success", ignoreCase = true)) {
+                // Pehle sirf text.contains("success") check hota tha. Error response
+                // {"success":false,"message":"..."} me bhi "success" shabd hota hai,
+                // isliye error par bhi "uploaded" dikhta tha aur record exported mark ho jaata tha.
+                val result = parseSmdUploadResult(text)
+                if (response.isSuccessful && result.success) {
                     withContext(Dispatchers.IO) {
                         repository.updateIsExported(uuid, 1)
                         repository.updateIsExportedImage(uuid, 1)        // image isi JSON me gayi
                     }
-                    toast("Data uploaded successfully!")
+                    toast(result.message?.takeIf { it.isNotBlank() } ?: "Data uploaded successfully!")
                     _events.send(BeneficiaryEvent.Reload)
                 } else {
-                    toast(if (text.isNotBlank()) text.take(150) else "Upload failed (HTTP ${response.code()})")
+                    toast(
+                        result.message?.takeIf { it.isNotBlank() }?.take(150)
+                            ?: "Upload failed (HTTP ${response.code()})"
+                    )
                 }
             } catch (e: Throwable) {                         // OutOfMemoryError bhi pakdega
                 Log.e("SMD_UPLOAD", "failed", e)
@@ -531,6 +537,87 @@ class TblBeneficiaryViewModel(
                 _progress.value = null
             }
         }
+    }
+
+    private data class SmdUploadResult(val success: Boolean, val message: String?)
+
+    /**
+     * SMD upload ka response padhta hai. Success tabhi maana jaata hai jab server saaf bole:
+     *  - {"success": true} / {"Success": true} / {"status": true}  (true, 1, "true", "1", "success")
+     *  - ya retValue == "Success" (seedha, ya "message" ke andar wali JSON string ke Table[0] me,
+     *    jaise beneficiary upload API deti hai)
+     *  - ya poora response sirf "Success" ho
+     * Baaki sab (error, khaali, samajh na aaye) = FAIL, taaki record galti se exported mark na ho.
+     */
+    private fun parseSmdUploadResult(text: String): SmdUploadResult {
+        val raw = text.trim()
+        if (raw.isEmpty()) return SmdUploadResult(false, null)
+
+        // Plain text response, jaise "Success" ya "\"Success\""
+        val plain = raw.trim('"').trim()
+        if (plain.equals("success", ignoreCase = true)) return SmdUploadResult(true, null)
+
+        val root = try {
+            JsonParser.parseString(raw)
+        } catch (e: Exception) {
+            return SmdUploadResult(false, raw)                  // JSON nahi hai -> error text dikhao
+        }
+        val obj = when {
+            root.isJsonObject -> root.asJsonObject
+            root.isJsonArray && root.asJsonArray.size() > 0 && root.asJsonArray[0].isJsonObject ->
+                root.asJsonArray[0].asJsonObject
+            else -> return SmdUploadResult(false, raw)
+        }
+
+        fun JsonObject.str(vararg keys: String): String? = keys.firstNotNullOfOrNull { k ->
+            entrySet().firstOrNull { it.key.equals(k, ignoreCase = true) }?.value
+                ?.takeIf { it.isJsonPrimitive }?.asString
+        }
+
+        fun truthy(v: String?): Boolean? = when (v?.trim()?.lowercase()) {
+            "true", "1", "success", "ok" -> true
+            "false", "0", "fail", "failed", "failure", "error" -> false
+            else -> null
+        }
+
+        // retValue: top level, ya "message" ke andar JSON string (Table / table [0].retValue)
+        fun retValueOf(o: JsonObject): String? {
+            o.str("retValue", "RetValue")?.let { return it }
+            val table = o.entrySet().firstOrNull { it.key.equals("table", ignoreCase = true) }?.value
+            if (table != null && table.isJsonArray && table.asJsonArray.size() > 0 &&
+                table.asJsonArray[0].isJsonObject
+            ) return table.asJsonArray[0].asJsonObject.str("retValue", "RetValue")
+            return null
+        }
+
+        val message = obj.str("message", "Message", "msg", "error", "Error")
+        val nestedRet = message?.let {
+            try {
+                val inner = JsonParser.parseString(it)
+                if (inner.isJsonObject) retValueOf(inner.asJsonObject) else null
+            } catch (e: Exception) {
+                null
+            }
+        }
+        val retValue = retValueOf(obj) ?: nestedRet
+        val flag = truthy(obj.str("success", "Success", "status", "Status", "IsSuccess"))
+
+        // SMD API body me "StatusCode": 200 bhi bhejti hai; 2xx ke alawa kuch ho to fail
+        val statusCode = obj.str("StatusCode")?.trim()?.toIntOrNull()
+
+        val ok = when {
+            flag == false -> false                              // server ne saaf fail bola
+            statusCode != null && statusCode !in 200..299 -> false
+            retValue != null -> retValue.trim().equals("success", ignoreCase = true)
+            flag == true -> true
+            else -> false                                       // kuch pata nahi -> fail
+        }
+        val shownMessage = if (ok) {
+            message.takeIf { nestedRet == null }                // JSON string ho to default success msg
+        } else {
+            retValue ?: message ?: raw                          // asli error reason
+        }
+        return SmdUploadResult(ok, shownMessage)
     }
 
     /**

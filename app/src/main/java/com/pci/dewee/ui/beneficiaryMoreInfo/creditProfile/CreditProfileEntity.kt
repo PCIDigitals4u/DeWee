@@ -88,5 +88,6 @@ data class CreditProfileEntity(
     val estimatedMonthlyIncome: String? = "",
     val loanSanctionAmount: String? = "",
     val loanSanctionDate: String? = "",
-    val rateOfInterest: String? = ""
+    val rateOfInterest: String? = "",
+    val TotalCapitalRequirement: String? = ""
 )

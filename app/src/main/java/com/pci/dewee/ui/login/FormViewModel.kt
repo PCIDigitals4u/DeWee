@@ -1034,7 +1034,17 @@ class FormViewModel(
     }
 
     fun onTotalBusinessYearsChanged(v: String) = _state.update { it.copy(totalBusinessYears = v, totalBusinessYearsError = null) }
-    fun onBusinessDaysChanged(v: String) = _state.update { it.copy(businessDays = v, businessDaysError = null) }
+    /** Pichhle 7 din: 7 se zyada likhte hi turant warning dikhti hai (field ke neeche + toast). */
+    fun onBusinessDaysChanged(v: String) {
+        val days = v.trim().toIntOrNull()
+        val error = if (days != null && days > MAX_OPERATING_DAYS)
+            "दिन 7 से ज़्यादा नहीं हो सकते (0–7 दर्ज करें) / Days cannot exceed 7"
+        else null
+        _state.update { it.copy(businessDays = v, businessDaysError = error) }
+        if (error != null) {
+            viewModelScope.launch { _events.emit(FormEvent.Toast("पिछले 7 दिनों में अधिकतम 7 दिन ही हो सकते हैं / Maximum 7 days allowed")) }
+        }
+    }
 
     /** Max 15 ghante. 15 se zyada likhte hi turant error dikhta hai. */
     fun onBusinessHoursChanged(v: String) {
@@ -1266,7 +1276,7 @@ class FormViewModel(
 
         val days = s.businessDays.trim().toIntOrNull()
             ?: return fail({ it.copy(businessDaysError = "कृपया सही संख्या दर्ज करें") }, "businessDays")
-        if (days !in 0..7) return fail({ it.copy(businessDaysError = "मान्य मान 0 से 7 के बीच दर्ज करें") }, "businessDays")
+        if (days !in 0..MAX_OPERATING_DAYS) return fail({ it.copy(businessDaysError = "मान्य मान 0 से 7 के बीच दर्ज करें") }, "businessDays")
 
         val hoursText = s.businessHours.trim()
         if (hoursText.isEmpty()) return fail({ it.copy(businessHoursError = "कृपया घंटे दर्ज करें") }, "businessHours")
@@ -1571,6 +1581,7 @@ class FormViewModel(
 
     private companion object {
         const val MAX_OPERATING_HOURS = 15.0
+        const val MAX_OPERATING_DAYS = 7
         const val MAX_BACKDATE_DAYS = 30
     }
 }

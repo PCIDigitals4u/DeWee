@@ -112,6 +112,7 @@ private val CapacityRegex =
     Regex("^\\d{0,2}(\\.\\d{0,2})?$")   // setupCapacityInstalledWatcher wala filter
 private val DecimalRegex = Regex("^\\d*\\.?\\d*$")              // numberDecimal
 private val DigitsRegex = Regex("^\\d*$")                       // number
+private const val MAX_SOLAR_WARRANTY_YEARS = 40                  // Solar Warranty: saal me
 
 private val ScreenBg = Color(0xFFF5F5F5)
 
@@ -137,16 +138,18 @@ private class FormState {
     var inverterName by mutableStateOf("")
     var inverterWarranty by mutableStateOf("")
 
-    /** "Have you installed battery?" null = abhi chuna nahi, true = Yes, false = No */
-    var batteryInstalled by mutableStateOf<Boolean?>(null)
+    // "Have you installed battery?" sawal hata diya gaya. Battery sirf Off Grid (2) / Hybrid (3) me hoti hai.
     var batteryName by mutableStateOf("")
     var batteryWarranty by mutableStateOf("")
 
-    /** Entity/server ke liye IsBattery: 1 = Yes, 0 = No, null = chuna nahi */
-    fun isBatteryValue(): Int? = when (batteryInstalled) {
-        true -> 1
-        false -> 0
-        null -> null
+    /** Battery Warranty sirf Off Grid / Hybrid me poochi jaati hai (mandatory). */
+    fun needsBattery(): Boolean = installationTypeId == 2 || installationTypeId == 3
+
+    /** Entity/server ke liye IsBattery: installation type se. 1 = Off Grid/Hybrid, 0 = On Grid/VFD, null = type chuna nahi */
+    fun isBatteryValue(): Int? = when {
+        installationTypeId == null -> null
+        needsBattery() -> 1
+        else -> 0
     }
 
     var solarName by mutableStateOf("")
@@ -195,12 +198,6 @@ private class FormState {
         inverterWarranty = data.inverterWarranty.orEmpty()
         batteryName = data.batteryName.orEmpty()
         batteryWarranty = data.batteryWarranty.orEmpty()
-        // Saved IsBattery (1/0). Purane records (null) me battery ke naam/warranty se andaza
-        batteryInstalled = when (data.IsBattery) {
-            1 -> true
-            0 -> false
-            else -> !data.batteryName.isNullOrBlank() || !data.batteryWarranty.isNullOrBlank()
-        }
         solarName = data.solarName.orEmpty()
         solarWarranty = data.solarWarranty.orEmpty()
         vfbName = data.vfbMotorName.orEmpty()
@@ -601,6 +598,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 ) {
                     f.installationTypeId = it
                     f.errors.remove("installationType")
+                    if (!f.needsBattery()) {
+                        // On Grid / VFD: battery nahi hoti -> battery ka data saaf
+                        f.batteryName = ""
+                        f.batteryWarranty = ""
+                        f.errors.remove("batteryName")
+                        f.errors.remove("batteryWarranty")
+                    }
                 }
 
                 // D / E (GHG, SHG women count): XML me visibility=gone, isliye UI me nahi
@@ -645,31 +649,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     )
                 }
 
-                // Naya sawal: "Have you installed battery?"
-                YesNoQuestion(
-                    question = "Have you installed battery? *",
-                    key = "batteryInstalled",
-                    value = f.batteryInstalled,
-                    enabled = mode.editable
-                ) { yes ->
-                    f.batteryInstalled = yes
-                    f.errors.remove("batteryInstalled")
-                    if (!yes) {
-                        // No chunne par battery ka data saaf
-                        f.batteryName = ""
-                        f.batteryWarranty = ""
-                        f.errors.remove("batteryName")
-                        f.errors.remove("batteryWarranty")
-                    }
-                }
-
-                // Battery Name + Warranty: sirf "Yes" par dikhte hain aur mandatory hain
-                if (f.batteryInstalled == true) {
-                    Field(
-                        "Battery Name *", "batteryName", f.batteryName,
-                        { f.batteryName = it },
-                        mode.editable, allow = LettersSpace
-                    )
+                // Sirf Battery Warranty: Off Grid / Hybrid installation me dikhti hai aur mandatory hai.
+                // ("Have you installed battery?" sawal aur Battery Name field hata diye gaye)
+                if (f.needsBattery()) {
                     Field(
                         "Battery Warranty (months) *",
                         "batteryWarranty",
@@ -689,13 +671,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     mode.editable, allow = LettersDigitsSpace
                 )
                 Field(
-                    "Solar Warranty (months) *",
+                    "Solar Warranty (years) *",
                     "solarWarranty",
                     f.solarWarranty,
                     { f.solarWarranty = it },
                     mode.editable,
                     keyboardType = KeyboardType.Number,
-                    maxLength = 3,
+                    maxLength = 2,                                      // years: max 2 digit
                     allow = { DigitsRegex.matches(it) }
                 )
 
@@ -1646,6 +1628,10 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     private fun isValidWarranty(text: String): Boolean =
         text.length in 1..3 && text.all { it.isDigit() } && text.toInt() >= 1
 
+    /** Solar Warranty: saal me, 1 se 40 years (2 digit). */
+    private fun isValidWarrantyYears(text: String): Boolean =
+        text.length in 1..2 && text.all { it.isDigit() } && text.toInt() in 1..MAX_SOLAR_WARRANTY_YEARS
+
     // ─────────────────────────────────────────────────────────
     // Date pickers
     // ─────────────────────────────────────────────────────────
@@ -1887,30 +1873,23 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             showError("vfbWarranty", "VFD Motor Warranty must be 1 to 3 digits (1 - 999 months)")
         }
 
-        // 🔹 Battery: pehle Yes/No, Yes par name + warranty mandatory (warranty 3 digit)
-        when (f.batteryInstalled) {
-            null -> showError("batteryInstalled", "Please select whether battery is installed")
-            true -> {
-                if (f.batteryName.isBlank()) {
-                    showError("batteryName", "Please enter Battery Name")
-                }
-                if (f.batteryWarranty.isBlank()) {
-                    showError("batteryWarranty", "Please enter Battery Warranty (months)")
-                } else if (!isValidWarranty(f.batteryWarranty)) {
-                    showError("batteryWarranty", "Battery Warranty must be 1 to 3 digits (1 - 999 months)")
-                }
+        // 🔹 Battery Warranty: sirf Off Grid / Hybrid me, mandatory (1 - 999 months)
+        if (f.needsBattery()) {
+            if (f.batteryWarranty.isBlank()) {
+                showError("batteryWarranty", "Please enter Battery Warranty (months)")
+            } else if (!isValidWarranty(f.batteryWarranty)) {
+                showError("batteryWarranty", "Battery Warranty must be 1 to 3 digits (1 - 999 months)")
             }
-            false -> Unit
         }
 
-        // 🔹 Solar PV Module Name + Warranty (mandatory, warranty 3 digit)
+        // 🔹 Solar PV Module Name + Warranty (mandatory, warranty saal me)
         if (f.solarName.isBlank()) {
             showError("solarName", "Please enter Solar PV Module Name")
         }
         if (f.solarWarranty.isBlank()) {
-            showError("solarWarranty", "Please enter Solar Warranty (months)")
-        } else if (!isValidWarranty(f.solarWarranty)) {
-            showError("solarWarranty", "Solar Warranty must be 1 to 3 digits (1 - 999 months)")
+            showError("solarWarranty", "Please enter Solar Warranty (years)")
+        } else if (!isValidWarrantyYears(f.solarWarranty)) {
+            showError("solarWarranty", "Solar Warranty must be in years (1 - $MAX_SOLAR_WARRANTY_YEARS)")
         }
 
         // 🔹 Maintenance Due

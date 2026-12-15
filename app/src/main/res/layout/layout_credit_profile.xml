@@ -381,13 +381,23 @@
                                 android:text="No" />
                         </RadioGroup>
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- H + H1: Identification checklist + Total Capital requirement.
+                     Har mode (Cash, Get a loan, Exchange, Other) me dikhta hai (code se visibility) -->
+                <LinearLayout
+                    android:id="@+id/identificationSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
                     <!-- H. Checklist -->
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="5dp"
-                        android:text="Do you have the following?" />
+                        android:text="Do you have the following (Identification)?" />
 
                     <CheckBox
                         android:id="@+id/checkboxPan"
@@ -411,6 +421,31 @@
 
                         android:text="Bank Account" />
 
+                    <!-- H1. Total Capital requirement of the DRE solution (numeric) -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/totalCapitalInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp"
+                        android:hint="Total Capital requirement of the DRE solution (₹)">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editTotalCapital"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789"
+                            android:inputType="number"
+                            android:maxLength="10" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <!-- Sirf "Get a loan" me dikhta hai: Loan Amount Required se EMI tak -->
+                <LinearLayout
+                    android:id="@+id/hidunhideLoanDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
                     <!-- I. Loan Amount Required -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:layout_width="match_parent"
@@ -422,6 +457,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="Loan Amount Required"
+                            android:digits="0123456789"
                             android:maxLength="10"
                             android:inputType="number" />
                     </com.google.android.material.textfield.TextInputLayout>

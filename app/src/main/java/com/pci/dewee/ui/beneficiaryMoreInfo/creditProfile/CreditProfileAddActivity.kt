@@ -9,8 +9,12 @@ import android.text.Editable
 import android.text.InputFilter
 import android.text.TextWatcher
 import android.util.Log
+import android.graphics.Rect
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.*
+import androidx.core.view.updateLayoutParams
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -107,6 +111,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
         const val OTHER_MODE = "Other"
         const val SHG_SOURCE = "SHG"
         const val DATE_FORMAT = "yyyy-MM-dd"
+        /** Upload JSON key — backend team se confirm karo */
+        const val KEY_TOTAL_CAPITAL = "TotalCapitalRequirement"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,10 +130,23 @@ class CreditProfileAddActivity : AppCompatActivity() {
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
             true
 
-        // Adjust top UI element to avoid overlap with status bar
-        ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { view, insets ->
-            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
-            view.setPadding(0, top, 0, 0)
+        // Keyboard fix: edge-to-edge (setDecorFitsSystemWindows=false) me adjustResize apne aap
+        // kaam nahi karta, isliye keyboard field ko dhak leta tha (Loan Amount, Rate, EMI).
+        // Ab ScrollView ka bottom = keyboard (ya nav bar) ki height, aur top = status bar.
+        // ScrollView chhota hote hi focused field apne aap upar scroll ho jaata hai.
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            binding.mainLayout.setPadding(0, bars.top, 0, 0)
+            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = maxOf(ime.bottom, bars.bottom)
+            }
+            if (insets.isVisible(WindowInsetsCompat.Type.ime())) {
+                // layout pass (naya margin) ke baad scroll karo
+                view.postDelayed({ scrollFocusedIntoView() }, 150)
+            }
             insets
         }
         val networkConnectionInterceptor = NetworkConnectionInterceptor(this)
@@ -195,10 +214,15 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
                     val label = parent.getItemAtPosition(position).toString()
 
-                    // Sirf Estimated Monthly Income mode badalne par bani rahegi
+                    // Common sawal (Estimated Monthly Income, Identification, Total Capital)
+                    // mode badalne par bane rehte hain; baaki sab reset hota hai
                     val keepIncome = previousLabel.isNotEmpty() &&
                             previousLabel != "--select--" && label != "--select--"
                     val savedIncome = binding.editEstimatedIncome.text.toString()
+                    val savedCapital = binding.editTotalCapital.text.toString()
+                    val savedPan = binding.checkboxPan.isChecked
+                    val savedAadhaar = binding.checkboxAadhaar.isChecked
+                    val savedBank = binding.checkboxBankAccount.isChecked
 
                     if (isupdate) {
                         if (previousPosition != -1 && previousPosition != position) {
@@ -214,6 +238,10 @@ class CreditProfileAddActivity : AppCompatActivity() {
                     previousLabel = label
                     if (keepIncome) {
                         binding.editEstimatedIncome.setText(savedIncome)
+                        binding.editTotalCapital.setText(savedCapital)
+                        binding.checkboxPan.isChecked = savedPan
+                        binding.checkboxAadhaar.isChecked = savedAadhaar
+                        binding.checkboxBankAccount.isChecked = savedBank
                     }
 
                     applyPurchaseModeVisibility(label)
@@ -432,8 +460,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
         }
         binding.editEmiAmount.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
-                val emiAmount = s.toString().toIntOrNull() ?: 0
-                val loanAmount = binding.editLoanAmount.text.toString().toIntOrNull() ?: 0
+                val emiAmount = s.toString().toLongOrNull() ?: 0L
+                val loanAmount = binding.editLoanAmount.text.toString().toLongOrNull() ?: 0L
 
                 if (emiAmount > loanAmount) {
                     showToast("EMI Amount can't be more than Loan Amount Required")
@@ -443,6 +471,22 @@ class CreditProfileAddActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
+
+        // Loan Amount Disbursed <= Sanction Amount aur <= Loan Amount Required.
+        // Teeno me se koi bhi badle to turant check karke Disbursed field par warning dikhao.
+        val disbursedWatcher = object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {
+                val error = disbursedLimitError()
+                binding.editLoanAmountDisbursed.error = error
+                if (error != null && binding.editLoanAmountDisbursed.hasFocus()) showToast(error)
+            }
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        }
+        binding.editLoanAmountDisbursed.addTextChangedListener(disbursedWatcher)
+        binding.editSanctionAmount.addTextChangedListener(disbursedWatcher)
+        binding.editLoanAmount.addTextChangedListener(disbursedWatcher)
         getVersion()
 
     }
@@ -450,6 +494,22 @@ class CreditProfileAddActivity : AppCompatActivity() {
     // ─────────────────────────────────────────────────────────────
     // Helpers
     // ─────────────────────────────────────────────────────────────
+
+    /** Keyboard khulne par focused field (+ uska hint/error) ScrollView me dikhne layak upar le aao. */
+    private fun scrollFocusedIntoView() {
+        val focused = currentFocus ?: return
+        val scroll = binding.root as? ScrollView ?: return
+        val rect = Rect()
+        focused.getDrawingRect(rect)
+        scroll.offsetDescendantRectToMyCoords(focused, rect)
+        val extra = (48 * resources.displayMetrics.density).toInt() // error text ke liye jagah
+        val visibleBottom = scroll.scrollY + scroll.height
+        if (rect.bottom + extra > visibleBottom) {
+            scroll.smoothScrollTo(0, rect.bottom + extra - scroll.height)
+        } else if (rect.top < scroll.scrollY) {
+            scroll.smoothScrollTo(0, maxOf(0, rect.top - extra))
+        }
+    }
 
     private fun purchaseModeLabel(): String =
         binding.spinnerPurchaseMode.selectedItem?.toString()?.trim().orEmpty()
@@ -535,14 +595,18 @@ class CreditProfileAddActivity : AppCompatActivity() {
     /**
      * Purchase mode ke hisaab se kya dikhega:
      *  - Get a loan : saare loan fields (+ Approved hone par sanction..EMI section)
-     *  - Other      : "specify" field + Estimated Monthly Income, baaki sab hide
-     *  - Cash / Exchange : sirf Estimated Monthly Income
+     *  - Other      : "specify" field + common sawal, baaki sab hide
+     *  - Cash / Exchange : sirf common sawal
+     *  Common sawal (har mode): Estimated Monthly Income, Identification checklist,
+     *  Total Capital requirement of the DRE solution
      */
     private fun applyPurchaseModeVisibility(label: String) {
         val hasMode = label.isNotEmpty() && label != "--select--"
 
-        // creditProfileSection me ab sirf Estimated Monthly Income hai
+        // creditProfileSection me Estimated Monthly Income hai
         binding.creditProfileSection.visibility = if (hasMode) View.VISIBLE else View.GONE
+        // Identification + Total Capital: har mode me
+        binding.identificationSection.visibility = if (hasMode) View.VISIBLE else View.GONE
 
         if (label == OTHER_MODE) {
             binding.otherPurchaseInputLayoutt.visibility = View.VISIBLE
@@ -636,8 +700,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
             return fieldError(binding.editEstimatedIncome, "Please enter estimated monthly income.")
         }
 
-        // Cash / Exchange / Other: yahin khatam
-        if (purchaseMode != LOAN_MODE) return true
+        // Cash / Exchange / Other: Identification (optional checklist) + Total Capital, yahin khatam
+        if (purchaseMode != LOAN_MODE) return validateTotalCapital()
 
         // B: Loan source
         val loanSource = binding.spinnerLoanSource.selectedItem?.toString()?.trim()
@@ -707,6 +771,9 @@ class CreditProfileAddActivity : AppCompatActivity() {
             showToast("Please select PAN Card, Aadhaar Card and Bank Account.")
             return false
         }
+
+        // H1: Total Capital requirement of the DRE solution
+        if (!validateTotalCapital()) return false
 
         // I: Loan Amount Required
         val loanAmountText = binding.editLoanAmount.text.toString().trim()
@@ -823,8 +890,9 @@ class CreditProfileAddActivity : AppCompatActivity() {
         if (emiText.isEmpty()) {
             return fieldError(binding.editEmiAmount, "Please enter EMI Amount.")
         }
-        val emiAmount = emiText.toIntOrNull() ?: 0
-        val loanAmount = loanAmountText.toIntOrNull() ?: 0
+        // Long: 10 digit amount Int me overflow ho jaata tha (toIntOrNull -> null -> 0)
+        val emiAmount = emiText.toLongOrNull() ?: 0L
+        val loanAmount = loanAmountText.toLongOrNull() ?: 0L
         if (emiAmount > loanAmount) {
             return fieldError(
                 binding.editEmiAmount,
@@ -859,7 +927,25 @@ class CreditProfileAddActivity : AppCompatActivity() {
             text.isEmpty() -> fieldError(edit, "Please enter Loan Amount Disbursed.")
             text.length < 4 -> fieldError(edit, "Loan Amount Disbursed must be at least 4 digits.")
             text.length > 10 -> fieldError(edit, "Loan Amount Disbursed cannot exceed 10 digits.")
-            else -> true
+            else -> disbursedLimitError()?.let { fieldError(edit, it) } ?: true
+        }
+    }
+
+    /**
+     * Disbursed amount Sanction Amount aur Loan Amount Required se zyada nahi ho sakta.
+     * Jo field khaali hai uska check skip hota hai (wo apni validation me pakda jaata hai).
+     */
+    private fun disbursedLimitError(): String? {
+        val disbursed = binding.editLoanAmountDisbursed.text.toString().trim().toDoubleOrNull()
+            ?: return null
+        val sanctioned = binding.editSanctionAmount.text.toString().trim().toDoubleOrNull()
+        val required = binding.editLoanAmount.text.toString().trim().toDoubleOrNull()
+        return when {
+            sanctioned != null && disbursed > sanctioned ->
+                "Loan Amount Disbursed cannot be more than Loan Sanction Amount."
+            required != null && disbursed > required ->
+                "Loan Amount Disbursed cannot be more than Loan Amount Required."
+            else -> null
         }
     }
 
@@ -870,10 +956,33 @@ class CreditProfileAddActivity : AppCompatActivity() {
     // Loan wale sawal (Get a loan). Approved section alag se radioLoanOutcome se control hota hai
     private fun showLoanRelatedQuestions() {
         binding.hidunhideTop.visibility = View.VISIBLE
+        binding.hidunhideLoanDetails.visibility = View.VISIBLE
     }
 
     private fun hideLoanRelatedQuestions() {
         binding.hidunhideTop.visibility = View.GONE
+        binding.hidunhideLoanDetails.visibility = View.GONE
+    }
+
+    /** Total Capital requirement of the DRE solution: har mode me mandatory, > 0 */
+    private fun validateTotalCapital(): Boolean {
+        val text = binding.editTotalCapital.text.toString().trim()
+        if (text.isEmpty()) {
+            return fieldError(binding.editTotalCapital, "Please enter Total Capital requirement of the DRE solution.")
+        }
+        val value = text.toLongOrNull()
+        if (value == null || value <= 0) {
+            return fieldError(binding.editTotalCapital, "Please enter a valid Total Capital requirement of the DRE solution.")
+        }
+        return true
+    }
+
+    private fun selectedDocuments(): String {
+        val docs = mutableListOf<String>()
+        if (binding.checkboxPan.isChecked) docs.add("PAN Card")
+        if (binding.checkboxAadhaar.isChecked) docs.add("Aadhaar Card")
+        if (binding.checkboxBankAccount.isChecked) docs.add("Bank Account")
+        return docs.joinToString(separator = ",")
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -904,7 +1013,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 shgActiveLoan = "",
                 shgLoanSource = "",
                 needSupport = "",
-                document = "",
+                document = selectedDocuments(),
+                TotalCapitalRequirement = binding.editTotalCapital.text.toString().trim(),
                 loanAmount = "",
                 initiationDate = "",
                 disbursementDate = "",
@@ -928,10 +1038,6 @@ class CreditProfileAddActivity : AppCompatActivity() {
         }
 
         // ── Get a loan ──
-        val docs = mutableListOf<String>()
-        if (binding.checkboxPan.isChecked) docs.add("PAN Card")
-        if (binding.checkboxAadhaar.isChecked) docs.add("Aadhaar Card")
-        if (binding.checkboxBankAccount.isChecked) docs.add("Bank Account")
 
         // 4 SHG sawal: loan source SHG na ho to khaali (skip)
         val shg = isShgLoanSource()
@@ -969,7 +1075,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
             shgActiveLoan = shgActiveLoanText,
             shgLoanSource = shgLoanSource,
             needSupport = if (!shg) "" else if (binding.radioNeedSupport.checkedRadioButtonId == R.id.needSupportYes) "Yes" else "No",
-            document = docs.joinToString(separator = ","),
+            document = selectedDocuments(),
+            TotalCapitalRequirement = binding.editTotalCapital.text.toString().trim(),
             loanAmount = binding.editLoanAmount.text.toString(),
             initiationDate = binding.editLoanInitiationDate.text.toString(),
             disbursementDate = if (isApproved) binding.editDisbursementDate.text.toString() else "",
@@ -1081,8 +1188,13 @@ class CreditProfileAddActivity : AppCompatActivity() {
         // Purane draft me hata hua option ("...or Get a loan") ho to spinner "--select--" par rahega
         setSpinnerSelection(binding.spinnerPurchaseMode, form.purchaseMode)
 
-        // Estimated Monthly Income har mode me populate hoti hai
+        // Common sawal har mode me populate hote hain: Income, Identification, Total Capital
         binding.editEstimatedIncome.setText(form.estimatedMonthlyIncome)
+        binding.editTotalCapital.setText(form.TotalCapitalRequirement.orEmpty())
+        val documentsList = form.document.split(",").map { it.trim() }
+        binding.checkboxPan.isChecked = documentsList.contains("PAN Card")
+        binding.checkboxAadhaar.isChecked = documentsList.contains("Aadhaar Card")
+        binding.checkboxBankAccount.isChecked = documentsList.contains("Bank Account")
 
         // Other: "specify" text
         if (form.purchaseMode == OTHER_MODE) {
@@ -1144,11 +1256,6 @@ class CreditProfileAddActivity : AppCompatActivity() {
                 "Rejected" -> binding.radioLoanOutcome.check(R.id.loanRejected)
                 else -> binding.radioLoanOutcome.clearCheck()
             }
-
-            val documentsList = form.document.split(",").map { it.trim() }
-            binding.checkboxPan.isChecked = documentsList.contains("PAN Card")
-            binding.checkboxAadhaar.isChecked = documentsList.contains("Aadhaar Card")
-            binding.checkboxBankAccount.isChecked = documentsList.contains("Bank Account")
         }
 
         if (form.isExported == 1) {
@@ -1263,13 +1370,19 @@ class CreditProfileAddActivity : AppCompatActivity() {
 
         json.put("SolarSolution", if (solarSolutionId > 0) solarSolutionId else JSONObject.NULL)
 
-        // Cash (1) / Exchange (4) / Other (5): loan fields null, sirf Estimated Monthly Income jaati hai
+        // Total Capital requirement of the DRE solution: har mode me jaata hai
+        // TODO(API): server ka exact key naam confirm karo
+        val totalCapital = form.TotalCapitalRequirement?.trim().orEmpty()
+
+        // Cash (1) / Exchange (4) / Other (5): loan fields null; Income, Identification, Total Capital jaate hain
         if (solarSolutionId == 1 || solarSolutionId == 4 || solarSolutionId == 5) {
             putAllLoanFieldsNull(json)
             if (solarSolutionId == 5) {
                 json.put("SolarSolutionOther", form.purchaseModeOther)
             }
             json.put("CreditP_EstimatedMonthlyIncome", form.estimatedMonthlyIncome)
+            json.put("IdentificationId", documentIdsCsv)
+            json.put(KEY_TOTAL_CAPITAL, if (totalCapital.isNotEmpty()) totalCapital else JSONObject.NULL)
             return json
         }
 
@@ -1287,6 +1400,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         json.put("shgLoanSource", if (shgLoanSourceId > 0) shgLoanSourceId else JSONObject.NULL)
         json.put("SHGFold", yesNoToId(form.needSupport))
         json.put("IdentificationId", documentIdsCsv)
+        json.put(KEY_TOTAL_CAPITAL, if (totalCapital.isNotEmpty()) totalCapital else JSONObject.NULL)
         json.put("LoanAmount", form.loanAmount)
         json.put("LoanProcessDate", form.initiationDate)
         // Credit profile
@@ -1327,7 +1441,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
             "ApplicationRejected", "ApplicationRejected_Other", "EMIDuration", "EMIDuration_Type",
             "EMIAmount", "IsApprovedRejected", "EMIMonthDuration", "CreditP_EstimatedMonthlyIncome",
             "LoanSanctionAmount", "LoanSanctionDate", "RateofInterest",
-            "DidYouTakeAnyLoanForSolarInstallation", "FromFhereDidYouTakeTheLoan"
+            "DidYouTakeAnyLoanForSolarInstallation", "FromFhereDidYouTakeTheLoan",
+            KEY_TOTAL_CAPITAL
         )
         keys.forEach { json.put(it, JSONObject.NULL) }
     }
@@ -1336,6 +1451,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
     private fun disableAllFieldsIfExported() {
         // Disable EditTexts
         binding.editEstimatedIncome.isEnabled = false
+        binding.editTotalCapital.isEnabled = false
         binding.editOtherPurchaseModee.isEnabled = false
         binding.editLoanSourceOther.isEnabled = false
         binding.editUnpaidAmount.isEnabled = false
@@ -1414,6 +1530,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         binding.editLoanAmount.setText("")
         binding.editLoanInitiationDate.setText("")
         binding.editEstimatedIncome.setText("")
+        binding.editTotalCapital.setText("")
         binding.editOtherRejectedReason.setText("")
         // Sanction date/amount, disbursement date, disbursed amount, EMI months, rate, EMI amount
         clearApprovedFields()

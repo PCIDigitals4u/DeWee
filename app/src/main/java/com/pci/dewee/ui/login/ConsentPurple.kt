@@ -246,7 +246,75 @@ fun ConsentGate(
     var isSavingRoom by rememberSaveable { mutableStateOf(false) }
     var roomSaveCompleted by rememberSaveable { mutableStateOf(false) }
 
-   /* fun saveConsentToRoom() {
+    /* fun saveConsentToRoom() {
+         if (isAudioRecording || !audioSaved || audioFilePath.isNullOrBlank()) {
+             localSaveIsError = true
+             localSaveMessage = "पहले रिकॉर्डिंग के दौरान सहमति चुनें, फिर Stop करके रिकॉर्डिंग सेव होने दें।"
+             return
+         }
+         if (answer != "हाँ" || state.nameOfOwnerConcent.isBlank() ||
+             manualAddress.isBlank() || autoAddress.isBlank()
+         ) {
+             localSaveIsError = true
+             localSaveMessage = "कृपया सहमति, लाभार्थी का नाम और पता भरें, और लोकेशन आने तक इंतज़ार करें।"
+             return
+         }
+
+         val audioPath = audioFilePath ?: return
+         isSavingRoom = true
+         localSaveMessage = null
+         coroutineScope.launch {
+             try {
+                 val location = consentRepository.getCurrentLocation(context)
+
+                 if (location == null) {
+                     localSaveIsError = true
+                     localSaveMessage = "GPS location प्राप्त नहीं हुई। कृपया Location दोबारा चालू करें।"
+                     return@launch
+                 }
+
+                 // Audio ki copy Downloads/ConsentAudio me save karo
+                 val downloadsName = withContext(Dispatchers.IO) {
+                     copyAudioToDownloads(context, File(audioPath))
+                 }
+
+                 consentRepository.saveConsent(
+                     uuid = UUID.randomUUID().toString(),
+                     userId = userId,                       // list query wali hi key
+                     leadName = state.nameOfOwnerConcent.trim(),
+                     address = manualAddress.trim(),        // form ke Site Address me yahi jayega
+                     isConsentStatus = consentStatusCode(answer),
+                     recordingPath = audioPath,
+                     locationAuto = state.locationText.ifBlank {
+                         locationStatus
+                     },
+                     latitude = location.latitude.toString(),
+                     longitude = location.longitude.toString(),
+                     version = version,
+                     createdBy = createdBy
+                 )
+
+                 roomSaveCompleted = true
+                 localSaveIsError = false
+                 localSaveMessage = if (downloadsName != null)
+                     "Consent सेव हो गया। ऑडियो Downloads/ConsentAudio/$downloadsName में सेव हुआ।"
+                 else
+                     "Consent सेव हो गया, पर ऑडियो Downloads में कॉपी नहीं हो पाया।"
+
+                 // Consent local me save ho gaya -> FormScreen ko batao, form khul jayega
+                 onConsentSaved()
+
+             } catch (e: Exception) {
+                 localSaveIsError = true
+                 localSaveMessage =
+                     "Room Database में सेव नहीं हुआ: ${e.localizedMessage ?: "Unknown error"}"
+
+             } finally {
+                 isSavingRoom = false
+             }
+         }
+     }*/
+    fun saveConsentToRoom() {
         if (isAudioRecording || !audioSaved || audioFilePath.isNullOrBlank()) {
             localSaveIsError = true
             localSaveMessage = "पहले रिकॉर्डिंग के दौरान सहमति चुनें, फिर Stop करके रिकॉर्डिंग सेव होने दें।"
@@ -256,7 +324,7 @@ fun ConsentGate(
             manualAddress.isBlank() || autoAddress.isBlank()
         ) {
             localSaveIsError = true
-            localSaveMessage = "कृपया सहमति, हितग्राही का नाम और पता भरें, और लोकेशन आने तक इंतज़ार करें।"
+            localSaveMessage = "कृपया सहमति, लाभार्थी का नाम और पता भरें, और लोकेशन आने तक इंतज़ार करें।"
             return
         }
 
@@ -266,32 +334,30 @@ fun ConsentGate(
         coroutineScope.launch {
             try {
                 val location = consentRepository.getCurrentLocation(context)
-
                 if (location == null) {
                     localSaveIsError = true
                     localSaveMessage = "GPS location प्राप्त नहीं हुई। कृपया Location दोबारा चालू करें।"
                     return@launch
                 }
 
-                // Audio ki copy Downloads/ConsentAudio me save karo
                 val downloadsName = withContext(Dispatchers.IO) {
                     copyAudioToDownloads(context, File(audioPath))
                 }
 
+                val newUuid = UUID.randomUUID().toString()
                 consentRepository.saveConsent(
-                    uuid = UUID.randomUUID().toString(),
-                    userId = userId,                       // list query wali hi key
+                    uuid = newUuid,
+                    userId = userId,
                     leadName = state.nameOfOwnerConcent.trim(),
-                    address = manualAddress.trim(),        // form ke Site Address me yahi jayega
+                    address = manualAddress.trim(),
                     isConsentStatus = consentStatusCode(answer),
                     recordingPath = audioPath,
-                    locationAuto = state.locationText.ifBlank {
-                        locationStatus
-                    },
+                    locationAuto = state.locationText.ifBlank { locationStatus },
                     latitude = location.latitude.toString(),
                     longitude = location.longitude.toString(),
                     version = version,
-                    createdBy = createdBy
+                    createdBy = createdBy,
+                    typeOfApplication = typeOfApplication
                 )
 
                 roomSaveCompleted = true
@@ -301,84 +367,18 @@ fun ConsentGate(
                 else
                     "Consent सेव हो गया, पर ऑडियो Downloads में कॉपी नहीं हो पाया।"
 
-                // Consent local me save ho gaya -> FormScreen ko batao, form khul jayega
                 onConsentSaved()
+                onConsentSavedWithId(newUuid)
 
             } catch (e: Exception) {
                 localSaveIsError = true
                 localSaveMessage =
                     "Room Database में सेव नहीं हुआ: ${e.localizedMessage ?: "Unknown error"}"
-
             } finally {
                 isSavingRoom = false
             }
         }
-    }*/
-   fun saveConsentToRoom() {
-       if (isAudioRecording || !audioSaved || audioFilePath.isNullOrBlank()) {
-           localSaveIsError = true
-           localSaveMessage = "पहले रिकॉर्डिंग के दौरान सहमति चुनें, फिर Stop करके रिकॉर्डिंग सेव होने दें।"
-           return
-       }
-       if (answer != "हाँ" || state.nameOfOwnerConcent.isBlank() ||
-           manualAddress.isBlank() || autoAddress.isBlank()
-       ) {
-           localSaveIsError = true
-           localSaveMessage = "कृपया सहमति, हितग्राही का नाम और पता भरें, और लोकेशन आने तक इंतज़ार करें।"
-           return
-       }
-
-       val audioPath = audioFilePath ?: return
-       isSavingRoom = true
-       localSaveMessage = null
-       coroutineScope.launch {
-           try {
-               val location = consentRepository.getCurrentLocation(context)
-               if (location == null) {
-                   localSaveIsError = true
-                   localSaveMessage = "GPS location प्राप्त नहीं हुई। कृपया Location दोबारा चालू करें।"
-                   return@launch
-               }
-
-               val downloadsName = withContext(Dispatchers.IO) {
-                   copyAudioToDownloads(context, File(audioPath))
-               }
-
-               val newUuid = UUID.randomUUID().toString()
-               consentRepository.saveConsent(
-                   uuid = newUuid,
-                   userId = userId,
-                   leadName = state.nameOfOwnerConcent.trim(),
-                   address = manualAddress.trim(),
-                   isConsentStatus = consentStatusCode(answer),
-                   recordingPath = audioPath,
-                   locationAuto = state.locationText.ifBlank { locationStatus },
-                   latitude = location.latitude.toString(),
-                   longitude = location.longitude.toString(),
-                   version = version,
-                   createdBy = createdBy,
-                   typeOfApplication = typeOfApplication
-               )
-
-               roomSaveCompleted = true
-               localSaveIsError = false
-               localSaveMessage = if (downloadsName != null)
-                   "Consent सेव हो गया। ऑडियो Downloads/ConsentAudio/$downloadsName में सेव हुआ।"
-               else
-                   "Consent सेव हो गया, पर ऑडियो Downloads में कॉपी नहीं हो पाया।"
-
-               onConsentSaved()
-               onConsentSavedWithId(newUuid)
-
-           } catch (e: Exception) {
-               localSaveIsError = true
-               localSaveMessage =
-                   "Room Database में सेव नहीं हुआ: ${e.localizedMessage ?: "Unknown error"}"
-           } finally {
-               isSavingRoom = false
-           }
-       }
-   }
+    }
 
     // Screen band hone / back dabane par recorder release karo.
     DisposableEffect(Unit) {
@@ -407,7 +407,7 @@ fun ConsentGate(
 
     val missingRequired = remember(state.nameOfOwnerConcent, manualAddress, autoAddress) {
         buildList {
-            if (state.nameOfOwnerConcent.isBlank()) add("हितग्राही का नाम")
+            if (state.nameOfOwnerConcent.isBlank()) add("लाभार्थी का नाम")
             if (manualAddress.isBlank()) add("पता")
             if (autoAddress.isBlank()) add("लोकेशन (इंतज़ार करें)")
         }
@@ -532,7 +532,7 @@ fun ConsentGate(
 
                 // ---- Beneficiary details ----
                 GateField(
-                    label = "हितग्राही का नाम (Beneficiary Name) *",
+                    label = "लाभार्थी का नाम (Beneficiary Name) *",
                     value = state.nameOfOwnerConcent,
                     modifier = Modifier.testTag("consent_name_field")
                 ) {
