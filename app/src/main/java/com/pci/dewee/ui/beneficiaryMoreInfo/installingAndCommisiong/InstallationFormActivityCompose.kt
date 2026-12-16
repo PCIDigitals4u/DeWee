@@ -114,6 +114,9 @@ private val DecimalRegex = Regex("^\\d*\\.?\\d*$")              // numberDecimal
 private val DigitsRegex = Regex("^\\d*$")                       // number
 private const val MAX_SOLAR_WARRANTY_YEARS = 40                  // Solar Warranty: saal me
 
+private const val API_TOKEN =
+    "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
+
 private val ScreenBg = Color(0xFFF5F5F5)
 
 // ─────────────────────────────────────────────────────────────
@@ -281,6 +284,17 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     private val f = FormState()
     private var formData by mutableStateOf<InstalltionEntity?>(null)
 
+    // Questions ke labels (API key -> text) aur login wali language
+    private var labels by mutableStateOf<Map<String, String>>(emptyMap())
+    private var language by mutableStateOf("")
+
+    /** API ka label; na mile to purana English text. */
+    private fun label(key: String, fallback: String): String =
+        labels[key]?.takeIf { it.isNotBlank() } ?: fallback
+
+    /** Mandatory question: label ke aage " *". */
+    private fun req(key: String, fallback: String): String = label(key, fallback) + " *"
+
     // purane fields
     var fileName: String = ""
     var fileNameOld: String = ""
@@ -389,6 +403,17 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             }
         }
 
+        // Labels: pehle local (offline bhi chale), phir API se naye
+        lifecycleScope.launch {
+            // Login wale user ki language
+            language = InstallationLabels.toApiLanguage(repository.getUser()?.Language)
+            labels = InstallationLabels.loadLocal(applicationContext, language)
+            if (NetworkUtils.isNetworkAvailable(this@InstallationFormActivityCompose)) {
+                InstallationLabels.fetch(applicationContext, API_TOKEN, language)
+                    ?.let { labels = it }
+            }
+        }
+
         setContent {
             MaterialTheme {
                 InstallationScreen()
@@ -425,7 +450,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
+                    .heightIn(min = 60.dp)
                     .background(colorResource(R.color.purple_700)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -437,7 +462,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     )
                 }
                 Text(
-                    text = " Installation & Commissioning",
+                    text = " " + label("InstallationCommission", "Installation & Commissioning"),
                     color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
@@ -463,6 +488,9 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
 
+                // Language: login wali language selected, hamesha disabled
+                LanguageDropdown()
+
                 // tvLocation (data upload hone ke baad GONE)
                 if (mode.editable) {
                     Text(
@@ -480,7 +508,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 // A. Date of Installation
                 //    Range: beneficiary registration date ya uske baad, aaj tak (future date nahi)
                 DateField(
-                    "Date of Installation",
+                    label("DateofInstallation", "Date of Installation"),
                     "installationDate",
                     f.installationDate,
                     mode.editable
@@ -511,7 +539,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 // Vendor Name (Visible after installation date filled)
                 if (f.showVendor) {
                     Field(
-                        "Name of Vendor",
+                        label("NameofVendor", "Name of Vendor"),
                         "vendorName",
                         f.vendorName,
                         { f.vendorName = it },
@@ -520,13 +548,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 }
 
                 Field(
-                    "Name of Local Installer", "localInstaller", f.localInstaller,
+                    label("NameofLocalProvider", "Name of Local Installer"), "localInstaller", f.localInstaller,
                     { f.localInstaller = it }, mode.editable, allow = LettersSpace
                 )
 
                 // B. Date of Commissioning (installation date ya uske baad, future nahi)
                 DateField(
-                    "Date of Commissioning",
+                    label("DateofCommissioning", "Date of Commissioning"),
                     "commissioningDate",
                     f.commissioningDate,
                     mode.editable
@@ -543,7 +571,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // C. Date of Training (commissioning date ya uske baad, future nahi)
                 DateField(
-                    "Date of Training (Entrepreneur)",
+                    label("DateofTraining", "Date of Training (Entrepreneur)"),
                     "trainingDate",
                     f.trainingDate,
                     mode.editable
@@ -558,7 +586,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 // Question 1
 // ======================================================
                 YesNoQuestion(
-                    question = "Is the installation supported under any scheme/subsidy? *",
+                    question = req("IsInstSptSchemeSubsidy", "Is the installation supported under any scheme/subsidy?"),
                     key = "schemeSupported",
                     value = f.schemeSupported,
                     enabled = mode.editable
@@ -578,7 +606,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 // ======================================================
                 if (f.schemeSupported == true) {
                     Field(
-                        label = "Specify Scheme/Subsidy *",
+                        label = req("IfYesSchemeSubsidy", "Specify Scheme/Subsidy"),
                         key = "schemeName",
                         value = f.schemeName,
                         set = {
@@ -611,7 +639,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // exported hone par bhi enabled (Update Data ke liye)
                 Field(
-                    "Monthly Amount Saved",
+                    label("MonthlyAmountSaved", "Monthly Amount Saved"),
                     "monthlySaved",
                     f.monthlySaved,
                     { f.monthlySaved = it },
@@ -622,7 +650,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
 
                 Field(
-                    "Solar PV capacity installed (kW)*", "capacity", f.capacity,
+                    req("SolarPowerVInstalledkw", "Solar PV capacity installed (kW)"), "capacity", f.capacity,
                     { f.capacity = it }, mode.editable,
                     keyboardType = KeyboardType.Decimal, allow = { CapacityRegex.matches(it) }
                 )
@@ -635,13 +663,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
 
                 Field(
-                    "Inverter Name", "inverterName", f.inverterName,
+                    label("InverterName", "Inverter Name"), "inverterName", f.inverterName,
                     { f.inverterName = it; f.showInverterW = it.isNotBlank() },
                     mode.editable, allow = LettersSpace
                 )
                 if (f.showInverterW) {
                     Field(
-                        "Inverter Warranty (months)", "inverterWarranty", f.inverterWarranty,
+                        label("InverterWarranty", "Inverter Warranty (months)"), "inverterWarranty", f.inverterWarranty,
                         { f.inverterWarranty = it }, mode.editable,
                         keyboardType = KeyboardType.Number,
                         maxLength = 3,                                  // warranty: max 3 digit
@@ -653,7 +681,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 // ("Have you installed battery?" sawal aur Battery Name field hata diye gaye)
                 if (f.needsBattery()) {
                     Field(
-                        "Battery Warranty (months) *",
+                        req("BatteryWarranty", "Battery Warranty (months)"),
                         "batteryWarranty",
                         f.batteryWarranty,
                         { f.batteryWarranty = it },
@@ -666,12 +694,12 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // Solar PV Module Name + Warranty: dono mandatory, hamesha dikhte hain
                 Field(
-                    "Solar PV Module Name *", "solarName", f.solarName,
+                    req("SolarNames", "Solar PV Module Name"), "solarName", f.solarName,
                     { f.solarName = it },
                     mode.editable, allow = LettersDigitsSpace
                 )
                 Field(
-                    "Solar Warranty (years) *",
+                    req("SolarWarranty", "Solar Warranty (years)"),
                     "solarWarranty",
                     f.solarWarranty,
                     { f.solarWarranty = it },
@@ -682,13 +710,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                 )
 
                 Field(
-                    "VFD Motor Name", "vfbName", f.vfbName,
+                    label("VfbMotorName", "VFD Motor Name"), "vfbName", f.vfbName,
                     { f.vfbName = it; f.showVfbW = it.isNotBlank() },
                     mode.editable, allow = LettersSpace
                 )
                 if (f.showVfbW) {
                     Field(
-                        "VFD Motor Warranty (months)",
+                        label("VfbWarranty", "VFD Motor Warranty (months)"),
                         "vfbWarranty",
                         f.vfbWarranty,
                         { f.vfbWarranty = it },
@@ -701,13 +729,13 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // G. Annual Maintenance Due (installation date se auto, hamesha disabled)
                 Field(
-                    "Annual Maintenance Due", "maintenanceDue", f.maintenanceDue,
+                    label("AnnualMaintenanceDue", "Annual Maintenance Due"), "maintenanceDue", f.maintenanceDue,
                     { f.maintenanceDue = it }, enabled = false
                 )
 
                 // H. Customer Service Contact
                 Field(
-                    "Customer Service Contact", "customerContact", f.customerContact,
+                    label("ServiceContact", "Customer Service Contact"), "customerContact", f.customerContact,
                     { f.customerContact = it }, mode.editable,
                     keyboardType = KeyboardType.Phone, maxLength = 11
                 )
@@ -729,7 +757,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Solar Panel Image",
+                            text = label("EnterpriseImagePath", "Solar Panel Image"),
                             color = Color.Black,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -785,7 +813,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 // ── No. of Additional Women Entrepreneurs (XML: number, maxLength 2) ──
                 Field(
-                    "No. of Additional Women Entrepreneurs engaged with the Enterprise",
+                    label("NoofWomenEntrepreneurs", "No. of Additional Women Entrepreneurs engaged with the Enterprise"),
                     "womenEntCount",
                     f.womenEntCount,
                     { f.womenEntCount = it },
@@ -803,7 +831,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                         OutlinedTextField(
                             value = name,
                             onValueChange = { f.womenNames[index] = it },
-                            label = { Text("Enter Name ${index + 1}") },
+                            label = { Text("${label("NameofWomenEntrepreneurs", "Enter Name")} ${index + 1}") },
                             enabled = mode.editable,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -828,6 +856,21 @@ class InstallationFormActivityCompose : AppCompatActivity() {
     }
 
     // ── field helpers ───────────────────────────────────────
+    /** Dropdown jaisa field; language sirf login se aati hai, isliye disabled (menu khulta hi nahi). */
+    @Composable
+    private fun LanguageDropdown() {
+        OutlinedTextField(
+            value = language,
+            onValueChange = {},
+            readOnly = true,
+            enabled = false,
+            label = { Text(label("Language", "Language")) },
+            trailingIcon = { Text("▼", fontSize = 12.sp) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
     @Composable
     private fun RowScope.ActionButton(text: String, onClick: () -> Unit) {
         Button(
@@ -853,7 +896,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         ) {
 
             Text(
-                text = "What type of installation is this? *",
+                text = req("TypeOfInstallationId", "What type of installation is this?"),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -915,14 +958,14 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     enabled = enabled,
                     onClick = { onSelect(true) }
                 )
-                Text("Yes")
+                Text(label("Yes", "Yes"))
                 Spacer(Modifier.width(16.dp))
                 RadioButton(
                     selected = value == false,
                     enabled = enabled,
                     onClick = { onSelect(false) }
                 )
-                Text("No")
+                Text(label("No", "No"))
             }
             f.errors[key]?.let {
                 Text(
@@ -954,7 +997,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
                     f.errors.remove(key)
                 }
             },
-            label = { Text(label, maxLines = 2) },
+            label = { Text(label) },
             enabled = enabled,
             isError = f.errors[key] != null,
             supportingText = { f.errors[key]?.let { Text(it) } },
@@ -1228,7 +1271,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
 
                 val imageResponse = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.JsonPostInstallationImage(
-                        "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg==",
+                        API_TOKEN,
                         ImageUploadModelInstall(
 
                             getVersionReturn(),
@@ -1494,7 +1537,7 @@ class InstallationFormActivityCompose : AppCompatActivity() {
         val d = formData
         if (d != null && d.isExported == 1) {
             AlertDialog.Builder(this)
-                .setTitle("Solar Panel Image")
+                .setTitle(label("EnterpriseImagePath", "Solar Panel Image"))
                 .setItems(arrayOf("Camera", "Gallery")) { _, which ->
                     if (which == 0) takePicture1(0) else pickFromGallery()
                 }

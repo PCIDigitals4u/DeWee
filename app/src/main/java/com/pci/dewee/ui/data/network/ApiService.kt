@@ -101,4 +101,9 @@ interface ApiService {
         @Header("Authorization") token: String,   // getEnterpriseLeadView mein jo header hai wahi
         @Query("uuid") uuid: String
     ): Call<ResponseBody>
+    @POST("APIServiceToken/extensionformjson")
+    fun getInstallationLabels(
+        @Header("Authorization") token: String,
+        @Query("Langauge") language: String
+    ): Call<ResponseBody>
 }
