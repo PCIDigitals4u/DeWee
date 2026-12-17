@@ -209,8 +209,13 @@ fun LeadFormContent(
                 }
             }
             items(visible, key = { it.id }) { q ->
-                val options = remember(tick, answers) { vm.optionsFor(q, answers) }
-                QuestionItem(q, answers, options, errors[q.id], vm::onAnswer)
+                if (q.id == DOB_QID) {
+                    // Date of birth: picker 18 saal pehle ki date par khulta hai
+                    DobField(answers[q.id], errors[q.id]) { date -> vm.onAnswer(q.id, date) }
+                } else {
+                    val options = remember(tick, answers) { vm.optionsFor(q, answers) }
+                    QuestionItem(q, answers, options, errors[q.id], vm::onAnswer)
+                }
             }
         }
     }
