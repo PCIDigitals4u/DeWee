@@ -21,8 +21,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.textfield.TextInputLayout
 import com.pci.dewee.R
 import com.pci.dewee.databinding.LayoutCreditProfileBinding
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationLabels
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
@@ -113,6 +115,8 @@ class CreditProfileAddActivity : AppCompatActivity() {
         const val DATE_FORMAT = "yyyy-MM-dd"
         /** Upload JSON key — backend team se confirm karo */
         const val KEY_TOTAL_CAPITAL = "TotalCapitalRequirement"
+        const val LABELS_TOKEN =
+            "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -181,6 +185,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
             binding.textIsMember.text = "Member of SHG : No"
             binding.textIsMember.setTextColor(ContextCompat.getColor(this, R.color.red_logout))
         }
+        loadLanguageAndLabels()
         binding.mainLayoutFull.visibility = View.VISIBLE
         binding.layoutLoanSection.visibility = View.GONE
 
@@ -473,9 +478,11 @@ class CreditProfileAddActivity : AppCompatActivity() {
         })
 
         // Loan Amount Disbursed <= Sanction Amount aur <= Loan Amount Required.
-        // Teeno me se koi bhi badle to turant check karke Disbursed field par warning dikhao.
-        val disbursedWatcher = object : TextWatcher {
+        // Sanction Amount bhi Loan Amount Required se zyada nahi ho sakta.
+        // Teeno me se koi bhi badle to turant check karke us field par warning dikhao.
+        val amountLimitWatcher = object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
+                binding.editSanctionAmount.error = sanctionLimitError()
                 val error = disbursedLimitError()
                 binding.editLoanAmountDisbursed.error = error
                 if (error != null && binding.editLoanAmountDisbursed.hasFocus()) showToast(error)
@@ -484,9 +491,9 @@ class CreditProfileAddActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         }
-        binding.editLoanAmountDisbursed.addTextChangedListener(disbursedWatcher)
-        binding.editSanctionAmount.addTextChangedListener(disbursedWatcher)
-        binding.editLoanAmount.addTextChangedListener(disbursedWatcher)
+        binding.editLoanAmountDisbursed.addTextChangedListener(amountLimitWatcher)
+        binding.editSanctionAmount.addTextChangedListener(amountLimitWatcher)
+        binding.editLoanAmount.addTextChangedListener(amountLimitWatcher)
         getVersion()
 
     }
@@ -494,6 +501,82 @@ class CreditProfileAddActivity : AppCompatActivity() {
     // ─────────────────────────────────────────────────────────────
     // Helpers
     // ─────────────────────────────────────────────────────────────
+
+    /** Login wale user ki language me labels: pehle phone se, phir API se. */
+    private fun loadLanguageAndLabels() {
+        lifecycleScope.launch {
+            val userLanguage = repository.getUser()?.Language
+            val language = InstallationLabels.toApiLanguage(userLanguage)
+            Log.d("INSTALL_LABELS", "Credit: user language='$userLanguage' -> $language")
+            // Dropdown: sirf login wali language, badal nahi sakte
+            binding.spinnerLanguage.adapter = ArrayAdapter(
+                this@CreditProfileAddActivity, android.R.layout.simple_spinner_item, listOf(language)
+            )
+            binding.spinnerLanguage.isEnabled = false
+            applyLabels(InstallationLabels.loadLocal(applicationContext, language))
+            if (NetworkUtils.isNetworkAvailable(this@CreditProfileAddActivity)) {
+                InstallationLabels.fetch(applicationContext, LABELS_TOKEN, language)
+                    ?.let { applyLabels(it) }
+            }
+        }
+    }
+
+    /** Questions par API ke labels ("English / Hindi"). Key na mile to XML wala English text rehta hai. */
+    private fun applyLabels(labels: Map<String, String>) {
+        fun set(view: TextView, key: String, suffix: String = "") {
+            labels[key]?.let { view.text = it + suffix }
+        }
+        // Input box ka hint (UI wahi, sirf text badalta hai)
+        fun setHint(edit: View, key: String, suffix: String = "") {
+            val label = labels[key] ?: return
+            generateSequence(edit.parent) { it.parent }
+                .filterIsInstance<TextInputLayout>().firstOrNull()?.hint = label + suffix
+        }
+        with(binding) {
+            set(labelLanguage, "Language")
+            // Title: sirf user ki language (dono likhne par version number par chadh jata hai)
+            labels["Section4th"]?.substringAfter(" / ", "")?.takeIf { it.isNotBlank() }
+                ?.let { textView3.text = it }
+            set(labelCreditProfile, "Section4th")
+            set(labelSolarSolution, "SolarSolution")
+            setHint(editOtherPurchaseModee, "SolarSolutionOther")
+            setHint(editEstimatedIncome, "CreditP_EstimatedMonthlyIncome", " (₹)")
+            set(labelGetloan, "Getloan")
+            setHint(editLoanSourceOther, "Getloan_Other")
+            set(labelActiveLoan, "ActiveLoan")
+            setHint(editUnpaidAmount, "UnpaidAmount", " (max ₹10,00,000)")
+            set(labelShgMeetings, "SHGMeetingsPresent")
+            set(labelLoanShgPreviously, "LoanSHGPreviously")
+            setHint(editLoanPurpose, "LoanPurpose")
+            set(labelShgTaken, "SHGTaken")
+            set(textLoanSource, "shgLoanSourcetitle")
+            set(labelShgFold, "SHGFold")
+            set(labelIdentification, "IdentificationId")
+            setHint(editTotalCapital, "TotalCapitalRequirement", " (₹)")
+            setHint(editLoanAmount, "LoanAmount")
+            setHint(editLoanInitiationDate, "LoanProcessDate")
+            setHint(editOtherRejectedReason, "ApplicationRejected_Other")
+            setHint(editSanctionDate, "LoanSanctionDate")
+            setHint(editSanctionAmount, "LoanSanctionAmount", " (₹)")
+            setHint(editDisbursementDate, "LoanDisbursementDate")
+            setHint(editLoanAmountDisbursed, "LoanAmountDisbursed")
+            set(labelEmiMonths, "EMIMonthDuration", " (in months)")
+            setHint(editRateOfInterest, "RateofInterest", " (% per annum)")
+            set(labelEmiAmount, "EMIAmount", " (₹)")
+            set(labelLoanForSolar, "DidYouTakeAnyLoanForSolarInstallation")
+            set(textLoanSourceLabel, "FromWhereDidYouTakeTheLoan")
+
+            listOf(activeLoanYes, attendYes, prevLoanYes, shgLoanYes, needSupportYes, radioLoanYes)
+                .forEach { set(it, "Yes") }
+            listOf(activeLoanNo, attendNo, prevLoanNo, shgLoanNo, needSupportNo, radioLoanNo)
+                .forEach { set(it, "No") }
+
+            // API label ke ant me " :" hai: "Member of SHG : / ... :" -> "Member of SHG / ... : Yes / हाँ"
+            val member = labels["AreYouAMemberofSHG"]?.replace(Regex("\\s*:"), "")
+            val answer = labels[if (shgId == "1") "Yes" else "No"]
+            if (member != null && answer != null) textIsMember.text = "$member : $answer"
+        }
+    }
 
     /** Keyboard khulne par focused field (+ uska hint/error) ScrollView me dikhne layak upar le aao. */
     private fun scrollFocusedIntoView() {
@@ -844,6 +927,7 @@ class CreditProfileAddActivity : AppCompatActivity() {
         } else if (sanctionAmountText.length < 4) {
             return fieldError(binding.editSanctionAmount, "Loan Sanction Amount must be at least 4 digits.")
         }
+        sanctionLimitError()?.let { return fieldError(binding.editSanctionAmount, it) }
 
         // 3. Loan Disbursement Date (<= Sanction Date)
         val disbursement = parseDate(binding.editDisbursementDate.text.toString())
@@ -929,6 +1013,15 @@ class CreditProfileAddActivity : AppCompatActivity() {
             text.length > 10 -> fieldError(edit, "Loan Amount Disbursed cannot exceed 10 digits.")
             else -> disbursedLimitError()?.let { fieldError(edit, it) } ?: true
         }
+    }
+
+    /** Sanction Amount, Loan Amount Required se zyada nahi ho sakta. Khaali field ka check skip. */
+    private fun sanctionLimitError(): String? {
+        val sanctioned = binding.editSanctionAmount.text.toString().trim().toLongOrNull()
+            ?: return null
+        val required = binding.editLoanAmount.text.toString().trim().toLongOrNull() ?: return null
+        return if (sanctioned > required)
+            "Loan Sanction Amount cannot be more than Loan Amount Required." else null
     }
 
     /**

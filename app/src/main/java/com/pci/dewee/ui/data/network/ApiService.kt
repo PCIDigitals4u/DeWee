@@ -106,4 +106,14 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Query("Langauge") language: String
     ): Call<ResponseBody>
+    @POST("APIServiceToken/PostDataAddCall")
+    fun postCallSurvey(
+        @Header("Authorization") token: String,
+        @Body body: RequestBody
+    ): Call<ResponseBody>
+    @POST("APIServiceToken/GetCallingSurveyList?MobileNo=&TypeofEnterpiseId=0&StateId=0&DistrictName=&BlockName=")
+    fun getCallingSurveyList(
+        @Header("Authorization") token: String,
+        @Query("BFYId_fk") beneficiaryId: String
+    ): Call<okhttp3.ResponseBody>
 }

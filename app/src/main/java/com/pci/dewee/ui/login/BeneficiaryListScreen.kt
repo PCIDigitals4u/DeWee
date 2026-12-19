@@ -58,7 +58,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.OutlinedTextField
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -84,6 +83,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.pci.dewee.ui.login.call.CallListDialog
+import com.pci.dewee.ui.login.call.CallSurveyActivity
 import com.pci.dewee.utill.maskMobileNumber
 import com.pixplicity.easyprefs.library.Prefs
 
@@ -278,28 +279,11 @@ private fun BeneficiaryCard(
         Prefs.getString("TypeOfApplication", "").equals("SMD", ignoreCase = true)
     }
 
-    // Call ke baad remarks box
-    val busy by viewModel.progress.collectAsState()
+    // Dialer khola gaya hai: wapas aane par Call Survey screen kholni hai
     var waitingForCall by rememberSaveable(b.uuid) { mutableStateOf(false) }
-    var showRemarks by rememberSaveable(b.uuid) { mutableStateOf(false) }
-    var remarksText by rememberSaveable(b.uuid) { mutableStateOf("") }
 
-    // Remarks history (list button + popup)
-    var remarkList by remember(b.uuid) { mutableStateOf(viewModel.getRemarks(b)) }
-    var showRemarkList by remember { mutableStateOf(false) }
-
-    // Dialer se app me wapas aate hi (call khatam hone par) remarks box kholo
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && waitingForCall) {
-                waitingForCall = false
-                showRemarks = true
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    // Call List popup (server se is beneficiary ki saari calls)
+    var showCallList by remember { mutableStateOf(false) }
 
     var showUploadConfirm by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -317,9 +301,25 @@ private fun BeneficiaryCard(
         value = viewModel.loadUploadFlags(b)
     }
 
+    // Call (dialer, phir Call Survey): sirf QAA role, aur sirf installation ho jaane ke baad
+    val canCall = isQAA && flags.solarUploaded
+
     // State / District / Block / GP naam (DB se, sirf expanded details me dikhte hain)
     val geo by produceState(CardExtras(), b.uuid, b.BlockId, b.GPId) {
         value = viewModel.loadExtras(b)
+    }
+
+    // Dialer se app me wapas aate hi (call khatam hone par) Call Survey screen kholo (upar ka section auto-fill)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && waitingForCall) {
+                waitingForCall = false
+                CallSurveyActivity.start(context, b, geo.districtName, geo.blockName)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // null ko 0 (pending) maana gaya hai, taaki buttons gayab na hon
@@ -405,17 +405,17 @@ private fun BeneficiaryCard(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 IconLine(Icons.Default.Person, b.NameofEnterpriseOwner.orEmpty())
 
-                // QAA role: click karne par dialer khulega (asli mobile number ke saath)
+                // QAA role + installation ho chuki: click karne par dialer khulega (asli mobile number ke saath)
                 IconLine(
                     icon = Icons.Default.Call,
                     text = maskMobileNumber(b.PrimaryMobileNo),
-                    onClick = if (isQAA && b.PrimaryMobileNo.orEmpty().isNotBlank()) {
+                    onClick = if (canCall && b.PrimaryMobileNo.orEmpty().isNotBlank()) {
                         {
                             try {
                                 context.startActivity(
                                     Intent(Intent.ACTION_DIAL, Uri.parse("tel:${b.PrimaryMobileNo}"))
                                 )
-                                waitingForCall = true   // wapas aane par remarks box khulega
+                                waitingForCall = true   // wapas aane par Call Survey khulegi
                             } catch (e: Exception) {
                                 Toast.makeText(context, "Dialer not available", Toast.LENGTH_SHORT).show()
                             }
@@ -426,7 +426,7 @@ private fun BeneficiaryCard(
                 IconLine(Icons.Default.LocationOn, b.Location.orEmpty())
                 IconLine(Icons.Default.DateRange, "Entry: ${b.CreatedOn.orEmpty()}")
 
-                // Buttons row: View Details (sabke liye) + Remarks (sirf QAA)
+                // Buttons row: View Details (sabke liye) + Call List (sirf QAA)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -441,21 +441,25 @@ private fun BeneficiaryCard(
                         Text("View Details", fontSize = 12.sp)
                     }
 
-                    // QAA role: remarks list button
+                    // QAA role: call list button
                     if (isQAA) {
                         OutlinedButton(
-                            onClick = {
-                                remarkList = viewModel.getRemarks(b)
-                                showRemarkList = true
-                            },
+                            onClick = { showCallList = true },
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
                             modifier = Modifier.height(32.dp)
                         ) {
                             Icon(Icons.AutoMirrored.Filled.List, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Remarks (${remarkList.size})", fontSize = 12.sp)
+                            Text("Call List", fontSize = 12.sp)
                         }
                     }
+                }
+                if (isQAA && !canCall) {
+                    Text(
+                        "Call will be available after installation",
+                        fontSize = 12.sp,
+                        color = Muted
+                    )
                 }
             }
 
@@ -743,82 +747,9 @@ private fun BeneficiaryCard(
         )
     }
 
-    // Call ke baad remarks box
-    if (showRemarks) {
-        AlertDialog(
-            onDismissRequest = { /* bahar tap se band nahi hoga */ },
-            title = { Text("Call remarks") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "${b.NameofEnterpriseOwner.orEmpty()} se kya baat hui, yahan likhein.",
-                        fontSize = 13.sp,
-                        color = Muted
-                    )
-                    OutlinedTextField(
-                        value = remarksText,
-                        onValueChange = { remarksText = it },
-                        placeholder = { Text("Enter remarks") },
-                        minLines = 3,
-                        maxLines = 5,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = remarksText.isNotBlank() && busy == null,
-                    onClick = {
-                        viewModel.submitCallRemarks(b, remarksText) { ok ->
-                            if (ok) {
-                                showRemarks = false
-                                remarksText = ""
-                                remarkList = viewModel.getRemarks(b)   // list refresh
-                            }
-                        }
-                    }
-                ) { Text("Submit") }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = busy == null,
-                    onClick = {
-                        showRemarks = false
-                        remarksText = ""
-                    }
-                ) { Text("Cancel") }
-            }
-        )
-    }
-
-    // Remarks history popup
-    if (showRemarkList) {
-        AlertDialog(
-            onDismissRequest = { showRemarkList = false },
-            title = { Text("Remarks") },
-            text = {
-                if (remarkList.isEmpty()) {
-                    Text("No remarks added yet.", color = Muted)
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.heightIn(max = 320.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(remarkList) { r ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(r.createdOn, fontSize = 11.sp, color = Muted)
-                                Text(r.remarks, fontSize = 14.sp, color = Ink)
-                                Spacer(Modifier.height(6.dp))
-                                Separator()
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showRemarkList = false }) { Text("Close") }
-            }
-        )
+    // Call List popup: khulte hi API call
+    if (showCallList) {
+        CallListDialog(beneficiary = b, onDismiss = { showCallList = false })
     }
 
     if (showDeleteConfirm) {

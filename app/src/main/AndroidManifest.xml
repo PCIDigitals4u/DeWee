@@ -98,6 +98,7 @@
         <activity android:name="com.pci.dewee.ui.solar.SolarListActivityCompose" />
         <activity android:name="com.pci.dewee.ui.login.benifisheryFormSamrifhi.LeadFormActivity" />
         <activity android:name="com.pci.dewee.ui.login.benifisheryFormSamrifhi.SamridhiActivity" />
+        <activity android:name="com.pci.dewee.ui.login.call.CallSurveyActivity" />
 
 
         <provider

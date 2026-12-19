@@ -65,6 +65,22 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
+            <!-- Language: login wali language selected, hamesha disabled (code se) -->
+            <TextView
+                android:id="@+id/labelLanguage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="5dp"
+                android:text="Language"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinnerLanguage"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_margin="5dp"
+                android:background="@drawable/spinner_bg" />
+
             <TextView
                 android:id="@+id/textIsMember"
                 android:layout_width="wrap_content"
@@ -84,6 +100,7 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/labelSolarSolution"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_margin="5dp"
@@ -124,6 +141,7 @@
                     android:visibility="gone">
 
                     <TextView
+                        android:id="@+id/labelCreditProfile"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="5dp"
@@ -154,6 +172,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/labelGetloan"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="5dp"
@@ -185,6 +204,7 @@
 
                     <!-- C. Active Loan -->
                     <TextView
+                        android:id="@+id/labelActiveLoan"
                         style="@style/TextAppearance.AppCompat.Medium"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -239,6 +259,7 @@
 
                         <!-- D. Attend SHG meetings -->
                         <TextView
+                            android:id="@+id/labelShgMeetings"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_margin="5dp"
@@ -266,6 +287,7 @@
 
                         <!-- E. SHG Loan Previously -->
                         <TextView
+                            android:id="@+id/labelLoanShgPreviously"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_margin="5dp"
@@ -307,6 +329,7 @@
 
                         <!-- F. Active SHG Loan -->
                         <TextView
+                            android:id="@+id/labelShgTaken"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_margin="5dp"
@@ -356,6 +379,7 @@
 
                         <!-- G. Need Loan Support -->
                         <TextView
+                            android:id="@+id/labelShgFold"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_margin="5dp"
@@ -394,6 +418,7 @@
 
                     <!-- H. Checklist -->
                     <TextView
+                        android:id="@+id/labelIdentification"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="5dp"
@@ -606,6 +631,7 @@
 
                         <!-- 5. EMI Monthly Duration — numeric, max 3 digit -->
                         <TextView
+                            android:id="@+id/labelEmiMonths"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_margin="5dp"
@@ -646,6 +672,7 @@
 
                         <!-- 7. EMI Amount (label ke saath) -->
                         <TextView
+                            android:id="@+id/labelEmiAmount"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_margin="5dp"
@@ -682,6 +709,7 @@
                 android:padding="8dp">
 
                 <TextView
+                    android:id="@+id/labelLoanForSolar"
                     android:text="Did you take any loan for solar installation?"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />

@@ -11,13 +11,16 @@ import android.util.Log
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.textfield.TextInputLayout
 import com.pci.dewee.databinding.LayoutEnergyRequirnmentBinding
+import com.pci.dewee.ui.beneficiaryMoreInfo.installingAndCommisiong.InstallationLabels
 import com.pci.dewee.ui.data.db.AppDatabase
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
@@ -55,6 +58,12 @@ class EnergyRequirnmentForm : AppCompatActivity() {
 
     private lateinit var repository: Repository
     private lateinit var appDatabase: AppDatabase
+
+    private companion object {
+        const val LABELS_TOKEN =
+            "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = LayoutEnergyRequirnmentBinding.inflate(layoutInflater)
@@ -88,6 +97,7 @@ class EnergyRequirnmentForm : AppCompatActivity() {
         uuid = UUID.randomUUID().toString()
         beneficiaryuuid = intent.getStringExtra("beneficiaryId") as String
         setupSpinner()
+        loadLanguageAndLabels()
         setupCapacityProposedWatcher()
         binding.saveButton.setOnClickListener {
             if (validateForm()) {
@@ -215,6 +225,46 @@ class EnergyRequirnmentForm : AppCompatActivity() {
 
         getVersion()
 
+    }
+
+    /** Login wale user ki language me labels: pehle phone se, phir API se. */
+    private fun loadLanguageAndLabels() {
+        lifecycleScope.launch {
+            val userLanguage = repository.getUser()?.Language
+            val language = InstallationLabels.toApiLanguage(userLanguage)
+            Log.d("INSTALL_LABELS", "Energy: user language='$userLanguage' -> $language")
+            // Dropdown: sirf login wali language, badal nahi sakte
+            binding.spinnerLanguage.adapter = ArrayAdapter(
+                this@EnergyRequirnmentForm, android.R.layout.simple_spinner_item, listOf(language)
+            )
+            binding.spinnerLanguage.isEnabled = false
+            applyLabels(InstallationLabels.loadLocal(applicationContext, language))
+            if (NetworkUtils.isNetworkAvailable(this@EnergyRequirnmentForm)) {
+                InstallationLabels.fetch(applicationContext, LABELS_TOKEN, language)
+                    ?.let { applyLabels(it) }
+            }
+        }
+    }
+
+    /** Questions par API ke labels ("English / Hindi"). Key na mile to XML wala English text rehta hai. */
+    private fun applyLabels(labels: Map<String, String>) {
+        fun set(view: TextView, key: String) {
+            labels[key]?.let { view.text = it }
+        }
+        // Input box ka hint (UI wahi, sirf text badalta hai)
+        fun setHint(edit: View, key: String, suffix: String = "") {
+            val label = labels[key] ?: return
+            generateSequence(edit.parent) { it.parent }
+                .filterIsInstance<TextInputLayout>().firstOrNull()?.hint = label + suffix
+        }
+        set(binding.labelLanguage, "Language")
+        // Title: sirf user ki language (dono likhne par version number par chadh jata hai)
+        labels["Section5th"]?.substringAfter(" / ", "")?.takeIf { it.isNotBlank() }
+            ?.let { binding.textView3.text = it }
+        setHint(binding.editCapacityProposed, "CapacityInstallation")
+        // API me "Who proposed the Installation" ka text "TechnicalAssessment" key par hai
+        // ("InstallationProposed" par "Who did the Technical Assessment" likha hai)
+        set(binding.sppnerpurchedlabel, "TechnicalAssessment")
     }
 
     private fun getVersion() {
