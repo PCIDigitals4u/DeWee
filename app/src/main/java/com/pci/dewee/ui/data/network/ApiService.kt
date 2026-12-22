@@ -25,6 +25,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 interface ApiService {
     @FormUrlEncoded
@@ -115,5 +116,10 @@ interface ApiService {
     fun getCallingSurveyList(
         @Header("Authorization") token: String,
         @Query("BFYId_fk") beneficiaryId: String
+    ): Call<okhttp3.ResponseBody>
+    @Streaming
+    @GET("APIServiceToken/GetEnterpriseWithInstallationList")
+    fun getAllBeneficiaryListQAAA(
+        @Header("Authorization") token: String
     ): Call<okhttp3.ResponseBody>
 }

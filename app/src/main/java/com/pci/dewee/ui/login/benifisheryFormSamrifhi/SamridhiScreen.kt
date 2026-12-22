@@ -113,7 +113,7 @@ private fun SmdConsent(
     )
 
     LaunchedEffect(Unit) {
-        val name = repository.getUser()?.Name?.toString().orEmpty()
+        val name = repository.getUser()?.Name.orEmpty()
         state = state.copy(investigatorName = name)
         askLocation()
     }

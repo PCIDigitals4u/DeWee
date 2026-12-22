@@ -86,6 +86,7 @@ import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.gp.GPAddActivity
 import com.pci.dewee.ui.login.LoginRequestModel
 import com.pci.dewee.ui.login.TblBeneficiaryActivityCompose
+import com.pci.dewee.ui.login.benifisheryListQaa.QaaBeneficiaryActivity
 import com.pci.dewee.ui.refral.ReffralListActivityCompose
 import com.pci.dewee.ui.solar.SolarListActivity
 import com.pci.dewee.ui.solar.SolarListActivityCompose
@@ -128,6 +129,7 @@ private data class DashUser(
     val name: String,
     val userName: String,
     val roleId: String?,
+    val roleName: String? = null,
 )
 
 private data class DashItem(
@@ -168,6 +170,12 @@ class DashboardScreenCompose : AppCompatActivity() {
 
         versionName = readVersion()
 
+        // QAA: menu nahi, seedha beneficiary list (role pichhle login se Prefs me hai)
+        if (isQaa(null)) {
+            openQaaList()
+            return
+        }
+
         setContent {
             MaterialTheme(colorScheme = DashColors) {
                 DashboardScreen(
@@ -193,11 +201,17 @@ class DashboardScreenCompose : AppCompatActivity() {
             val user = repository.getUser()
             Prefs.putString("RoleName",user?.RoleName)
             Prefs.putString("TypeOfApplication",user?.TypeOfApplication)
+            // Pehli baar login (Prefs me role abhi aaya): seedha QAA list
+            if (user?.RoleName.equals("QAA", ignoreCase = true)) {
+                openQaaList()
+                return@launch
+            }
             dashUser = user?.let {
                 DashUser(
                     name = it.Name.orEmpty(),
                     userName = it.UserName.orEmpty(),
                     roleId = it.UserRoleId?.toString(),
+                    roleName = it.RoleName,
                 )
             }
         }
@@ -366,7 +380,9 @@ class DashboardScreenCompose : AppCompatActivity() {
                 open(ReffralListActivityCompose::class.java)
             },
             DashItem("Beneficiary", "Add & manage", Icons.Default.Person, Paddy) {
-                open(TblBeneficiaryActivityCompose::class.java)
+                // QAA role: saare beneficiaries ki list (District / Block / Village filter)
+                if (isQaa(user)) open(QaaBeneficiaryActivity::class.java)
+                else open(TblBeneficiaryActivityCompose::class.java)
             },
             DashItem("Solar", "Solar installations", Icons.Default.WbSunny, Sun) {
                 open(SolarListActivityCompose::class.java)
@@ -389,6 +405,17 @@ class DashboardScreenCompose : AppCompatActivity() {
             }
         }
         return list
+    }
+
+    /** Role DB se (dashUser), na mile to login par save hua Prefs wala. */
+    private fun isQaa(user: DashUser?): Boolean =
+        (user?.roleName ?: Prefs.getString("RoleName", "")).equals("QAA", ignoreCase = true)
+
+    /** QAA list kholo aur Dashboard band, taaki Back par menu na dikhe. */
+    private fun openQaaList() {
+        if (isFinishing) return
+        startActivity(Intent(this, QaaBeneficiaryActivity::class.java))
+        finish()
     }
 
     private fun open(cls: Class<*>) = startActivity(Intent(this, cls))

@@ -26,7 +26,9 @@ data class ConsentEntity(
     val consentFormId: Int = 0,
     val consentCode: String? = null,
     val isLinked: Int = 0,          // 1 = form se map ho chuka
-    val typeOfApplication: String? = ""
+    val typeOfApplication: String? = "",
+    val stateId: Int? = null,       // getAllStates() ki pehli state
+    val referralId: Int? = null     // referral se aaya ho tabhi, warna null
 )
 
 @Dao
@@ -84,7 +86,10 @@ data class ConsentUploadModel(
     val Longitude: String,
     val uuid: String,
     val Version: String,
-    val CreatedBY: String
+    val CreatedBY: String,
+    val TypeOfApplication: String?,
+    val StateId: Int?,
+    val ReferralId_fk: Int?          // referral na ho to null
 )
 
 data class ConsentUploadResponse(

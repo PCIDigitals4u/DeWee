@@ -42,7 +42,9 @@ class ConsentRepository(private val dao: ConsentDao) {
         longitude: String,
         version: String,
         createdBy: String,
-        typeOfApplication: String
+        typeOfApplication: String,
+        stateId: Int? = null,
+        referralId: Int? = null           // sirf referral se aaya ho tab, warna null
     ) = withContext(Dispatchers.IO) {
         dao.insert(
             ConsentEntity(
@@ -59,7 +61,9 @@ class ConsentRepository(private val dao: ConsentDao) {
                 createdBy = createdBy,
                 createdOn = System.currentTimeMillis(),
                 isSynced = 0,
-                typeOfApplication =typeOfApplication
+                typeOfApplication = typeOfApplication,
+                stateId = stateId,
+                referralId = referralId?.takeIf { it > 0 }
             )
         )
     }
@@ -96,7 +100,10 @@ class ConsentRepository(private val dao: ConsentDao) {
                 Longitude = consent.longitude,
                 uuid = consent.uuid,
                 Version = consent.version,
-                CreatedBY = Prefs.getString("userId")
+                CreatedBY = Prefs.getString("userId"),
+                TypeOfApplication = consent.typeOfApplication,
+                StateId = consent.stateId,
+                ReferralId_fk = consent.referralId?.takeIf { it > 0 }
             )
 
             val response = RetrofitClient.instance

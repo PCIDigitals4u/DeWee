@@ -128,6 +128,8 @@ fun ConsentGate(
     onBack: () -> Unit,
     onConsentSaved: () -> Unit,
     typeOfApplication: String = "DEWEE",
+    stateId: Int? = null,                // repository.getAllStates().firstOrNull()?.StateId
+    referralId: Int? = null,             // referral se aaya ho tabhi, warna null
     onConsentSavedWithId: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -357,7 +359,9 @@ fun ConsentGate(
                     longitude = location.longitude.toString(),
                     version = version,
                     createdBy = createdBy,
-                    typeOfApplication = typeOfApplication
+                    typeOfApplication = typeOfApplication,
+                    stateId = stateId,
+                    referralId = referralId
                 )
 
                 roomSaveCompleted = true
