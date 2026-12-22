@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 private const val QAA_TOKEN =
     "Bearer ALaPRfBMWBRDgurutJcdc4rRDsXmfK6EsI+hWtYTAUYQ/XPWUVbntbRKF8oJbTnpMg=="
 
-/** QAA: saare beneficiaries (installation wale) District / Block / Panchayat filter ke saath. */
+/** QAA: saare beneficiaries (installation wale) State / District / Block / Panchayat filter ke saath. */
 class QaaBeneficiaryViewModel(app: Application) : AndroidViewModel(app) {
 
     var all by mutableStateOf<List<QaaBeneficiary>>(emptyList())
@@ -66,7 +66,8 @@ class QaaBeneficiaryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // District badle to Block / Panchayat khaali, Block badle to Panchayat khaali
+    // Upar wala filter badle to uske neeche wale khaali (State > District > Block > Panchayat)
+    fun setState(v: String) = update(filter.copy(state = v, district = "", block = "", panchayat = ""))
     fun setDistrict(v: String) = update(filter.copy(district = v, block = "", panchayat = ""))
     fun setBlock(v: String) = update(filter.copy(block = v, panchayat = ""))
     fun setPanchayat(v: String) = update(filter.copy(panchayat = v))

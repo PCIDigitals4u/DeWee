@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
@@ -78,6 +79,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bumptech.glide.Glide
 import com.pci.dewee.R
 import com.pci.dewee.ui.login.call.CallSurveyActivity
+import com.pci.dewee.ui.login.call.CallSurveyLogic
 import com.pci.dewee.utill.maskMobileNumber
 
 private val QaaBar = Color(0xFF4858CE)
@@ -89,7 +91,7 @@ private val QaaBlueBg = Color(0xFFDBEAFE)
 private val QaaGreen = Color(0xFF16A34A)
 private val QaaRed = Color(0xFFDC2626)
 
-/** QAA role: saare beneficiaries, District / Block / Panchayat filter, View Details aur call. */
+/** QAA role: saare beneficiaries, State / District / Block / Panchayat filter, View Details, call aur Call List. */
 class QaaBeneficiaryActivity : ComponentActivity() {
 
     private val vm: QaaBeneficiaryViewModel by viewModels()
@@ -128,6 +130,7 @@ private fun QaaBeneficiaryScreen(
     var showLogout by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var details by remember { mutableStateOf<QaaBeneficiary?>(null) }
+    var callList by remember { mutableStateOf<QaaBeneficiary?>(null) }
 
     // Dialer khola: wapas aate hi usi beneficiary ki Call Survey screen
     var calledId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -217,7 +220,8 @@ private fun QaaBeneficiaryScreen(
                                 Toast.makeText(context, "Dialer not available", Toast.LENGTH_SHORT).show()
                             }
                         },
-                        onDetails = { details = b }
+                        onDetails = { details = b },
+                        onCallList = { callList = b }
                     )
                 }
             }
@@ -225,6 +229,7 @@ private fun QaaBeneficiaryScreen(
     }
 
     details?.let { DetailsDialog(it) { details = null } }
+    callList?.let { QaaCallListDialog(it) { callList = null } }
 
     if (showLogout) {
         AlertDialog(
@@ -257,18 +262,22 @@ private fun Filters(vm: QaaBeneficiaryViewModel) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterBox("District", f.district, QaaBeneficiaryLogic.districts(vm.all),
+            FilterBox("State", f.state, QaaBeneficiaryLogic.states(vm.all),
+                Modifier.weight(1f), vm::setState)
+            FilterBox("District", f.district, QaaBeneficiaryLogic.districts(vm.all, f.state),
                 Modifier.weight(1f), vm::setDistrict)
-            FilterBox("Block", f.block, QaaBeneficiaryLogic.blocks(vm.all, f.district),
-                Modifier.weight(1f), vm::setBlock)
         }
-        FilterBox("Panchayat", f.panchayat,
-            QaaBeneficiaryLogic.panchayats(vm.all, f.district, f.block),
-            Modifier.fillMaxWidth(), vm::setPanchayat)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterBox("Block", f.block, QaaBeneficiaryLogic.blocks(vm.all, f.state, f.district),
+                Modifier.weight(1f), vm::setBlock)
+            FilterBox("Panchayat", f.panchayat,
+                QaaBeneficiaryLogic.panchayats(vm.all, f.state, f.district, f.block),
+                Modifier.weight(1f), vm::setPanchayat)
+        }
         OutlinedTextField(
             value = f.search,
             onValueChange = vm::setSearch,
-            placeholder = { Text("Search name / mobile / reg. code") },
+            placeholder = { Text("Search name / mobile / village / reg. code") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -347,7 +356,8 @@ private fun FilterBox(
 private fun QaaCard(
     b: QaaBeneficiary,
     onCall: () -> Unit,
-    onDetails: () -> Unit
+    onDetails: () -> Unit,
+    onCallList: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(14.dp),
@@ -390,6 +400,15 @@ private fun QaaCard(
                     Icon(Icons.Default.Info, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("View Details", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onCallList,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.List, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Call List", fontSize = 12.sp)
                 }
             }
         }
@@ -483,7 +502,7 @@ private fun Photo(title: String, url: String, modifier: Modifier) {
 
 /**
  * Aapki CallSurveyActivity kholta hai. TblBeneficiary nahi hai, isliye seedha Intent:
- * keys wahi jo CallSurveyActivity.leadFromIntent() padhta hai.
+ * keys wahi jo CallSurveyActivity.leadFromIntent() padhta hai (installation wali bhi).
  */
 private fun openCallSurvey(context: Context, b: QaaBeneficiary) {
     context.startActivity(
@@ -495,5 +514,13 @@ private fun openCallSurvey(context: Context, b: QaaBeneficiary) {
             .putExtra("name", b.owner)
             .putExtra("mobile", b.mobile)
             .putExtra("enterprise", b.enterprise)
+            // Installation ka data bhi isi list se (survey ke upar wale section ke liye)
+            .putExtra("enterpriseType", b["TypeofEnterprise"])
+            .putExtra("productiveLoad", b["LoadEnterprisekW"])
+            .putExtra("installationDate", CallSurveyLogic.toIsoDate(b["DateofInstallation"]))
+            .putExtra("reportedDate", CallSurveyLogic.toIsoDate(b["CompletionDate"]))
+            .putExtra("capacity", b["SolarPowerVInstalledkw"].ifEmpty { b["SolarPVInstalledkW"] })
+            .putExtra("beforeImageUrl", b["EnterprisePhotoURL"])
+            .putExtra("afterImageUrl", b["EnterpriseImageURL"])
     )
 }

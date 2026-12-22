@@ -16,16 +16,24 @@ class QaaBeneficiary(private val f: Map<String, String>) {
     val enterprise get() = this["NameofEnterprise"]
     val owner get() = this["NameofEnterpriseOwner"]
     val mobile get() = this["PrimaryMobileNo"]
+    val state get() = this["StateName"].trim()
     val district get() = this["DistrictName"].trim()
     val block get() = this["BlockName"].trim()
     val village get() = this["Village"].trim()
 
-    /** Gram Panchayat: API jo bhi naam bheje (GPName / GramPanchayat / PanchayatName). */
-    val panchayat get() = listOf("GPName", "GramPanchayat", "GramPanchayatName", "PanchayatName", "GPOther")
+    /** Sirf API ka Gram Panchayat field (GPName / GramPanchayat / PanchayatName). Abhi API nahi bhejti. */
+    val gpName get() = listOf("GPName", "GramPanchayat", "GramPanchayatName", "PanchayatName", "GPOther")
         .firstNotNullOfOrNull { this[it].trim().takeIf { v -> v.isNotEmpty() } }.orEmpty()
+
+    /**
+     * Panchayat filter ki value: GP field aaye to wahi, warna Village.
+     * (GetEnterpriseWithInstallationList me abhi GP ka field nahi hai, isliye Village se filter chalta hai.)
+     */
+    val panchayat get() = gpName.ifEmpty { village }
 }
 
 data class QaaFilter(
+    val state: String = "",
     val district: String = "",
     val block: String = "",
     val panchayat: String = "",
@@ -100,24 +108,33 @@ object QaaBeneficiaryLogic {
             .distinctBy { it.lowercase() }
             .sortedBy { it.lowercase() }
 
-    fun districts(all: List<QaaBeneficiary>) = options(all.map { it.district })
+    private fun QaaBeneficiary.inState(state: String) =
+        state.isEmpty() || this.state.equals(state, true)
 
-    fun blocks(all: List<QaaBeneficiary>, district: String) =
-        options(all.filter { district.isEmpty() || it.district.equals(district, true) }.map { it.block })
+    private fun QaaBeneficiary.inDistrict(district: String) =
+        district.isEmpty() || this.district.equals(district, true)
 
-    fun panchayats(all: List<QaaBeneficiary>, district: String, block: String) =
-        options(all.filter {
-            (district.isEmpty() || it.district.equals(district, true)) &&
-                    (block.isEmpty() || it.block.equals(block, true))
-        }.map { it.panchayat })
+    private fun QaaBeneficiary.inBlock(block: String) =
+        block.isEmpty() || this.block.equals(block, true)
+
+    fun states(all: List<QaaBeneficiary>) = options(all.map { it.state })
+
+    fun districts(all: List<QaaBeneficiary>, state: String) =
+        options(all.filter { it.inState(state) }.map { it.district })
+
+    fun blocks(all: List<QaaBeneficiary>, state: String, district: String) =
+        options(all.filter { it.inState(state) && it.inDistrict(district) }.map { it.block })
+
+    fun panchayats(all: List<QaaBeneficiary>, state: String, district: String, block: String) =
+        options(all.filter { it.inState(state) && it.inDistrict(district) && it.inBlock(block) }
+            .map { it.panchayat })
 
     fun apply(all: List<QaaBeneficiary>, f: QaaFilter): List<QaaBeneficiary> {
         val q = f.search.trim()
         return all.filter {
-            (f.district.isEmpty() || it.district.equals(f.district, true)) &&
-                    (f.block.isEmpty() || it.block.equals(f.block, true)) &&
+            it.inState(f.state) && it.inDistrict(f.district) && it.inBlock(f.block) &&
                     (f.panchayat.isEmpty() || it.panchayat.equals(f.panchayat, true)) &&
-                    (q.isEmpty() || listOf(it.enterprise, it.owner, it.mobile, it["Temp_RegCode"])
+                    (q.isEmpty() || listOf(it.enterprise, it.owner, it.mobile, it["Temp_RegCode"], it.village)
                         .any { v -> v.contains(q, ignoreCase = true) })
         }
     }
@@ -144,7 +161,7 @@ object QaaBeneficiaryLogic {
                 "State" to b["StateName"],
                 "District" to b.district,
                 "Block" to b.block,
-                "Gram Panchayat" to b.panchayat,
+                "Gram Panchayat" to b.gpName,
                 "Village" to b.village,
                 "Location" to b["Location"],
                 "Latitude" to b["Latitude"],

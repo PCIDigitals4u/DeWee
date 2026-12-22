@@ -235,15 +235,20 @@ class CallSurveyViewModel(
         }
     }
 
-    /** Installation ka data phone ke DB se (login par server se aata hai). */
+    /**
+     * Installation ka data phone ke DB se. List (QAA) se aaya data pehle se ho to wahi rehta hai,
+     * phone wala sirf khaali jagah bharta hai.
+     */
     private suspend fun loadInstallation() {
         try {
             val d = repository.getAllInstallnmentData(lead.uuid) ?: return
             lead = lead.copy(
-                installationDate = CallSurveyLogic.toIsoDate(d.installationDate),
-                reportedDate = CallSurveyLogic.toIsoDate(d.recordDate),
-                capacity = CallSurveyLogic.clean(d.SolarPowerVInstalledkw),
-                afterImageUrl = CallSurveyLogic.clean(d.EnterpriseImagePathRoot)
+                installationDate = lead.installationDate
+                    .ifEmpty { CallSurveyLogic.toIsoDate(d.installationDate) },
+                reportedDate = lead.reportedDate.ifEmpty { CallSurveyLogic.toIsoDate(d.recordDate) },
+                capacity = lead.capacity.ifEmpty { CallSurveyLogic.clean(d.SolarPowerVInstalledkw) },
+                afterImageUrl = lead.afterImageUrl
+                    .ifEmpty { CallSurveyLogic.clean(d.EnterpriseImagePathRoot) }
             )
         } catch (e: Exception) {
             Log.e("CALL_SURVEY", "installation load failed", e)
@@ -265,7 +270,8 @@ class CallSurveyViewModel(
                 loadWarning = "Lead details could not be loaded from server."
                 return
             }
-            fun pick(server: Any?, local: String) = CallSurveyLogic.clean(server).ifEmpty { local }
+            // List se aaya data pehle, server sirf khaali jagah bharta hai
+            fun pick(server: Any?, local: String) = local.ifEmpty { CallSurveyLogic.clean(server) }
             lead = lead.copy(
                 district = pick(b.DistrictName, lead.district),
                 block = pick(b.BlockName, lead.block),

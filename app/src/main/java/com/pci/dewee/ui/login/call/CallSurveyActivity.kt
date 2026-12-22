@@ -110,7 +110,15 @@ class CallSurveyActivity : ComponentActivity() {
             block = extra("block"),
             beneficiaryName = extra("name"),
             mobile = extra("mobile"),
-            enterpriseName = extra("enterprise")
+            enterpriseName = extra("enterprise"),
+            // QAA list se aata hai (purani list se nahi, tab ye khaali aur server / phone se bharte hain)
+            enterpriseType = extra("enterpriseType"),
+            productiveLoad = extra("productiveLoad"),
+            installationDate = extra("installationDate"),
+            reportedDate = extra("reportedDate"),
+            capacity = extra("capacity"),
+            beforeImageUrl = extra("beforeImageUrl"),
+            afterImageUrl = extra("afterImageUrl")
         )
     }
 
