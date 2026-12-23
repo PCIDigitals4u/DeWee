@@ -1,5 +1,8 @@
 package com.pci.dewee.ui.login.benifisheryListQaa
 
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import java.io.Reader
@@ -16,6 +19,10 @@ class QaaBeneficiary(private val f: Map<String, String>) {
     val enterprise get() = this["NameofEnterprise"]
     val owner get() = this["NameofEnterpriseOwner"]
     val mobile get() = this["PrimaryMobileNo"]
+    val stateId get() = this["StateId"]
+    val districtId get() = this["DistrictId"]
+    val blockId get() = this["BlockId"]
+    val typeId get() = this["TypeofEnterpriseBusinId"]
     val state get() = this["StateName"].trim()
     val district get() = this["DistrictName"].trim()
     val block get() = this["BlockName"].trim()
@@ -32,13 +39,30 @@ class QaaBeneficiary(private val f: Map<String, String>) {
     val panchayat get() = gpName.ifEmpty { village }
 }
 
+/** Dropdown ka ek option: id server ko jaati hai, name dikhta hai. */
+data class QaaOption(val id: String, val name: String)
+
+/**
+ * State / District / Block / Panchayat / Type: GetEnterpriseWithInstallationList ke query param.
+ * search: phone par hi (naam / mobile / uuid / reg. code / village) loaded list me.
+ */
 data class QaaFilter(
-    val state: String = "",
-    val district: String = "",
-    val block: String = "",
-    val panchayat: String = "",
+    val state: QaaOption? = null,
+    val district: QaaOption? = null,
+    val block: QaaOption? = null,
+    val panchayat: QaaOption? = null,
+    val enterpriseType: QaaOption? = null,
     val search: String = ""
-)
+) {
+    /** Server ko jaane wale filter. Khaali = sab. */
+    fun serverParams(): Map<String, String> = buildMap {
+        state?.let { put("StateId", it.id) }
+        district?.let { put("DistrictId", it.id) }
+        block?.let { put("BlockId", it.id) }
+        panchayat?.let { put("GPId_pk", it.id) }            // list API me GP ka param yahi
+        enterpriseType?.let { put("TypeofEnterpiseId", it.id) }   // API ki spelling hi
+    }
+}
 
 object QaaBeneficiaryLogic {
 
@@ -84,8 +108,9 @@ object QaaBeneficiaryLogic {
             }
             r.endObject()
         }
+        // success:false aksar "data nahi mila" hota hai (filter ka koi record nahi): khaali list + message
         return if (success) list to null
-        else emptyList<QaaBeneficiary>() to (message ?: "Failed to load beneficiaries")
+        else emptyList<QaaBeneficiary>() to (message ?: "No beneficiaries found")
     }
 
     private fun readText(r: JsonReader): String? = when (r.peek()) {
@@ -102,39 +127,60 @@ object QaaBeneficiaryLogic {
         return SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(Date(ms))
     }
 
-    /** Naam ke hisab se sorted, case ka farak ek hi maana (pehli spelling dikhti hai). */
-    private fun options(values: List<String>): List<String> =
-        values.filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
-            .sortedBy { it.lowercase() }
+    /**
+     * GetAllDistrict / GetAllBlock / GetAllGP ka response -> options.
+     * Format pakka nahi, isliye: array "Data"/"data" me (ya seedha array), id = idKeys me se pehli
+     * mili key (warna "...Id" wali), name = nameKeys me se (warna "...Name" wali).
+     */
+    fun parseOptions(text: String, idKeys: List<String>, nameKeys: List<String>): List<QaaOption> {
+        val root = runCatching { JsonParser.parseString(text.trim()) }.getOrNull() ?: return emptyList()
+        val array = when {
+            root.isJsonArray -> root.asJsonArray
+            root.isJsonObject -> root.asJsonObject.entrySet().firstOrNull { it.value.isJsonArray }?.value?.asJsonArray
+            else -> null
+        } ?: return emptyList()
+        return optionList(array.filter { it.isJsonObject }.mapNotNull { e ->
+            val o = e.asJsonObject
+            // Fallback: "..._pk" (apni primary key) ya "Id"
+            val id = pick(o, idKeys) { it.endsWith("_pk", true) || it.equals("id", true) }
+            val name = pick(o, nameKeys) { it.endsWith("name", true) }
+            if (id.isEmpty() || name.isEmpty()) null else QaaOption(id, name)
+        })
+    }
 
-    private fun QaaBeneficiary.inState(state: String) =
-        state.isEmpty() || this.state.equals(state, true)
+    private fun pick(o: JsonObject, keys: List<String>, fallback: (String) -> Boolean): String {
+        fun text(e: JsonElement?) = e?.takeIf { it.isJsonPrimitive }?.asString?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.equals("null", true) }
+        keys.forEach { k -> o.entrySet().firstOrNull { it.key.equals(k, true) }?.let { e -> text(e.value)?.let { return it } } }
+        return o.entrySet().firstOrNull { fallback(it.key) && text(it.value) != null }?.let { text(it.value) }.orEmpty()
+    }
 
-    private fun QaaBeneficiary.inDistrict(district: String) =
-        district.isEmpty() || this.district.equals(district, true)
+    /** Naam ke hisab se sorted, same id ek baar. */
+    private fun optionList(list: List<QaaOption>) =
+        list.filter { it.id.isNotEmpty() && it.name.isNotEmpty() }
+            .distinctBy { it.id }
+            .sortedBy { it.name.lowercase() }
 
-    private fun QaaBeneficiary.inBlock(block: String) =
-        block.isEmpty() || this.block.equals(block, true)
+    /** API na chale to dropdown list ke records se (records me StateId / DistrictId / BlockId hain). */
+    fun states(all: List<QaaBeneficiary>) = optionList(all.map { QaaOption(it.stateId, it.state) })
 
-    fun states(all: List<QaaBeneficiary>) = options(all.map { it.state })
+    fun enterpriseTypes(all: List<QaaBeneficiary>) =
+        optionList(all.map { QaaOption(it.typeId, it["TypeofEnterprise"].trim()) })
 
-    fun districts(all: List<QaaBeneficiary>, state: String) =
-        options(all.filter { it.inState(state) }.map { it.district })
+    fun districts(all: List<QaaBeneficiary>, stateId: String?) =
+        optionList(all.filter { stateId == null || it.stateId == stateId }.map { QaaOption(it.districtId, it.district) })
 
-    fun blocks(all: List<QaaBeneficiary>, state: String, district: String) =
-        options(all.filter { it.inState(state) && it.inDistrict(district) }.map { it.block })
+    fun blocks(all: List<QaaBeneficiary>, districtId: String?) =
+        optionList(all.filter { districtId == null || it.districtId == districtId }.map { QaaOption(it.blockId, it.block) })
 
-    fun panchayats(all: List<QaaBeneficiary>, state: String, district: String, block: String) =
-        options(all.filter { it.inState(state) && it.inDistrict(district) && it.inBlock(block) }
-            .map { it.panchayat })
-
+    /** Phone par lagne wala filter: search, aur Panchayat (sirf tab jab records me GP ka naam ho). */
     fun apply(all: List<QaaBeneficiary>, f: QaaFilter): List<QaaBeneficiary> {
         val q = f.search.trim()
+        val gp = f.panchayat?.name
+        val hasGp = all.any { it.gpName.isNotEmpty() }
         return all.filter {
-            it.inState(f.state) && it.inDistrict(f.district) && it.inBlock(f.block) &&
-                    (f.panchayat.isEmpty() || it.panchayat.equals(f.panchayat, true)) &&
-                    (q.isEmpty() || listOf(it.enterprise, it.owner, it.mobile, it["Temp_RegCode"], it.village)
+            (gp == null || !hasGp || it.gpName.equals(gp, true)) &&
+                    (q.isEmpty() || listOf(it.enterprise, it.owner, it.mobile, it.uuid, it["Temp_RegCode"], it.village)
                         .any { v -> v.contains(q, ignoreCase = true) })
         }
     }

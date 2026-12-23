@@ -25,6 +25,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Query
+import retrofit2.http.QueryMap
 import retrofit2.http.Streaming
 
 interface ApiService {
@@ -120,6 +121,22 @@ interface ApiService {
     @Streaming
     @GET("APIServiceToken/GetEnterpriseWithInstallationList")
     fun getAllBeneficiaryListQAAA(
-        @Header("Authorization") token: String
-    ): Call<okhttp3.ResponseBody>
+        @Header("Authorization") token: String,
+        @QueryMap filters: Map<String, String>
+    ): Call<ResponseBody>
+
+    @GET("APIServiceToken/GetAllDistrict")
+    fun getAllDistrictQaa(@Header("Authorization") token: String,
+                          @Query("StateId") stateId: String): Call<ResponseBody>
+
+    @GET("APIServiceToken/GetAllBlock")
+    fun getAllBlockQaa(@Header("Authorization") token: String,
+                       @Query("StateId") stateId: String,
+                       @Query("DistrictId") districtId: String): Call<ResponseBody>
+
+    @GET("APIServiceToken/GetAllGP")
+    fun getAllGpQaa(@Header("Authorization") token: String,
+                    @Query("StateId") stateId: String,
+                    @Query("DistrictId") districtId: String,
+                    @Query("BlockId") blockId: String): Call<ResponseBody>
 }

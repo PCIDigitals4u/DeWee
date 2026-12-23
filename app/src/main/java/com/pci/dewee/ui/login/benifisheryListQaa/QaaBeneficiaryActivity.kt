@@ -200,7 +200,7 @@ private fun QaaBeneficiaryScreen(
             }
 
             vm.shown.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No beneficiaries found", color = QaaMuted)
+                Text(vm.emptyMessage ?: "No beneficiaries found", color = QaaMuted)
             }
 
             else -> LazyColumn(
@@ -262,18 +262,15 @@ private fun Filters(vm: QaaBeneficiaryViewModel) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterBox("State", f.state, QaaBeneficiaryLogic.states(vm.all),
-                Modifier.weight(1f), vm::setState)
-            FilterBox("District", f.district, QaaBeneficiaryLogic.districts(vm.all, f.state),
-                Modifier.weight(1f), vm::setDistrict)
+            OptionFilter("State", f.state, vm.states, Modifier.weight(1f), vm::setState)
+            OptionFilter("District", f.district, vm.districts, Modifier.weight(1f), vm::setDistrict)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterBox("Block", f.block, QaaBeneficiaryLogic.blocks(vm.all, f.state, f.district),
-                Modifier.weight(1f), vm::setBlock)
-            FilterBox("Panchayat", f.panchayat,
-                QaaBeneficiaryLogic.panchayats(vm.all, f.state, f.district, f.block),
-                Modifier.weight(1f), vm::setPanchayat)
+            OptionFilter("Block", f.block, vm.blocks, Modifier.weight(1f), vm::setBlock)
+            OptionFilter("Panchayat", f.panchayat, vm.panchayats, Modifier.weight(1f), vm::setPanchayat)
         }
+        OptionFilter("Type of Enterprise", f.enterpriseType, vm.enterpriseTypes,
+            Modifier.fillMaxWidth(), vm::setEnterpriseType)
         OutlinedTextField(
             value = f.search,
             onValueChange = vm::setSearch,
@@ -283,13 +280,27 @@ private fun Filters(vm: QaaBeneficiaryViewModel) {
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${vm.shown.size} of ${vm.all.size} beneficiaries",
+                "${vm.shown.size} beneficiaries",
                 fontSize = 12.sp,
                 color = QaaMuted,
                 modifier = Modifier.weight(1f)
             )
-            if (f != QaaFilter()) TextButton(onClick = vm::clearFilters) { Text("Clear filters") }
+            if (!vm.isDefaultFilter) TextButton(onClick = vm::clearFilters) { Text("Clear filters") }
         }
+    }
+}
+
+/** id wale option ka dropdown. "All" = filter hata do (null). */
+@Composable
+private fun OptionFilter(
+    label: String,
+    value: QaaOption?,
+    options: List<QaaOption>,
+    modifier: Modifier,
+    onSelect: (QaaOption?) -> Unit
+) {
+    FilterBox(label, value?.name.orEmpty(), options.map { it.name }, modifier) { name ->
+        onSelect(if (name.isEmpty()) null else options.firstOrNull { it.name == name })
     }
 }
 
