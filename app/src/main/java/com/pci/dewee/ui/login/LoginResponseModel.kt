@@ -71,6 +71,7 @@ data class LoginResponseModel(
     val mstSMDUdyamBarrier: List<SmdOption>? = null,
     val mstSMDUdyamIntent: List<SmdOption>? = null,
     val mstSMDYesNotWare: List<SmdOption>? = null,
+    val LeadSMD: List<com.google.gson.JsonObject>? = null,
 
     val Message: String? = null,
 )

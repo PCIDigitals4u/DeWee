@@ -41,6 +41,7 @@ import com.pci.dewee.ui.data.db.User
 import com.pci.dewee.ui.data.network.MyApi
 import com.pci.dewee.ui.data.network.NetworkConnectionInterceptor
 import com.pci.dewee.ui.data.repositry.Repository
+import com.pci.dewee.ui.login.benifisheryFormSamrifhi.SmdLoginLeadMapper
 import com.pci.dewee.utill.Coroutines
 import com.pci.dewee.utill.DialogUtil
 import com.pci.dewee.utill.NetworkUtils
@@ -352,7 +353,7 @@ class LoginActivity : AppCompatActivity() {
                         // BENEFICIARY
                         // ==========================================
 
-                        if (!authResponse.BFYD.isNullOrEmpty()) {
+                       /* if (!authResponse.BFYD.isNullOrEmpty()) {
 
                             authResponse.BFYD.forEach {
                                 it.isExported = 1
@@ -362,6 +363,40 @@ class LoginActivity : AppCompatActivity() {
                             repository.saveBeneficaryMaster(
                                 authResponse.BFYD
                             )
+                        }*/
+                        // ==========================================
+// BENEFICIARY
+// DEWEE: pehle jaisa BFYD se
+// SMD:   BFYD nahi, LeadSMD se
+// ==========================================
+
+                        val isSmdUser = authResponse.User.firstOrNull()?.TypeOfApplication
+                            .equals("SMD", ignoreCase = true)
+
+                        if (isSmdUser) {
+
+                            if (!authResponse.LeadSMD.isNullOrEmpty()) {
+
+                                val leads = SmdLoginLeadMapper.toBeneficiaries(authResponse.LeadSMD)
+
+                                Log.d("LoginActivity", "LeadSMD saved: ${leads.size}")
+
+                                repository.saveBeneficaryMaster(leads)
+                            }
+
+                        } else {
+
+                            if (!authResponse.BFYD.isNullOrEmpty()) {
+
+                                authResponse.BFYD.forEach {
+                                    it.isExported = 1
+                                    it.isExportedImage = if (it.EnterpriseImgPath.isNullOrBlank()) 0 else 1
+                                }
+
+                                repository.saveBeneficaryMaster(
+                                    authResponse.BFYD
+                                )
+                            }
                         }
 
                         // ==========================================
