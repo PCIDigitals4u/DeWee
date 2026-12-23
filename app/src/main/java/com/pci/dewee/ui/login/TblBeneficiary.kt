@@ -18,7 +18,7 @@ data class TblBeneficiary(
     val CaptureDate: String? = null,
     val CategoryBusinessInstallationId: Int? = null,
     val CreatedBy: String? = null,
-    val CreatedOn: String? = null,
+    var CreatedOn: String? = null,
     val DGCapacity: String? = null,
     val DGYesAverageDailyHours: String? = null,
     val DOB: String? = null,
@@ -54,7 +54,7 @@ data class TblBeneficiary(
     val SpaceAvailable_Area: String? = null,
     val StateId: Int? = null,
     val SynDate: String? = null,
-    val Temp_RegCode: String? = null,
+    var Temp_RegCode: String? = null,
     val TypeofEnterpriseBusinId: Int? = null,
     val TypeofRelative: Int? = null,
     val VO: String? = null,
@@ -179,7 +179,7 @@ data class TblBeneficiary(
     var InstalmentBreakAtStart: String? = null,
     @SerializedName("LoanSecurityOfferId", alternate = ["LoanSecurityOffer"])
     var LoanSecurityOffer: String? = null,
-    var WillingInterestRate: Double? = null,
+    var WillingInterestRate: Int? = null,
     @SerializedName("PreferredLoanSourceId", alternate = ["PreferredLoanSource"])
     var PreferredLoanSource: String? = null,
 

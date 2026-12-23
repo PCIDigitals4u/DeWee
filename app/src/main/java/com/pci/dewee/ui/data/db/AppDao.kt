@@ -423,6 +423,8 @@ SELECT
     @Query("DELETE FROM SmdOptionEntity")
     suspend fun clearSmdOptions()
 
-
+    // AppDao
+    @Update
+    suspend fun updateBeneficiary(b: TblBeneficiary)
 
 }

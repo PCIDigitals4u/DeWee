@@ -25,6 +25,7 @@ import com.pci.dewee.ui.data.network.RetrofitClient
 import com.pci.dewee.ui.data.repositry.ConsentRepository
 import com.pci.dewee.ui.data.repositry.Repository
 import com.pci.dewee.ui.login.benifisheryFormSamrifhi.SmdLeadMapper
+import com.pci.dewee.ui.login.benifisheryFormSamrifhi.SmdUploadResponse
 import com.pci.dewee.ui.login.benifisheryFormSamrifhi.TYPE_SMD
 import com.pci.dewee.utill.NetworkUtils
 import com.pci.dewee.utill.maskMobileNumber
@@ -124,9 +125,9 @@ class TblBeneficiaryViewModel(
             districtName = district,
             blockName = block,
             gpName = gp,
-            creditUploaded     = b.IsCRD.isOne(),
-            energyUploaded     = b.IsER.isOne(),
-            solarUploaded      = b.IsIC.isOne(),
+            creditUploaded = b.IsCRD.isOne(),
+            energyUploaded = b.IsER.isOne(),
+            solarUploaded = b.IsIC.isOne(),
             solarImageUploaded = b.IsICImage.isOne()
         )
     }
@@ -148,9 +149,9 @@ class TblBeneficiaryViewModel(
     }
 
     private fun serverFlags(b: TblBeneficiary) = CardExtras(
-        creditUploaded     = b.IsCRD.isOne(),
-        energyUploaded     = b.IsER.isOne(),
-        solarUploaded      = b.IsIC.isOne(),
+        creditUploaded = b.IsCRD.isOne(),
+        energyUploaded = b.IsER.isOne(),
+        solarUploaded = b.IsIC.isOne(),
         solarImageUploaded = b.IsICImage.isOne()
     )
 
@@ -169,9 +170,9 @@ class TblBeneficiaryViewModel(
             null
         }
         val merged = CardExtras(
-            creditUploaded     = server.creditUploaded || (local?.creditDone ?: 0) == 1,
-            energyUploaded     = server.energyUploaded || (local?.energyDone ?: 0) == 1,
-            solarUploaded      = server.solarUploaded || (local?.solarDone ?: 0) == 1,
+            creditUploaded = server.creditUploaded || (local?.creditDone ?: 0) == 1,
+            energyUploaded = server.energyUploaded || (local?.energyDone ?: 0) == 1,
+            solarUploaded = server.solarUploaded || (local?.solarDone ?: 0) == 1,
             solarImageUploaded = server.solarImageUploaded || (local?.solarImageDone ?: 0) == 1
         )
         uploadStatusCache[uuid] = merged
@@ -274,11 +275,21 @@ class TblBeneficiaryViewModel(
             e.isJsonArray -> e.asJsonArray.firstOrNull { it.isJsonObject }?.asJsonObject
             e.isJsonPrimitive && e.asJsonPrimitive.isString ->            // JSON string ke andar JSON
                 runCatching { firstObj(JsonParser.parseString(e.asString)) }.getOrNull()
+
             else -> null
         }
         if (root.isJsonArray) return firstObj(root)
         val obj = root.takeIf { it.isJsonObject }?.asJsonObject ?: return null
-        for (key in listOf("data", "Data", "Table", "table", "result", "Result", "beneficiary", "lead")) {
+        for (key in listOf(
+            "data",
+            "Data",
+            "Table",
+            "table",
+            "result",
+            "Result",
+            "beneficiary",
+            "lead"
+        )) {
             val inner = obj.entrySet().firstOrNull { it.key.equals(key, ignoreCase = true) }?.value
             val found = firstObj(inner) ?: continue
             // data ke andar bhi "beneficiary"/"lead" ho sakta hai
@@ -377,7 +388,10 @@ class TblBeneficiaryViewModel(
             ),
             "Enterprise" to listOf(
                 "Type of Enterprise" to withOther("TypeofEnterprise", "EnterpriseBusinId_other"),
-                "Enterprise Category" to withOther("EnterpriseCategoryName", "EnterpriseCategoryOther"),
+                "Enterprise Category" to withOther(
+                    "EnterpriseCategoryName",
+                    "EnterpriseCategoryOther"
+                ),
                 "Category of Business Installation" to text("CategoryBusinessInstallation"),
                 "Enterprise owned by PwD" to text("YesNoEnterprisePwD")
             ),
@@ -472,7 +486,9 @@ class TblBeneficiaryViewModel(
             ),
             "Other" to listOf(
                 "Remarks" to text("Remarks"),
-                "Added Through Referral" to (if ((raw("ReferralId")?.toIntOrNull() ?: 0) != 0) "Yes" else null),
+                "Added Through Referral" to (if ((raw("ReferralId")?.toIntOrNull()
+                        ?: 0) != 0
+                ) "Yes" else null),
                 "Created On" to date("CreatedOn"),
                 "Last Updated" to date("UpdatedOn")
             )
@@ -502,6 +518,7 @@ class TblBeneficiaryViewModel(
                     val v = smdValue(key, value.asString) ?: continue
                     rows += label to v
                 }
+
                 value.isJsonArray -> {
                     val parts = value.asJsonArray.mapNotNull { item ->
                         when {
@@ -511,11 +528,13 @@ class TblBeneficiaryViewModel(
                                 .filter { it.isNotEmpty() }
                                 .joinToString(" - ")
                                 .takeIf { it.isNotEmpty() }
+
                             else -> null
                         }
                     }
                     if (parts.isNotEmpty()) rows += label to parts.joinToString(", ")
                 }
+
                 value.isJsonObject && prefix.isEmpty() ->               // ek level tak nested
                     rows += smdRows(value.asJsonObject, "$label: ")
             }
@@ -535,7 +554,11 @@ class TblBeneficiaryViewModel(
             val digits = Regex("\\d{10}").find(v)?.value
             return if (digits != null) maskMobileNumber(digits) else v
         }
-        if (key.contains("photo", ignoreCase = true) || key.contains("image", ignoreCase = true)) return null
+        if (key.contains("photo", ignoreCase = true) || key.contains(
+                "image",
+                ignoreCase = true
+            )
+        ) return null
         return when (v.lowercase()) {
             "true" -> "Yes"
             "false" -> "No"
@@ -554,7 +577,10 @@ class TblBeneficiaryViewModel(
     /** Photo: http se shuru hone wala URL (EnterprisePhotoURL / ...PhotoPath / ImageURL). */
     private fun smdPhotoUrl(obj: JsonObject): String? = obj.entrySet()
         .filter {
-            (it.key.contains("photo", ignoreCase = true) || it.key.contains("image", ignoreCase = true)) &&
+            (it.key.contains("photo", ignoreCase = true) || it.key.contains(
+                "image",
+                ignoreCase = true
+            )) &&
                     !it.key.contains("base64", ignoreCase = true)
         }
         .mapNotNull { it.value.takeIf { v -> v.isJsonPrimitive }?.asString?.trim() }
@@ -567,16 +593,19 @@ class TblBeneficiaryViewModel(
             false -> "No"
             null -> "-"
         }
+
         // API kabhi "[7317746696](tel:...)" format me deti hai to number nikaal lo
         fun phone(v: String?): String {
             val digits = Regex("\\d{10}").find(v.orEmpty())?.value
             return if (digits == null) "-" else maskMobileNumber(digits)
         }
+
         // "/Date(1747333800000)/" -> 16-May-2025
         fun date(v: String?): String {
             val ms = Regex("-?\\d+").find(v.orEmpty())?.value?.toLongOrNull() ?: return "-"
             return SimpleDateFormat("dd-MMM-yyyy", Locale.US).format(Date(ms))
         }
+
         fun withOther(main: String?, other: String?): String {
             val m = main.s()
             return if (!other.isNullOrBlank()) "$m (${other.trim()})" else m
@@ -658,7 +687,10 @@ class TblBeneficiaryViewModel(
             "Employees (Regular)" to b.NoofEmployeesRegular.s(),
             "Employees (Paid)" to b.NoofPaidEmployees.s(),
             "Women Employees" to b.NoofWomenEmployees.s(),
-            "Educational Attainment" to withOther(b.EducationalAttainmentName, b.OtherEducationalAttainment),
+            "Educational Attainment" to withOther(
+                b.EducationalAttainmentName,
+                b.OtherEducationalAttainment
+            ),
 
             // Other
             "Remarks" to b.Remarks.s(),
@@ -725,7 +757,8 @@ class TblBeneficiaryViewModel(
             .first()
             .firstOrNull {
                 it.uuid.equals(leadUuid.trim(), ignoreCase = true) ||
-                        Prefs.getString("smd_lead_${it.uuid}", "").equals(leadUuid.trim(), ignoreCase = true)
+                        Prefs.getString("smd_lead_${it.uuid}", "")
+                            .equals(leadUuid.trim(), ignoreCase = true)
             }
 
     fun uploadData(b: TblBeneficiary) {
@@ -798,67 +831,8 @@ class TblBeneficiaryViewModel(
      * SMD lead upload: Final Submit par bani lead_smd_<uuid>.json + image (base64) ek hi JSON me
      * APIServiceToken/SMDLeadPostJsonData par jaati hai. Success par data aur image dono exported=1.
      */
-    /* fun uploadSmdLead(b: TblBeneficiary) {
-         if (_progress.value != null) return                 // double tap guard
-         val uuid = b.uuid ?: return
-         viewModelScope.launch {
-             _progress.value = "Uploading data, please wait..."
-             try {
-                 val file = File(app.filesDir, SmdLeadMapper.fileName(uuid))
-                 if (!file.exists()) {
-                     toast("Lead data not found. Open Edit and submit the lead again.")
-                     return@launch
-                 }
-                 val obj = JsonParser.parseString(file.readText()).asJsonObject
 
-                 // image: nahi mili to file manager se select karwao (wahi popup)
-                 val img = withContext(Dispatchers.IO) { PersistentImageStore.getFile(app, photoName(b)) }
-                 if (img == null) {
-                     _events.send(BeneficiaryEvent.ImageMissing(b))
-                     return@launch
-                 }
-                 val b64 = withContext(Dispatchers.IO) { ImageUtils.fileToBase64(img.absolutePath) }
-                 if (b64.isEmpty()) {
-                     toast("Failed to encode image!")
-                     return@launch
-                 }
-
-                 obj.addProperty(
-                     "EnterprisePhotobase64",
-                     if (b64.startsWith("data:")) b64 else "data:image/jpeg;base64,$b64"
-                 )
-                 obj.addProperty("Version", versionName())
-                 obj.addProperty("CreatedBy", Prefs.getString("username", ""))
-
-                 val body = obj.toString().toRequestBody("application/json".toMediaType())
-                 val response = withContext(Dispatchers.IO) {
-                     RetrofitClient.instance.postSmdLead(AUTH_TOKEN, body).execute()
-                 }
-                 val text = withContext(Dispatchers.IO) {
-                     response.body()?.string() ?: response.errorBody()?.string().orEmpty()
-                 }
-                 Log.d("SMD_UPLOAD", "http=${response.code()} body=$text")
-
-                 // TODO: server ke asli response ke hisaab se success condition badlo
-                 if (response.isSuccessful && text.contains("success", ignoreCase = true)) {
-                     withContext(Dispatchers.IO) {
-                         repository.updateIsExported(uuid, 1)
-                         repository.updateIsExportedImage(uuid, 1)        // image isi JSON me gayi
-                     }
-                     toast("Data uploaded successfully!")
-                     _events.send(BeneficiaryEvent.Reload)
-                 } else {
-                     toast(if (text.isNotBlank()) text.take(150) else "Upload failed (HTTP ${response.code()})")
-                 }
-             } catch (e: Throwable) {                         // OutOfMemoryError bhi pakdega
-                 Log.e("SMD_UPLOAD", "failed", e)
-                 toast("Error: ${e.message}")
-             } finally {
-                 _progress.value = null
-             }
-         }
-     }*/
-    fun uploadSmdLead(b: TblBeneficiary) {
+    /*fun uploadSmdLead(b: TblBeneficiary) {
         if (_progress.value != null) return                 // double tap guard
         val uuid = b.uuid?.trim() ?: return
         _progress.value = "Please wait..."
@@ -938,6 +912,106 @@ class TblBeneficiaryViewModel(
                 _progress.value = null
             }
         }
+    }*/
+
+
+    fun uploadSmdLead(b: TblBeneficiary) {
+        if (_progress.value != null) return                 // double tap guard
+        val uuid = b.uuid?.trim() ?: return
+        _progress.value = "Please wait..."
+        viewModelScope.launch {
+            try {
+                // ── 1) Pehle local check, abhi server par kuch nahi jaata ──
+                val file = File(app.filesDir, SmdLeadMapper.fileName(uuid))
+                if (!file.exists()) {
+                    toast("Lead data not found. Open Edit and submit the lead again.")
+                    return@launch
+                }
+                val img = withContext(Dispatchers.IO) { PersistentImageStore.getFile(app, photoName(b)) }
+                if (img == null) {
+                    _events.send(BeneficiaryEvent.ImageMissing(b))
+                    return@launch
+                }
+                val b64 = withContext(Dispatchers.IO) { ImageUtils.fileToBase64(img.absolutePath) }
+                if (b64.isEmpty()) {
+                    toast("Failed to encode image!")
+                    return@launch
+                }
+
+                // ── 2) Consent ──
+                // null = consent nahi gaya (toast andar hi dikh chuka) -> lead data NAHI jaayega
+                val consentFormId = uploadConsentFirst(b) ?: return@launch
+
+                // ── 3) Lead data ──
+                _progress.value = "Uploading data, please wait..."
+                val obj = withContext(Dispatchers.IO) {
+                    JsonParser.parseString(file.readText()).asJsonObject
+                }
+                obj.addProperty(
+                    "EnterprisePhotobase64",
+                    if (b64.startsWith("data:")) b64 else "data:image/jpeg;base64,$b64"
+                )
+                // ...Id wali keys + ReferralId, ConsentId, Remarks, TypeOfApplication
+                SmdLeadMapper.addServerKeys(obj)
+                // ConsentId = consent upload se mila ConsentFormId_pk.
+                // addServerKeys ke BAAD set karna zaroori hai, warna wo apni (null/purani) value daal deta hai.
+                obj.addProperty("ConsentId", consentFormId)
+                obj.addProperty("ConsentFormId_fk", consentFormId)
+                obj.addProperty("Version", versionName())
+                obj.addProperty("CreatedBy", Prefs.getString("userId", ""))
+
+                logFullJson(obj)                             // sirf debug build me
+
+                val body = obj.toString().toRequestBody("application/json".toMediaType())
+                val response = withContext(Dispatchers.IO) {
+                    RetrofitClient.instance.postSmdLead(AUTH_TOKEN, body).execute()
+                }
+                val text = withContext(Dispatchers.IO) {
+                    response.body()?.string() ?: response.errorBody()?.string().orEmpty()
+                }
+                Log.d("SMD_UPLOAD", "http=${response.code()} body=$text")
+
+                // Pehle sirf text.contains("success") check hota tha. Error response
+                // {"success":false,"message":"..."} me bhi "success" shabd hota hai,
+                // isliye error par bhi "uploaded" dikhta tha aur record exported mark ho jaata tha.
+                val result = parseSmdUploadResult(text)
+                if (response.isSuccessful && result.success) {
+                    // Server ke diye fields: SMDID_pk, LeadRegCode, UniqueId, CreatedOn
+                    val info = SmdUploadResponse.parse(text)
+                    Log.d("SMD_UPLOAD", "server fields=$info")
+                    withContext(Dispatchers.IO) {
+                        // Screen wala `b` nahi badalte: usi object ko badalne se nayi list purani ke
+                        // barabar lagti thi aur list refresh nahi hoti thi. Isliye copy banakar update.
+                        val updated = Gson().fromJson(Gson().toJson(b), TblBeneficiary::class.java)
+                        if (info != null) {
+                            info.smdId?.let { updated.BeneficiaryId_pk = it }          // SMDID_pk
+                            info.leadRegCode?.let { updated.Temp_RegCode = it }       // LeadRegCode
+                            info.createdOn?.let { updated.CreatedOn = it }            // data.CreatedOn
+                            // UniqueId / EnterprisePhotoPath: lead ki JSON file me
+                            SmdUploadResponse.saveToLeadFile(file, info)
+                        }
+                        updated.isExported = 1
+                        updated.isExportedImage = 1                                  // image isi JSON me gayi
+                        repository.updateBeneficiary(updated)
+                        // Pakka: purane flag wale functions bhi chala do (agar @Update kisi wajah se match na kare)
+                        repository.updateIsExported(uuid, 1)
+                        repository.updateIsExportedImage(uuid, 1)
+                    }
+                    toast(result.message?.takeIf { it.isNotBlank() } ?: "Data uploaded successfully!")
+                    _events.send(BeneficiaryEvent.Reload)
+                } else {
+                    toast(
+                        result.message?.takeIf { it.isNotBlank() }?.take(150)
+                            ?: "Upload failed (HTTP ${response.code()})"
+                    )
+                }
+            } catch (e: Throwable) {                         // OutOfMemoryError bhi pakdega
+                Log.e("SMD_UPLOAD", "failed", e)
+                toast("Error: ${e.message}")
+            } finally {
+                _progress.value = null
+            }
+        }
     }
 
     private data class SmdUploadResult(val success: Boolean, val message: String?)
@@ -961,12 +1035,16 @@ class TblBeneficiaryViewModel(
         val root = try {
             JsonParser.parseString(raw)
         } catch (e: Exception) {
-            return SmdUploadResult(false, raw)                  // JSON nahi hai -> error text dikhao
+            return SmdUploadResult(
+                false,
+                raw
+            )                  // JSON nahi hai -> error text dikhao
         }
         val obj = when {
             root.isJsonObject -> root.asJsonObject
             root.isJsonArray && root.asJsonArray.size() > 0 && root.asJsonArray[0].isJsonObject ->
                 root.asJsonArray[0].asJsonObject
+
             else -> return SmdUploadResult(false, raw)
         }
 
@@ -984,7 +1062,8 @@ class TblBeneficiaryViewModel(
         // retValue: top level, ya "message" ke andar JSON string (Table / table [0].retValue)
         fun retValueOf(o: JsonObject): String? {
             o.str("retValue", "RetValue")?.let { return it }
-            val table = o.entrySet().firstOrNull { it.key.equals("table", ignoreCase = true) }?.value
+            val table =
+                o.entrySet().firstOrNull { it.key.equals("table", ignoreCase = true) }?.value
             if (table != null && table.isJsonArray && table.asJsonArray.size() > 0 &&
                 table.asJsonArray[0].isJsonObject
             ) return table.asJsonArray[0].asJsonObject.str("retValue", "RetValue")
@@ -1032,8 +1111,12 @@ class TblBeneficiaryViewModel(
         val photoLength = copy.get("EnterprisePhotobase64")?.asString?.length ?: 0
         copy.addProperty("EnterprisePhotobase64", "<photo, $photoLength characters>")
         val text = GsonBuilder().setPrettyPrinting().serializeNulls().create().toJson(copy)
-        text.lines().chunked(40).forEach { Log.d("SMD_JSON", it.joinToString("\n")) }   // Logcat ki limit
-        Log.d("SMD_JSON", "null fields = ${obj.entrySet().filter { it.value.isJsonNull }.map { it.key }}")
+        text.lines().chunked(40)
+            .forEach { Log.d("SMD_JSON", it.joinToString("\n")) }   // Logcat ki limit
+        Log.d(
+            "SMD_JSON",
+            "null fields = ${obj.entrySet().filter { it.value.isJsonNull }.map { it.key }}"
+        )
     }
 
     /**
@@ -1067,7 +1150,10 @@ class TblBeneficiaryViewModel(
                 val response = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.postDataAddCall(AUTH_TOKEN, request).execute()
                 }
-                Log.d("CALL_REMARKS", "http=${response.code()} body=${Gson().toJson(response.body())}")
+                Log.d(
+                    "CALL_REMARKS",
+                    "http=${response.code()} body=${Gson().toJson(response.body())}"
+                )
 
                 if (response.isSuccessful) {
                     val body = response.body()
@@ -1148,7 +1234,10 @@ class TblBeneficiaryViewModel(
                     toast("Failed to encode image!")
                     return@launch
                 }
-                Log.d("IMG_UPLOAD", "uuid=${b.uuid} path=$photoPath base64Length=${imageBase64.length}")
+                Log.d(
+                    "IMG_UPLOAD",
+                    "uuid=${b.uuid} path=$photoPath base64Length=${imageBase64.length}"
+                )
 
                 val response = withContext(Dispatchers.IO) {
                     RetrofitClient.instance.uploadEnterpriseImage(

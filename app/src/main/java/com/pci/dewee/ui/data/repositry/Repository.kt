@@ -616,5 +616,6 @@ class Repository(
             db.getDao().insertSmdOptions(rows)
         }
     }
+    suspend fun updateBeneficiary(b: TblBeneficiary) = db.getDao().updateBeneficiary(b)
 
 }

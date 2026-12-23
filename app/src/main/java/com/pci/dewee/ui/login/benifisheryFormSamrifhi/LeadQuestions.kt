@@ -203,7 +203,17 @@ object LeadQuestions {
             ),
             Question(
                 "50", "Which months are slowest?", QType.MULTI, MONTHS,
-                visibleIf = { (it.int("49") ?: 0) > 0 }),
+                visibleIf = { (it.int("49") ?: 0) > 0 },
+                // Qn 49 me jitne mahine likhe, utne hi chunne hain (2 likha to koi bhi 2 mahine)
+                validate = { a ->
+                    val n = a.int("49") ?: 0
+                    val picked = a.multi("50").size
+                    when {
+                        n <= 0 || picked == 0 -> null
+                        picked != n -> "Select exactly $n month${if (n > 1) "s" else ""} (as per Qn 49)"
+                        else -> null
+                    }
+                }),
             Question(
                 "51",
                 "In a slow month, what are your sales (₹)?",

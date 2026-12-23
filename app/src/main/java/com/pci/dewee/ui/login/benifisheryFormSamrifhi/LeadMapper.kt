@@ -122,9 +122,12 @@ object LeadMapper {
         put("58", b.EverTakenBusinessLoan)
         put("59", b.HasOutstandingLoan)
         put("60", b.ActiveLoansCount?.toString())
-        putId("61", b.LoanSource); putId("62", b.LoanPurpose)
-        put("63", num(b.OriginalLoanAmount)); put("64", num(b.LoanOutstandingBalance))
-        put("65", b.LoanTenureMonths?.toString()); put("66", num(b.LoanEmiAmount))
+        putId("61", b.LoanSource);
+        putId("62", b.LoanPurpose)
+        put("63", num(b.OriginalLoanAmount))
+        put("64", num(b.LoanOutstandingBalance))
+        put("65", b.LoanTenureMonths?.toString());
+        put("66", num(b.LoanEmiAmount))
         putId("67", b.LoanEmiFrequency)
         put("68", b.LoanInterestRate)
         putId("69", b.EmiMissed)
@@ -156,7 +159,8 @@ object LeadMapper {
         put("98", b.SeparateBusinessBankAccount)
         putId("99", b.TransactionMode)
         put("100", b.UdyamRegistered)
-        putId("101", b.WhyNotUdyamRegistered); putId("102", b.WantUdyamFuture)
+        putId("101", b.WhyNotUdyamRegistered);
+        putId("102", b.WantUdyamFuture)
         putId("103", b.FiledITR); putId("104", b.WhoDecidesIncomeSpend)
         put("105", b.VisitedBankOnOwn)
 
@@ -189,7 +193,7 @@ object LeadMapper {
             .joinToString(",").ifEmpty { null }
 
         // Qn 84 label like "12" / "12%" -> 12.0
-        val willingRate = a.s("84")?.let { Regex("\\d+(\\.\\d+)?").find(it)?.value }?.toDoubleOrNull()
+        val willingRate = a.s("84")?.let { Regex("\\d+(\\.\\d+)?").find(it)?.value }?.toInt()
 
         return TblBeneficiary(
             // ── Section A: fields that already existed ──

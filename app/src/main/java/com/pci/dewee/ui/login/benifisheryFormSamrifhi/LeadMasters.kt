@@ -252,7 +252,24 @@ object SmdLeadMapper {
         }
         // Qn 29 "Remarks (if enterprise category is Others)". Category Others na ho to null.
         if (!o.has("Remarks")) o.add("Remarks", o.get("EnterpriseCategoryOther") ?: JsonNull.INSTANCE)
+        // WillingInterestRate int hai: purani pending file me 12.0 ho to 12
+        o.get("WillingInterestRate")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+            ?.let { o.addProperty("WillingInterestRate", it.asDouble.toInt()) }
+        // "Other" ke text wali keys. Purani pending file me key nahi hoti, to null.
+        OTHER_TEXT_KEYS.values.forEach { if (!o.has(it)) o.add(it, JsonNull.INSTANCE) }
     }
+
+    /** Qn id -> server field, jisme "Other" option chunne par likha text jaata hai (aapke diye naam). */
+    val OTHER_TEXT_KEYS: Map<String, String> = linkedMapOf(
+        "61" to "OthersLoanSource",                // Source of this loan
+        "62" to "OthersLoanMainPurpose",           // Main purpose of loan
+        "71" to "OthersReasonForRejection",        // Reason for rejection (multi)
+        "73" to "OthersReasonsNotExpand",          // Reasons for not expanding (multi)
+        "75" to "OthersTypeOfExpansionPlanned",    // Type of expansion
+        "83" to "OthersLoanSecurityOffer",         // Security for loan (multi)
+        "85" to "OthersPreferredLoanSource",       // Preferred loan source
+        "101" to "OthersWhyNotUdyamRegistered"     // Why not Udyam
+    )
 
     fun fileName(uuid: String) = "lead_smd_$uuid.json"
 
@@ -280,6 +297,12 @@ object SmdLeadMapper {
         fun bool(q: String) = s(q)?.equals("Yes", ignoreCase = true)
         fun code(q: String): String? = ids[q]?.toString()      // single -> master id
         fun codes(q: String): String? = a[multiIdsKey(q)]      // multi -> "1,2,3"
+
+        /** "Other" option chuna ho tabhi uska likha text, warna null (option badalne par purana text na jaye). */
+        fun otherText(q: String): String? =
+            if (s(q)?.split(MULTI_SEP)?.any { it.trim().isOtherOption() } == true)
+                a[otherKey(q)]?.trim()?.takeIf { it.isNotEmpty() }
+            else null
 
         val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
         val dob = s("12")
@@ -420,7 +443,7 @@ object SmdLeadMapper {
         put("PreferredLoanDuration", code("81"))
         put("InstalmentBreakAtStart", code("82"))
         put("LoanSecurityOffer", codes("83"))
-        put("WillingInterestRate", d("84"))
+        put("WillingInterestRate", i("84"))                         // int (8..36), decimal nahi
         put("PreferredLoanSource", code("85"))
 
         // ── Section C ──
@@ -439,11 +462,14 @@ object SmdLeadMapper {
         put("SeparateBusinessBankAccount", s("98"))
         put("TransactionMode", code("99"))
         put("UdyamRegistered", s("100"))
-        put("WhyNotUdyamRegistered", code("101"))
+        put("WhyNotUdyamRegistered", code("101"))                 // -> WhyNotUdyamRegisteredId (1,5,6,7,8,9)
         put("WantUdyamFuture", code("102"))
         put("FiledITR", code("103"))
         put("WhoDecidesIncomeSpend", code("104"))
         put("VisitedBankOnOwn", s("105"))
+
+        // ── "Other" option ka likha text (option Other na ho to null) ──
+        OTHER_TEXT_KEYS.forEach { (qid, key) -> put(key, otherText(qid)) }
 
         addServerKeys(o)
         return o.toString()
