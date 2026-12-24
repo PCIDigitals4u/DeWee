@@ -26,6 +26,7 @@ object LeadMasters {
     val BY_QID: Map<String, String> = mapOf(
         // single
         "15" to "mstSMDEducation",
+        "17" to "mst_Caste",
         "16" to "mstSMDCommunity",
         "57" to "mstSMDPanAadhaarStatus",
         "61" to "mstSMDCurrentLoanSource",
@@ -88,10 +89,11 @@ object LeadMasters {
             "Higher secondary (11-12)", "Graduate & above", "Vocational-diploma"
         ),
         "16" to m("Hindu" to 1, "Muslim" to 2, "Other" to 7, "Prefer not to say" to 8),
-        // Server ki caste table (Caste_Id). Chhote naam pehle se save leads ke liye hain.
+        // mst_Caste: SC=1, ST=2, OBC=3, General=4, Prefer not to say=5.
+        // Lambe naam purane save leads ke liye (wo bhi sahi id par jaate hain).
         "17" to m(
-            "General" to 1, "Other Backward Classes" to 2, "Scheduled Castes" to 3, "Scheduled Tribes" to 4,
-            "OBC" to 2, "SC" to 3, "ST" to 4
+            "SC" to 1, "ST" to 2, "OBC" to 3, "General" to 4, "Prefer not to say" to 5,
+            "Scheduled Castes" to 1, "Scheduled Tribes" to 2, "Other Backward Classes" to 3
         ),
         "57" to m("Yes, linked" to 1, "No, not linked" to 2, "Don't know" to 3, "Do not know" to 3),
         "61" to seq(*loanSources, "Moneylender", "Relatives or friends", "Other (please specify)"),
@@ -195,11 +197,12 @@ object LeadMasters {
 
     fun casteId(label: String?): Int? = label?.let { single["17"]?.get(key(it)) }
 
+    /** Purane form ke lambe naam -> mst_Caste ke naam. */
     private val OLD_CASTE = mapOf(
-        "OBC" to "Other Backward Classes", "SC" to "Scheduled Castes", "ST" to "Scheduled Tribes"
+        "SCHEDULED CASTES" to "SC", "SCHEDULED TRIBES" to "ST", "OTHER BACKWARD CLASSES" to "OBC"
     )
 
-    /** Purane draft / saved lead ka "SC" -> "Scheduled Castes", taaki edit me option chuna hua dikhe. */
+    /** Purane draft / saved lead ka "Scheduled Castes" -> "SC", taaki edit me option chuna hua dikhe. */
     fun withNewCasteLabel(a: Answers): Answers =
         OLD_CASTE[a["17"]?.trim()?.uppercase()]?.let { a + ("17" to it) } ?: a
 

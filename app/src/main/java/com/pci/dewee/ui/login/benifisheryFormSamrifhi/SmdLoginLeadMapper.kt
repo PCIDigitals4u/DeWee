@@ -16,9 +16,9 @@ import java.util.Locale
  */
 object SmdLoginLeadMapper {
 
-    /** Server ki caste id -> form ka label (TblBeneficiary me label save hota hai). */
+    /** mst_Caste: Caste_Id -> label (TblBeneficiary me label save hota hai). */
     private val CASTE = mapOf(
-        1 to "General", 2 to "Other Backward Classes", 3 to "Scheduled Castes", 4 to "Scheduled Tribes"
+        1 to "SC", 2 to "ST", 3 to "OBC", 4 to "General", 5 to "Prefer not to say"
     )
 
     fun toBeneficiaries(list: List<JsonObject>?): List<TblBeneficiary> =

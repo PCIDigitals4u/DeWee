@@ -98,7 +98,8 @@ object LeadQuestions {
                 "17",
                 "Caste category",
                 QType.SINGLE,
-                listOf("General", "Other Backward Classes", "Scheduled Castes", "Scheduled Tribes")
+                // mst_Caste jaisa hi (Caste_Id 1..5). Master mile to options wahin se (LeadMasters.BY_QID)
+                listOf("SC", "ST", "OBC", "General", "Prefer not to say")
             ),
             yn("18", "Is the owner a person with disability?"),
 
