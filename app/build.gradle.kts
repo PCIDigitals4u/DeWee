@@ -11,6 +11,7 @@ android {
     buildFeatures {
         compose = true
         dataBinding = true
+        buildConfig = true
     }
 
     defaultConfig {
